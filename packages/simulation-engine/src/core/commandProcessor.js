@@ -15,6 +15,10 @@ export function processCommand(state,command,{doors,rules}){
   next={...state,masterHandle:command.value};
   if(command.value!==state.masterHandle&&!state.vigilanceTrip)next={...next,vigilanceElapsedSeconds:0,vigilanceWarning:false,vigilanceBuzzer:false};
   if(command.value==='EB')next={...next,emergencyBrake:true,emergencyBrakeReleasing:false,emergencyReleaseElapsed:0};
+  // N is the coast/reset position. Release is automatic at rest; no extra button.
+  if(command.value==='N'&&state.emergencyBrake&&state.speed<=doors.stoppedThresholdKmh&&!state.vigilanceTrip){
+    next={...next,emergencyBrakeReleasing:true,emergencyReleaseElapsed:0};
+  }
   break;
  }
  case 'EMERGENCY_BRAKE_ACTIVATE':

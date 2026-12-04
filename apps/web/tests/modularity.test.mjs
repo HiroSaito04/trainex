@@ -98,9 +98,9 @@ test("the app includes all major routes and direct simulator adapters", () => {
 test("public simulator assets and syncing tools are restored", () => {
   for (const path of [
     "public/models/2d/trainex-driver-cab.svg",
-    "public/models/cabin/trainex_cabin.glb",
+    "public/unity/trainex-manifest.json",
     "tools/sync-2d-assets.mjs",
-    "tools/sync-3d-assets.mjs",
+    "public/unity/trainex/Build/trainex.loader.js",
   ])
     assert.ok(existsSync(resolve(web, path)), path);
   const svg = read("public/models/2d/trainex-driver-cab.svg");

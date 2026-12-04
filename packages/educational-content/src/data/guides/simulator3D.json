@@ -1,11 +1,10 @@
 {
   "id": "simulator3D",
   "title": "Using the 3D Driver Cabin",
-  "summary": "Interact with imported cabin meshes without altering the author-created GLB structure.",
+  "summary": "Explore and operate the interactive Unity driver cabin.",
   "prerequisites": [
-    "Modern browser with WebGL enabled",
-    "TRAINEX cabin GLB placed under apps/web/public/models/cabin/trainex_cabin.glb",
-    "Imported model includes identifiable interactive controls"
+    "Modern browser with WebGL support",
+    "Available TRAiNEX Unity Web build"
   ],
   "steps": [
     {
@@ -14,11 +13,11 @@
     },
     {
       "title": "Look around",
-      "body": "Drag to look around the cab in 360°. Use the configured movement keys to move within the interior boundaries."
+      "body": "Use right mouse drag to look around and the configured movement keys to navigate the cabin."
     },
     {
       "title": "Operate the master handle",
-      "body": "Click or drag the imported lever. Positions are EB, B3, B2, B1, N, P1, P2, P3."
+      "body": "Drag the master handle through its available power, neutral, braking and emergency brake positions."
     },
     {
       "title": "Operate in-cab buttons",
@@ -26,7 +25,7 @@
     },
     {
       "title": "Read instruments",
-      "body": "Inspect the speedometer, main display, brake indications, and door lamps. Display surfaces require correctly named and UV-mapped meshes."
+      "body": "Observe the TMS, speed, braking and door indications."
     }
   ],
   "notes": [

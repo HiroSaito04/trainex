@@ -1,27 +1,23 @@
-
-# Node.js
 node_modules/
-npm-debug.log*
-
-# Vite build output
 dist/
-dist-ssr/
+*.pyc
+__pycache__/
+services/cycles-renderer/.cycles-cache/
 
-# Arduino temporary compilation output
-build/
-
-# Environment files
+# TRAiNEX generated files and private configuration
+.pio/
+.vite/
 .env
 .env.*
 !.env.example
-
-# Vercel
-.vercel/
-
-# System files
+hardware/esp32/include/Secrets.h
+unity/**/[Ll]ibrary/
+unity/**/[Tt]emp/
+unity/**/[Ll]ogs/
+unity/**/[Uu]ser[Ss]ettings/
+unity/**/[Oo]bj/
+unity/**/[Mm]emoryCaptures/
+*.blend1
+*.blend2
 .DS_Store
 Thumbs.db
-
-# Local editor settings
-.vscode/*
-!.vscode/extensions.json

@@ -8,7 +8,7 @@
   "steps": [
     {
       "title": "3D cabin does not load",
-      "body": "Confirm apps/web/public/models/cabin/trainex_cabin.glb exists and the browser can request /models/cabin/trainex_cabin.glb."
+      "body": "Confirm that the Unity Web build and trainex-manifest.json exist under apps/web/public/unity/. Check the browser console for loading errors."
     },
     {
       "title": "In-cab button is not clickable",

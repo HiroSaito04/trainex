@@ -20,7 +20,6 @@ assert.ok(
   bundledSvgPath,
   "Built service worker must precache the bundled 2D SVG",
 );
-F
 function makeOfflineServiceWorker() {
   const listeners = new Map();
   const cachedResponses = new Map([
@@ -48,7 +47,7 @@ function makeOfflineServiceWorker() {
         headers: { "content-type": "image/svg+xml" },
       }),
     ],
-    ["/models/cabin/trainex_cabin.glb", new Response("glb asset")],
+    ["/unity/trainex/Build/trainex.data", new Response("unity asset")],
   ]);
   let networkRequests = 0;
   const context = vm.createContext({
@@ -119,9 +118,9 @@ test("2D web app route still falls back to index.html when offline", async () =>
   assert.equal(sw.networkRequests(), 1);
 });
 
-test("3D model remains cache-first", async () => {
+test("Unity build resource remains cache-first", async () => {
   const sw = makeOfflineServiceWorker();
-  const response = await sw.request("/models/cabin/trainex_cabin.glb", "cors");
-  assert.equal(await response.text(), "glb asset");
+  const response = await sw.request("/unity/trainex/Build/trainex.data", "cors");
+  assert.equal(await response.text(), "unity asset");
   assert.equal(sw.networkRequests(), 0);
 });
