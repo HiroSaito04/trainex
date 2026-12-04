@@ -1,0 +1,8 @@
+{
+  "root": "/unity/trainex",
+  "loaderUrl": "/unity/trainex/Build/trainex.loader.js",
+  "dataUrl": "/unity/trainex/Build/trainex.data",
+  "frameworkUrl": "/unity/trainex/Build/trainex.framework.js",
+  "codeUrl": "/unity/trainex/Build/trainex.wasm",
+  "streamingAssetsUrl": "/unity/trainex/StreamingAssets"
+}

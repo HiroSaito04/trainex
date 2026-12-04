@@ -13,6 +13,8 @@ export function initializeTrainexRuntime() {
   // One authoritative engine instance.
   const engine = createEngine({
     autoTick: true,
+    // Both the 2D and 3D web views begin each TRAINEX session with doors open.
+    startDoorsOpen: true,
   });
 
   // All operating commands pass through this manager.

@@ -32,11 +32,13 @@ export class TrainSimulationEngine {
   #dynamics;
   #doors;
   #rules;
+  #openDoorsAtStart;
 
-  constructor({ autoTick = false, dynamics = {}, doors = {}, rules = {} } = {}) {
+  constructor({ autoTick = false, startDoorsOpen = false, dynamics = {}, doors = {}, rules = {} } = {}) {
     this.#dynamics = numericConfig(TRAIN_DYNAMICS, dynamics, 'dynamics');
     this.#doors = numericConfig(DOOR_CONFIGURATION, doors, 'doors');
     this.#rules = Object.freeze({ ...OPERATING_RULES, ...rules });
+    this.#openDoorsAtStart = startDoorsOpen===true;
     this.#store = createStateStore(createInitialState());
     this.#events = createSimulationEventPublisher();
     this.#sessions = new SessionManager();
@@ -51,13 +53,19 @@ export class TrainSimulationEngine {
 
   #notifySessionChange() {
     const session = this.#sessions.getInfo();
-    this.#store.setState({ ...this.getState(), sessionStatus: session.status, sessionId: session.sessionId });
+    this.#store.setState({ ...this.getState(), sessionStatus: session.status, sessionId: session.sessionId, hornActive: false });
+  }
+
+  #makeSessionState(status, sessionId){
+    const initial={...createInitialState(),sessionStatus:status,sessionId};
+    if(this.#openDoorsAtStart){Object.assign(initial,{leftDoorState:'OPEN',rightDoorState:'OPEN',leftDoorProgress:1,rightDoorProgress:1});}
+    return updateIndications(initial);
   }
 
   startSession = (options = {}) => {
     const started = this.#sessions.start(options.sessionId);
     if (!started.ok) return { accepted: false, reason: started.reason };
-    this.#store.setState({ ...createInitialState(), sessionStatus: 'RUNNING', sessionId: started.sessionId });
+    this.#store.setState(this.#makeSessionState('RUNNING', started.sessionId));
     this.#scheduler?.start();
     this.#events.emit({ type: 'SESSION_STARTED', sessionId: started.sessionId });
     return { accepted: true, sessionId: started.sessionId };
@@ -85,7 +93,7 @@ export class TrainSimulationEngine {
     const result = this.#sessions.reset();
     if (!result.ok) return { accepted: false, reason: result.reason };
     this.#scheduler?.stop();
-    this.#store.setState({ ...createInitialState(), sessionStatus: 'PAUSED', sessionId: this.#sessions.getSessionId() });
+    this.#store.setState(this.#makeSessionState('PAUSED', this.#sessions.getSessionId()));
     this.#events.emit({ type: 'SESSION_RESET' });
     return { accepted: true };
   };
@@ -137,6 +145,10 @@ export class TrainSimulationEngine {
       const dt = Math.min(0.05, remaining);
       const withDoors = updateIndications(advancePassengerDoors(state, dt, this.#doors));
       let controlled = withDoors;
+      // Handle-to-N coast reset: once stopped and vigilance acknowledged, release EB.
+      if(controlled.emergencyBrake && controlled.masterHandle==='N' && controlled.speed<=this.#doors.stoppedThresholdKmh && !controlled.vigilanceTrip && !controlled.emergencyBrakeReleasing){
+        controlled={...controlled,emergencyBrakeReleasing:true,emergencyReleaseElapsed:0};
+      }
       if(controlled.emergencyBrakeReleasing){
         const elapsed=controlled.emergencyReleaseElapsed+dt;
         controlled={...controlled,emergencyReleaseElapsed:elapsed,

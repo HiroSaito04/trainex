@@ -2,6 +2,11 @@ let context;
 let enabled = false;
 let vigilanceOscillator = null;
 let vigilanceGain = null;
+let hornNodes = [];
+function stopHorn(){
+  for(const {osc,gain} of hornNodes){try{osc.stop();}catch{} osc.disconnect();gain.disconnect();}
+  hornNodes=[];
+}
 
 function stopVigilance() {
   if (!vigilanceOscillator) return;
@@ -48,6 +53,19 @@ export const audioService = {
     oscillator.start();
     vigilanceOscillator = oscillator;
     vigilanceGain = gain;
+  },
+
+  // Synthesized two-tone training cue; not a recording of the actual fleet horn.
+  setHorn(active) {
+    if(!active || !enabled || !context){stopHorn();return;}
+    if(hornNodes.length)return;
+    for(const frequency of [370,495]){
+      const osc=context.createOscillator(),gain=context.createGain();
+      osc.type='triangle';osc.frequency.setValueAtTime(frequency,context.currentTime);
+      gain.gain.setValueAtTime(0.055,context.currentTime);
+      osc.connect(gain);gain.connect(context.destination);osc.start();
+      hornNodes.push({osc,gain});
+    }
   },
 
   async playTestTone() {

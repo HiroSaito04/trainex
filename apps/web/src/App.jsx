@@ -22,6 +22,7 @@ const router=createBrowserRouter([{element:<Layout/>,children:[
  {path:'/simulators',element:<SimulatorsPage/>},
  {path:'/simulators/2d',element:<Simulator2DPage/>},
  {path:'/simulators/3d',element:<Simulator3DPage/>},
+ {path:'/simulation/3d',element:<Simulator3DPage/>},
  {path:'/learn',element:<LearningPage/>},
  {path:'/learn/lessons/:lessonId',element:<LessonDetailPage/>},
  {path:'/learn/components/:componentId',element:<ComponentDetailPage/>},

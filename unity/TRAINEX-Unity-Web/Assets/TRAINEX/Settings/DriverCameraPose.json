@@ -1,0 +1,27 @@
+{
+  "sourceFile": "TRAiNEX_Cabin_Final_Design.blend",
+  "cameraName": "User_Default_POV",
+  "positionBlender": [
+    -6.642548084259033,
+    101.98835754394531,
+    22.36746597290039
+  ],
+  "positionUnity": [
+    6.642548084259033,
+    22.36746597290039,
+    -101.98835754394531
+  ],
+  "forwardUnity": [
+    0.99950110912323,
+    -0.02233971655368805,
+    -0.022332727909088135
+  ],
+  "upUnity": [
+    0.022334113717079163,
+    0.999750554561615,
+    -0.0004993528127670288
+  ],
+  "lensMillimeters": 20.0,
+  "sensorWidthMillimeters": 36.0,
+  "verticalFieldOfView": 53.70162658790905
+}

@@ -10,7 +10,7 @@ export default function SimulatorsPage() {
       <PageHeader
         eyebrow="SIMULATORS"
         title="Choose your driver cabin"
-        description="Both interfaces will eventually connect to the same authoritative Train Simulation Engine."
+        description="Both interfaces connect to the same authoritative Train Simulation Engine."
       />
 
       <div className="card-grid two-cols">
@@ -33,8 +33,7 @@ export default function SimulatorsPage() {
           <h2>3D Driver Cabin</h2>
 
           <p>
-            A future Three.js scene with Blender-exported GLB assets,
-            first-person inspection, and interactive controls.
+            An immersive Unity driver cabin with first-person navigation and interactive controls.
           </p>
 
           <Button to="/simulators/3d">Open 3D Workspace →</Button>

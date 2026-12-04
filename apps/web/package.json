@@ -15,7 +15,6 @@
     "@trainex/input-manager": "*",
     "@trainex/simulation-engine": "*",
     "@trainex/simulator-2d": "*",
-    "@trainex/simulator-3d": "*",
     "@trainex/training-module": "*",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
