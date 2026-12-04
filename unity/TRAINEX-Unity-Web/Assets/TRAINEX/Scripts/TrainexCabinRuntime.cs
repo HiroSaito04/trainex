@@ -39,6 +39,23 @@ namespace Trainex {
         float currentMasterAngle;
         float targetMasterAngle;
 
+        // Track 1 path is extracted from the existing two rail-head meshes.
+        [Serializable] sealed class TrackRouteData { public Vector3[] points; }
+        Vector3[] trackPoints;
+        float[] trackDistances;
+        float trackLength;
+        float routeStart;
+        float routeSign = 1f;
+        float halfBogieSpan = 4.75f;
+        Vector3 initialTrackPivot;
+        Quaternion initialTrackHeading = Quaternion.identity;
+        Vector3 previousTrackPivot;
+        Quaternion previousTrackRotation = Quaternion.identity;
+        Quaternion trackRotation = Quaternion.identity;
+        bool trackReady;
+        float lastAppliedTravel = float.NaN;
+
+
         static bool IsStaticEnvironment(string name) {
             return name == "Elevated_Railroad" || name == "Ground" ||
                    name.StartsWith("ENV_", StringComparison.Ordinal);
@@ -71,7 +88,141 @@ namespace Trainex {
                     originalLocalRotation = part.localRotation
                 });
             }
+            InitializeTrackRoute();
         }
+
+        Transform FindModelNode(string nodeName) {
+            foreach (Transform t in sourceModelRoot.GetComponentsInChildren<Transform>(true))
+                if (t.name == nodeName) return t;
+            return null;
+        }
+
+        void InitializeTrackRoute() {
+            Transform railroad = FindModelNode("Elevated_Railroad");
+            Transform bogie1 = FindModelNode("Bogie_1");
+            Transform bogie2 = FindModelNode("Bogie_2");
+            TextAsset asset = Resources.Load<TextAsset>("TrainexTrack1Route");
+            if (railroad == null || bogie1 == null || bogie2 == null || asset == null) {
+                Debug.LogError("TRAINEX: Track 1 route, railroad or bogies missing. Visual travel disabled.");
+                return;
+            }
+            foreach (Pose p in movingRoots) {
+                if (railroad == p.node || railroad.IsChildOf(p.node)) {
+                    Debug.LogError("TRAINEX: Railroad belongs to moving train roots. Visual travel disabled.");
+                    return;
+                }
+            }
+            TrackRouteData data;
+            try { data = JsonUtility.FromJson<TrackRouteData>(asset.text); }
+            catch (Exception e) { Debug.LogError("TRAINEX: Invalid Track 1 route: " + e.Message); return; }
+            if (data == null || data.points == null || data.points.Length < 4) {
+                Debug.LogError("TRAINEX: Invalid Track 1 route points.");
+                return;
+            }
+            int n = data.points.Length;
+            trackPoints = new Vector3[n];
+            trackDistances = new float[n+1];
+            for (int i = 0; i < n; i++) trackPoints[i] = railroad.TransformPoint(data.points[i]);
+            for (int i = 0; i < n; i++) {
+                float d = Vector3.Distance(trackPoints[i], trackPoints[(i+1)%n]);
+                if (d < .0001f || float.IsNaN(d) || float.IsInfinity(d)) {
+                    Debug.LogError("TRAINEX: Invalid Track 1 segment."); return;
+                }
+                trackDistances[i+1] = trackDistances[i] + d;
+            }
+            trackLength = trackDistances[n];
+            Vector3 trainCenter = (bogie1.position + bogie2.position) * .5f;
+            halfBogieSpan = Vector3.Distance(bogie1.position,bogie2.position) * .5f;
+            if (halfBogieSpan < .1f || halfBogieSpan > trackLength * .1f) {
+                Debug.LogError("TRAINEX: Invalid bogie span."); return;
+            }
+
+            // Project the original train centre onto the nearest segment, not
+            // an arbitrary starting waypoint. Preserve the original offset.
+            float best = float.PositiveInfinity;
+            for (int i = 0; i < n; i++) {
+                Vector3 a = trackPoints[i], v = trackPoints[(i+1)%n] - a;
+                float t = Mathf.Clamp01(Vector3.Dot(trainCenter-a,v)/v.sqrMagnitude);
+                float error = (trainCenter - (a+v*t)).sqrMagnitude;
+                if (error < best) {
+                    best = error;
+                    routeStart = Mathf.Lerp(trackDistances[i],trackDistances[i+1],t);
+                }
+            }
+            // The two rails have a 1.435 m gauge; the train should already
+            // be on Track 1. A large offset indicates a mismatched export.
+            if (best > 9f) {
+                Debug.LogError("TRAINEX: Original train is not on the extracted Track 1 route. Visual travel disabled.");
+                return;
+            }
+            Vector3 preferred = trainDirection.sqrMagnitude > .01f ? trainDirection.normalized : Vector3.left;
+            Vector3 increasing = SampleTrack(routeStart+halfBogieSpan)-SampleTrack(routeStart-halfBogieSpan);
+            routeSign = Vector3.Dot(increasing,preferred) >= 0f ? 1f : -1f;
+            SampleTrainPose(0f,out initialTrackPivot,out initialTrackHeading);
+            previousTrackPivot = initialTrackPivot;
+            trackReady = true;
+            Debug.Log("TRAINEX: Track 1 route ready. " + n + " sections, " +
+                      trackLength.ToString("F1") + " m loop; bogie span " +
+                      (2f*halfBogieSpan).ToString("F2") + " m.");
+        }
+
+        Vector3 SampleTrack(float station) {
+            float d = Mathf.Repeat(station,trackLength);
+            int lo=0, hi=trackPoints.Length;
+            while (hi-lo>1) {
+                int mid=(lo+hi)/2;
+                if (trackDistances[mid]<=d) lo=mid;
+                else hi=mid;
+            }
+            float t=(d-trackDistances[lo])/(trackDistances[lo+1]-trackDistances[lo]);
+            return Vector3.Lerp(trackPoints[lo],trackPoints[(lo+1)%trackPoints.Length],t);
+        }
+
+        void SampleTrainPose(float travel,out Vector3 pivot,out Quaternion heading) {
+            float station=routeStart + routeSign * Mathf.Repeat(travel,trackLength);
+            // A rigid car uses the chord between its two bogie positions.
+            // This also smooths heading transitions at the exported rail joints.
+            Vector3 front=SampleTrack(station+routeSign*halfBogieSpan);
+            Vector3 rear=SampleTrack(station-routeSign*halfBogieSpan);
+            pivot=(front+rear)*.5f;
+            Vector3 forward=front-rear;
+            forward.y=0f; // Follow horizontal curves without inventing banking.
+            heading=forward.sqrMagnitude>.0001f ? Quaternion.LookRotation(forward,Vector3.up) : Quaternion.identity;
+        }
+
+        void MoveAlongTrack() {
+            if (!trackReady || currentTravel == lastAppliedTravel) return;
+            lastAppliedTravel = currentTravel;
+            SampleTrainPose(currentTravel,out Vector3 pivot,out Quaternion heading);
+            trackRotation=heading*Quaternion.Inverse(initialTrackHeading);
+            bool cameraAlreadyMoved=false;
+            foreach (Pose p in movingRoots) {
+                if (p.node == null || p.node.parent == null) continue;
+                Vector3 baseWorldPosition=p.node.parent.TransformPoint(p.originalLocalPosition);
+                Quaternion baseWorldRotation=p.node.parent.rotation*p.originalLocalRotation;
+                if (driverCamera != null &&
+                    (driverCamera.transform==p.node || driverCamera.transform.IsChildOf(p.node)))
+                    cameraAlreadyMoved=true;
+                p.node.SetPositionAndRotation(
+                    pivot+trackRotation*(baseWorldPosition-initialTrackPivot),
+                    trackRotation*baseWorldRotation);
+            }
+            // Apply only this frame's rigid transform to free-camera and home
+            // poses, preserving desktop/touch input relative to the cabin.
+            if (driverCamera != null) {
+                Quaternion delta=trackRotation*Quaternion.Inverse(previousTrackRotation);
+                var fly=driverCamera.GetComponent<TrainexFlyCamera>();
+                if (fly != null)
+                    fly.FollowTrackPose(previousTrackPivot,pivot,delta,cameraAlreadyMoved);
+                else if (!cameraAlreadyMoved) {
+                    Transform cam=driverCamera.transform;
+                    cam.SetPositionAndRotation(pivot+delta*(cam.position-previousTrackPivot),delta*cam.rotation);
+                }
+            }
+            previousTrackPivot=pivot;
+            previousTrackRotation=trackRotation;
+        }
+
         static int Notch(string s) {
             if (string.IsNullOrEmpty(s) || s == "N") return 0;
             if (s == "EB") return -8;
@@ -84,7 +235,8 @@ namespace Trainex {
         public void ApplyState(TrainexState state) {
             Initialize();
             if (state == null) return;
-            targetTravel = Mathf.Clamp(state.distanceMeters, 0f, 10000f) * Mathf.Max(0f, movementScale);
+            if (!float.IsNaN(state.distanceMeters) && !float.IsInfinity(state.distanceMeters))
+                targetTravel = Mathf.Max(0f,state.distanceMeters)*Mathf.Max(0f,movementScale);
             targetMasterAngle = Notch(state.masterHandle) * degreesPerNotch;
             if (screen1 != null) screen1.DrawState(state);
             if (screen2 != null) screen2.DrawState(state);
@@ -93,25 +245,17 @@ namespace Trainex {
             if (!initialized) Initialize();
             if (!initialized) return;
             float smooth = 1f - Mathf.Exp(-Mathf.Max(.1f, visualSmoothing) * Time.deltaTime);
-            float newTravel = Mathf.Lerp(currentTravel, targetTravel, smooth);
-            float movementDelta = newTravel - currentTravel;
-            currentTravel = newTravel;
-            Vector3 axis = trainDirection.sqrMagnitude > .01f ? trainDirection.normalized : Vector3.left;
-            Vector3 travelWorld = axis * currentTravel;
-            foreach (Pose p in movingRoots) {
-                if (p.node == null || p.node.parent == null) continue;
-                // Leave the authored rotations and all environment meshes untouched.
-                p.node.localPosition = p.originalLocalPosition + p.node.parent.InverseTransformVector(travelWorld);
-            }
-            // Camera follows relative train travel without undoing free-camera input.
-            if (driverCamera != null && Mathf.Abs(movementDelta) > .000001f)
-                driverCamera.transform.position += axis * movementDelta;
+            // Reset jumps directly to the authored start rather than moving backward around the route.
+            if (targetTravel < .001f && currentTravel > .001f) currentTravel=0f;
+            else currentTravel=Mathf.Lerp(currentTravel,targetTravel,smooth);
+            if (Mathf.Abs(currentTravel-targetTravel)<.0001f) currentTravel=targetTravel;
+            MoveAlongTrack();
 
             currentMasterAngle = Mathf.Lerp(currentMasterAngle, targetMasterAngle, smooth);
             if (masterReferenceParent == null || masterPoses.Count == 0) return;
             Vector3 pivotWorld = masterReferenceParent.TransformPoint(masterReferenceOriginalLocalPosition);
             Vector3 rotationAxis = masterRotationAxis.sqrMagnitude > .01f ? masterRotationAxis.normalized : Vector3.forward;
-            Quaternion turn = Quaternion.AngleAxis(currentMasterAngle, rotationAxis);
+            Quaternion turn = Quaternion.AngleAxis(currentMasterAngle, trackRotation * rotationAxis);
             // Rotate ONLY the nine original handle meshes IN PLACE at runtime.
             // Mesh assets and original parent/child hierarchy are never changed.
             foreach (Pose p in masterPoses) {

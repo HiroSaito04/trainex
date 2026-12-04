@@ -61,7 +61,7 @@
 .t2d-session-indicator.is-live strong{color:#7bf0b5}
 .t2d-session-indicator.is-paused strong{color:#ffd56d}
 .t2d-session-actions{display:flex;gap:.38rem;align-items:center;flex-wrap:wrap}
-.trainex-simulator-2d .t2d-hud-button{
+:is(.trainex-simulator-2d,.trainex-simulator-3d) .t2d-hud-button{
   display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
   min-height:43px;padding:.55rem .87rem;border-radius:9px;
   background:linear-gradient(180deg,#303c49,#202933);color:#eff4fb;
@@ -70,25 +70,25 @@
   transition:transform .12s ease,filter .12s ease,box-shadow .12s ease;
 }
 .t2d-hud-button svg{display:block;width:18px;height:18px;flex:0 0 18px}
-.trainex-simulator-2d .t2d-session-start{
+:is(.trainex-simulator-2d,.trainex-simulator-3d) .t2d-session-start{
   background:linear-gradient(180deg,#ffe45d,#ffd700);color:#11161c;border-color:#c5a200;
 }
-.trainex-simulator-2d .t2d-session-pause{
+:is(.trainex-simulator-2d,.trainex-simulator-3d) .t2d-session-pause{
   background:linear-gradient(180deg,#384453,#273440);border-color:#596c7f;
 }
-.trainex-simulator-2d .t2d-session-reset{
+:is(.trainex-simulator-2d,.trainex-simulator-3d) .t2d-session-reset{
   background:linear-gradient(180deg,#34313d,#27232f);border-color:#6b6379;
 }
-.trainex-simulator-2d .t2d-session-end{
+:is(.trainex-simulator-2d,.trainex-simulator-3d) .t2d-session-end{
   background:linear-gradient(180deg,#782334,#541a29);border-color:#9d5061;color:#fff3f5;
 }
-.trainex-simulator-2d .t2d-expand{
+:is(.trainex-simulator-2d,.trainex-simulator-3d) .t2d-expand{
   margin-left:auto;border-color:#b49921;background:#2b2a21;color:#ffdf63;
 }
-.trainex-simulator-2d .t2d-hud-button:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.15);box-shadow:inset 0 1px #ffffff16,0 4px 10px #0008}
-.trainex-simulator-2d .t2d-hud-button:active:not(:disabled){transform:translateY(1px)}
-.trainex-simulator-2d .t2d-hud-button:disabled{opacity:.42;filter:saturate(.55);cursor:not-allowed;box-shadow:none}
-.trainex-simulator-2d .t2d-hud-button:focus-visible{outline:3px solid #ffe45d;outline-offset:2px}
+:is(.trainex-simulator-2d,.trainex-simulator-3d) .t2d-hud-button:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.15);box-shadow:inset 0 1px #ffffff16,0 4px 10px #0008}
+:is(.trainex-simulator-2d,.trainex-simulator-3d) .t2d-hud-button:active:not(:disabled){transform:translateY(1px)}
+:is(.trainex-simulator-2d,.trainex-simulator-3d) .t2d-hud-button:disabled{opacity:.42;filter:saturate(.55);cursor:not-allowed;box-shadow:none}
+:is(.trainex-simulator-2d,.trainex-simulator-3d) .t2d-hud-button:focus-visible{outline:3px solid #ffe45d;outline-offset:2px}
 /* Artwork, interactive targets and live readouts share the same SVG viewBox. */
 .t2d-cab-stage{position:relative;min-width:0;min-height:0;isolation:isolate}
 .t2d-scroller{width:100%;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;
@@ -165,7 +165,7 @@
   .t2d-session-hud{flex:1 1 auto;gap:.5rem}
   .t2d-session-indicator{padding:.36rem .6rem;min-height:37px}
   .t2d-session-actions{gap:.3rem}
-  .trainex-simulator-2d .t2d-hud-button{min-height:38px;padding:.45rem .6rem;font-size:.71rem;gap:.34rem}
+  :is(.trainex-simulator-2d,.trainex-simulator-3d) .t2d-hud-button{min-height:38px;padding:.45rem .6rem;font-size:.71rem;gap:.34rem}
   .t2d-hud-button svg{width:16px;height:16px;flex-basis:16px}
   .t2d-notification-stack{top:8px;right:8px;gap:.38rem;width:min(292px,calc(100% - 16px));max-height:45dvh}
   .t2d-part-notice{padding:.58rem .6rem;max-height:21dvh}
@@ -180,8 +180,8 @@
   .t2d-session-hud{flex-wrap:wrap;flex:1 1 100%;gap:.45rem}
   .t2d-session-indicator{flex:1;justify-content:center}
   .t2d-session-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}
-  .trainex-simulator-2d .t2d-session-actions .t2d-hud-button{min-width:0;padding:.44rem .12rem;display:flex;flex-direction:column;gap:.1rem;font-size:.64rem;min-height:52px}
-  .trainex-simulator-2d .t2d-expand{margin-left:auto;min-height:35px}
+  :is(.trainex-simulator-2d,.trainex-simulator-3d) .t2d-session-actions .t2d-hud-button{min-width:0;padding:.44rem .12rem;display:flex;flex-direction:column;gap:.1rem;font-size:.64rem;min-height:52px}
+  :is(.trainex-simulator-2d,.trainex-simulator-3d) .t2d-expand{margin-left:auto;min-height:35px}
   .t2d-notification-stack{width:min(255px,calc(100% - 16px))}
   .t2d-game-footer{font-size:.60rem}
 }

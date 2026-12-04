@@ -3,7 +3,71 @@ import {serializeUnityState} from './unityState.js';
 import {audioService} from '../../services/audioService.js';
 
 /** Embedded TRAINEX Unity Web build. Browser simulation-engine is authoritative. */
+import {CabSessionHUD,GameHUDButton,useCabViewport} from '@trainex/simulator-2d';
+import '../../assets/styles/components/UnityCabViewer.css';
+
+
+function MobileCameraControls({loaded, unityRef}) {
+  const held = useRef(new Map());
+  const [active,setActive] = useState([]);
+  const send = () => {
+    const sum={x:0,y:0,z:0};
+    for (const {vector} of held.current.values()) {
+      sum.x += vector[0]; sum.z += vector[1];
+    }
+    if (loaded && unityRef.current) {
+      try { unityRef.current.SendMessage('TRAINEX_Bridge','SetCameraMotion',JSON.stringify(sum)); }
+      catch (error) { console.warn('TRAINEX camera input:',error); }
+    }
+  };
+  const clear = () => { held.current.clear(); setActive([]); send(); };
+  useEffect(()=>{
+    if(!loaded) return;
+    const timer=window.setInterval(()=>{if(held.current.size)send();},100);
+    const visibility=()=>{if(document.hidden)clear();};
+    window.addEventListener('blur',clear);
+    document.addEventListener('visibilitychange',visibility);
+    document.addEventListener('fullscreenchange',clear);
+    return ()=>{
+      window.clearInterval(timer);
+      window.removeEventListener('blur',clear);
+      document.removeEventListener('visibilitychange',visibility);
+      document.removeEventListener('fullscreenchange',clear);
+      held.current.clear();send();
+    };
+  },[loaded,unityRef]);
+  const directions=[
+    ['forward','↑','Move forward',[0,1]],
+    ['left','←','Move left',[-1,0]],
+    ['back','↓','Move backward',[0,-1]],
+    ['right','→','Move right',[1,0]]
+  ];
+  const end=e=>{
+    if(held.current.delete(e.pointerId)){
+      setActive([...held.current.values()].map(v=>v.id));send();
+    }
+  };
+  if(!loaded)return null;
+  return <div className="t3d-mobile-pad" role="group" aria-label="Camera movement">
+    {directions.map(([id,icon,label,vector])=><button key={id} type="button"
+      className={`t3d-pad-arm t3d-pad-${id}`} aria-label={label}
+      data-held={active.includes(id)}
+      onPointerDown={e=>{
+        if(e.button!==0)return;
+        e.preventDefault(); e.stopPropagation();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        held.current.set(e.pointerId,{id,vector});
+        setActive([...held.current.values()].map(v=>v.id));send();
+      }}
+      onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}
+      onClick={e=>e.stopPropagation()}>
+      <span aria-hidden="true">{icon}</span>
+    </button>)}
+  </div>;
+}
+
 export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput,sessionActions}) {
+  const viewport=useCabViewport();
   const canvasRef=useRef(null);
   const unityRef=useRef(null);
   const [phase,setPhase]=useState('Checking Unity resourcesâ€¦');
@@ -141,24 +205,23 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
       .catch(err=>setError(String(err?.message??err)));
   };
   const btn={background:'#202b3b',color:'#f4f7ff',border:'1px solid #36445b',padding:'9px 12px',borderRadius:7,cursor:'pointer'};
-  return <section aria-label="TRAINEX Unity 3D train simulator" style={{border:'1px solid #293447',borderRadius:12,overflow:'hidden',background:'#0e141d',color:'#eff4fb'}}>
-    <header style={{display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8,padding:12,background:'#18212e'}}>
-      <strong>TRAINEX 3D Driver Simulation</strong>
-      <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
-        <button style={btn} disabled={busy||!['IDLE','ENDED'].includes(sessionStatus)} onClick={()=>invoke('start')}>Start</button>
-        <button style={btn} disabled={busy||sessionStatus!=='RUNNING'} onClick={()=>invoke('pause')}>Pause</button>
-        <button style={btn} disabled={busy||sessionStatus!=='PAUSED'} onClick={()=>invoke('resume')}>Resume</button>
-        <button style={btn} disabled={busy} onClick={()=>invoke('reset')}>Reset</button>
-        <button style={btn} disabled={busy} onClick={()=>invoke('end')}>End</button>
+  return <section className="trainex-simulator-3d" aria-label="TRAINEX 3D Driver Simulation">
+    <div ref={viewport.viewerRef} className={`t3d-frame ${viewport.fallback?'t3d-expanded':''}`} data-expanded={viewport.expanded}>
+      <div className="t2d-game-hud" role="toolbar" aria-label="In-cab session controls">
+        <CabSessionHUD status={sessionStatus} busy={busy||!loaded} onAction={invoke}/>
+        <GameHUDButton icon={viewport.expanded?'collapse':'expand'} label={viewport.expanded?'Exit Fullscreen':'Expand'}
+          variant="t2d-expand" onClick={()=>void viewport.toggleExpanded()}/>
       </div>
-    </header>
-    <div style={{position:'relative',aspectRatio:'16/9',background:'#0a1017',minHeight:240}}>
+    <div className="t3d-stage">
       <canvas id="trainex-unity-canvas" ref={canvasRef} tabIndex={0} style={{display:'block',width:'100%',height:'100%',outline:'none'}} />
+      <MobileCameraControls loaded={loaded} unityRef={unityRef}/>
       {!loaded&&<div style={{position:'absolute',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',background:'rgba(7,12,19,.94)',padding:20,textAlign:'center'}}>
         <strong>{phase}</strong><div style={{width:'min(380px,90%)',height:9,background:'#2d3542',marginTop:14,borderRadius:12,overflow:'hidden'}}>
           <div style={{width:`${progress}%`,height:'100%',background:'#f5c911'}}/></div>
         <span style={{marginTop:9,fontSize:12,color:'#9ba8be'}}>{progress}% Â· First load downloads Unity and model resources</span>
       </div>}
+    </div>
+      
     </div>
     <div style={{padding:12,display:'flex',gap:14,flexWrap:'wrap',background:'#17202b'}}>
       <span>Speed: <strong>{state.speed.toFixed(1)} km/h</strong></span>
