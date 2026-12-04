@@ -36,6 +36,44 @@ namespace Trainex {
             } catch (Exception error) { Debug.LogWarning("TRAINEX invalid simulation state: " + error.Message); }
         }
 
+
+        [Serializable] private class CameraInput {
+            public float x;
+            public float y;
+            public float z;
+        }
+        private TrainexFlyCamera DriverView() {
+            if (cabin == null) cabin = GetComponent<TrainexCabinRuntime>();
+            return cabin != null && cabin.driverCamera != null
+                ? cabin.driverCamera.GetComponent<TrainexFlyCamera>() : null;
+        }
+        private static bool TryCameraInput(string json, out CameraInput input) {
+            input = null;
+            if (string.IsNullOrEmpty(json) || json.Length > 256) return false;
+            try { input = JsonUtility.FromJson<CameraInput>(json); }
+            catch (Exception) { return false; }
+            return input != null &&
+                !float.IsNaN(input.x) && !float.IsInfinity(input.x) &&
+                !float.IsNaN(input.y) && !float.IsInfinity(input.y) &&
+                !float.IsNaN(input.z) && !float.IsInfinity(input.z);
+        }
+        public void SetCameraMotion(string json) {
+            if (TryCameraInput(json, out var input))
+                DriverView()?.SetTouchMotion(new Vector3(
+                    Mathf.Clamp(input.x,-1f,1f), Mathf.Clamp(input.y,-1f,1f),
+                    Mathf.Clamp(input.z,-1f,1f)));
+        }
+        public void LookCamera(string json) {
+            if (TryCameraInput(json, out var input))
+                DriverView()?.LookByPixels(input.x,input.y);
+        }
+        public void ResetCameraView(string ignored) {
+            var camera = DriverView();
+            if (camera == null) return;
+            camera.SetTouchMotion(Vector3.zero);
+            camera.RestoreHomePose();
+        }
+
         public void Submit(string type, string value = null) {
             var command = new TrainexCommand { type = type, value = value ?? "" };
             string json = JsonUtility.ToJson(command);
