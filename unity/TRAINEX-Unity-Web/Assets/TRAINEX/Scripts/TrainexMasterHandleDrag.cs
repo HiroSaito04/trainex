@@ -26,7 +26,8 @@ namespace Trainex {
         }
         public void Drag(float screenY) {
             if(!dragging||bridge==null)return;
-            int n=Mathf.Clamp(startingNotch+Mathf.RoundToInt((screenY-mouseDownY)/Mathf.Max(8,pixelsPerNotch)),-8,4);
+            // TRAINEX CSS-pixel drag: shorter throw, independent of render resolution.
+            int n=Mathf.Clamp(startingNotch+Mathf.RoundToInt((screenY-mouseDownY)/Mathf.Max(8,pixelsPerNotch*.65f)),-8,4);
             if(n==lastSentNotch)return;
             lastSentNotch=n;
             bridge.Submit("MASTER_HANDLE_SET",Encode(n));

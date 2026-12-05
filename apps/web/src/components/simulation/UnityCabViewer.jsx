@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {serializeUnityState} from './unityState.js';
+import {getTrainexSnapshot,subscribeTrainex} from '../../integrations/trainexClient.js';
 import {audioService} from '../../services/audioService.js';
 
 /** Embedded TRAINEX Unity Web build. Browser simulation-engine is authoritative. */
@@ -179,6 +180,89 @@ function SimulationOverlay({loaded,busy,status,onAction,viewport}){
   </>;
 }
 
+// TRAINEX direct canvas input. Preserve down/up even between Unity frames.
+function bindCabPointer(canvas,unityRef,readyRef,releaseHorn){
+  let active=null,moveFrame=0,latestMove=null;
+  const send=(method,payload)=>{
+    try{const unity=unityRef.current;if(!unity)return;
+      if(payload===undefined)unity.SendMessage('TRAINEX_Bridge',method);
+      else unity.SendMessage('TRAINEX_Bridge',method,JSON.stringify(payload));
+    }catch(error){console.warn('TRAINEX pointer:',error);}
+  };
+  const packet=(e,phase)=>{
+    const rect=canvas.getBoundingClientRect();
+    if(!rect.width||!rect.height)return null;
+    return {phase,x:(e.clientX-rect.left)/rect.width,y:1-(e.clientY-rect.top)/rect.height,
+      cssY:rect.bottom-e.clientY,cssWidth:rect.width,cssHeight:rect.height,touch:e.pointerType!=='mouse'};
+  };
+  const down=e=>{
+    if(!readyRef.current||active!==null||e.button!==0)return;
+    const data=packet(e,'down');if(!data)return;
+    e.preventDefault();active=e.pointerId;
+    try{canvas.setPointerCapture(active);}catch{}
+    if(e.pointerType==='mouse')canvas.focus({preventScroll:true});
+    send('QueueCabPointer',data);
+  };
+  const flushMove=()=>{if(moveFrame)cancelAnimationFrame(moveFrame);moveFrame=0;if(latestMove)send('QueueCabPointer',latestMove);latestMove=null;};
+  const move=e=>{
+    if(e.pointerId!==active)return;
+    latestMove=packet(e,'move');if(!moveFrame)moveFrame=requestAnimationFrame(flushMove);
+  };
+  const up=e=>{
+    if(e.pointerId!==active)return;
+    flushMove();const data=packet(e,'up');active=null;
+    if(data)send('QueueCabPointer',data);else send('CancelInput');
+    try{if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);}catch{}
+  };
+  const cancel=()=>{
+    const id=active;active=null;if(moveFrame)cancelAnimationFrame(moveFrame);moveFrame=0;latestMove=null;
+    const released=releaseHorn();send('CancelInput');
+    try{if(id!==null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);}catch{}
+    return released;
+  };
+  const lost=e=>{if(e.pointerId===active)cancel();};
+  const visibility=()=>{if(document.hidden)cancel();};
+  const listeners=[['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',lost],['lostpointercapture',lost]];
+  for(const [name,fn] of listeners)canvas.addEventListener(name,fn,{passive:false});
+  window.addEventListener('pointerup',up);window.addEventListener('pointercancel',lost);
+  window.addEventListener('blur',cancel);document.addEventListener('visibilitychange',visibility);
+  document.addEventListener('fullscreenchange',cancel);window.screen.orientation?.addEventListener?.('change',cancel);
+  return {cancel,dispose(){
+    for(const [name,fn] of listeners)canvas.removeEventListener(name,fn);
+    window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',lost);
+    window.removeEventListener('blur',cancel);document.removeEventListener('visibilitychange',visibility);
+    document.removeEventListener('fullscreenchange',cancel);window.screen.orientation?.removeEventListener?.('change',cancel);cancel();
+  }};
+}
+// Explicit render target sizing. CSS dimensions and pointer coordinates stay independent.
+function createCabRenderBudget(canvas){
+  const mobile=window.matchMedia('(pointer: coarse)').matches;
+  const maxPixels=mobile?1000000:2600000;
+  let scale=1,raf=0,frames=0,start=0,low=0,high=0,disposed=false;
+  const resize=()=>{
+    const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;
+    const dpr=Math.min(window.devicePixelRatio||1,mobile?1.25:2,Math.sqrt(maxPixels/(r.width*r.height)))*scale;
+    const width=Math.max(1,Math.round(r.width*dpr)),height=Math.max(1,Math.round(r.height*dpr));
+    if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
+  };
+  const tick=now=>{
+    if(disposed)return;
+    if(document.hidden){start=0;frames=0;low=0;high=0;}
+    else if(!start){start=now;frames=0;}
+    else if(now-start>=3000){
+      const fps=frames*1000/(now-start);start=now;frames=0;
+      low=fps<28?low+1:0;high=fps>50?high+1:0;
+      if(low>=2&&scale>.65){scale=Math.max(.65,scale-.15);low=0;resize();}
+      else if(high>=3&&scale<1){scale=Math.min(1,scale+.1);high=0;resize();}
+    }else frames++;
+    raf=requestAnimationFrame(tick);
+  };
+  resize();
+  const observer=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;
+  observer?.observe(canvas);window.addEventListener('resize',resize);
+  return {start(){resize();if(!raf)raf=requestAnimationFrame(tick);},dispose(){disposed=true;cancelAnimationFrame(raf);observer?.disconnect();window.removeEventListener('resize',resize);}};
+}
+
 export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput,sessionActions}) {
   const viewport=useSimulationFullscreen();
   const canvasRef=useRef(null);
@@ -194,14 +278,13 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
   const readyRef=useRef(ready);readyRef.current=ready;
   const previousPayload=useRef('');
   // TRAINEX responsive input priority
-  const flushRef=useRef(null);
+  const pointerRef=useRef(null);
   const hornHeld=useRef(false);
   const releaseHorn=()=>{
     if(!hornHeld.current)return Promise.resolve();
     hornHeld.current=false;
-    audioService.setHorn(false);
     if(!readyRef.current)return Promise.resolve();
-    return Promise.resolve(sendRef.current?.({type:'HORN_SET',value:false,source:'3d'}))
+    return Promise.resolve(sendRef.current?.({type:'HORN_SET',value:false,source:'3d',sessionId:getTrainexSnapshot().sessionId}))
       .catch(()=>{});
   };
   const releaseRef=useRef(releaseHorn);releaseRef.current=releaseHorn;
@@ -210,15 +293,11 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
     return ()=>audioService.setVigilanceAlert(false);
   },[ready,state.vigilanceBuzzer]);
   useEffect(()=>{
-    audioService.setHorn(ready && state.hornActive);
-    return ()=>audioService.setHorn(false);
-  },[ready,state.hornActive]);
-  useEffect(()=>{
     if(!ready)hornHeld.current=false;
   },[ready]);
 
   useEffect(()=>{
-    let canceled=false,instance=null,script=null;
+    let canceled=false,instance=null,script=null,renderBudget=null;
     previousPayload.current='';
     const controller=new AbortController();
     const release=()=>{void releaseRef.current();};
@@ -234,7 +313,7 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
       // The dedicated red control is reset; emergency application remains on EB.
       const type=detail.type==='EMERGENCY_BRAKE_ACTIVATE'?'EMERGENCY_BRAKE_RELEASE':detail.type;
       if(type==='HORN_SET')hornHeld.current=value===true;
-      Promise.resolve(sendRef.current({type,value,source:'3d'}))
+      Promise.resolve(sendRef.current({type,value,source:'3d',sessionId:getTrainexSnapshot().sessionId}))
         .then(result=>{if(result?.accepted===false)setError(result.reason??'TRAINEX rejected the command.');})
         .catch(err=>setError(String(err?.message??err)));
     };
@@ -264,23 +343,22 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
           dataUrl:manifest.dataUrl,frameworkUrl:manifest.frameworkUrl,codeUrl:manifest.codeUrl,
           streamingAssetsUrl:manifest.streamingAssetsUrl??'/unity/trainex/StreamingAssets',
           companyName:'TRAINEX',productName:'TRAINEX Unity Driver Cabin',productVersion:'0.1',
-          // Match display density with a GPU-friendly cap.
-          devicePixelRatio:Math.min(window.devicePixelRatio||1,
-            window.matchMedia('(pointer: coarse)').matches
-              ? Math.max(1,Math.min(1.75,Math.sqrt(1600000/Math.max(1,window.screen.width*window.screen.height)))) : 2),
-          matchWebGLToCanvasSize:true,
+          // The browser owns canvas backing dimensions, not the CSS layout.
+          devicePixelRatio:1,
+          matchWebGLToCanvasSize:false,
         };
+        renderBudget=createCabRenderBudget(canvasRef.current);
         instance=await window.createUnityInstance(canvasRef.current,settings,p=>{
           if(canceled)return;setProgress(Math.round(100*p));setPhase('Loading interactive 3D cabinâ€¦');
         });
         if(canceled){void instance.Quit?.();return;}
-        unityRef.current=instance;setLoaded(true);setPhase('Unity Driver Cabin ready');
+        unityRef.current=instance;renderBudget.start();setLoaded(true);setPhase('Unity Driver Cabin ready');
         instance.SendMessage('TRAINEX_Bridge','ApplyTrainStateJson',JSON.stringify({...stateRef.current,clock:new Date().toLocaleTimeString('en-GB',{hour12:false})}));
       } catch(err){if(!canceled){setError(String(err?.message??err));setPhase('Unity unavailable');}}
     }
     void initialize();
     return()=>{
-      release();canceled=true;controller.abort();script?.remove();
+      release();canceled=true;controller.abort();script?.remove();renderBudget?.dispose();
       window.removeEventListener('blur',release);document.removeEventListener('visibilitychange',visibility);
       window.removeEventListener('trainex-unity-command',onCommand);
       window.removeEventListener('trainex-unity-ready',onUnityReady);
@@ -288,52 +366,39 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
       void instance?.Quit?.();
     };
   },[]);
-  // Avoid flooding Unity/Wasm with JSON on every React physics tick.
-  // The simulation engine stays authoritative; Unity interpolates between states.
+  // Read accepted state directly from the authoritative store, before React rendering.
   useEffect(()=>{
     if(!loaded)return;
-    let stopped=false;
-    const flush=()=>{
-      if(stopped || !unityRef.current)return;
-      const payload=JSON.stringify({...stateRef.current,
-        clock:new Date().toLocaleTimeString('en-GB',{hour12:false})});
+    let previousControls='';
+    const read=()=>{const snap=getTrainexSnapshot();return serializeUnityState(snap.trainState,snap.sessionStatus);};
+    const flush=(current=read())=>{
+      if(!unityRef.current)return;
+      const payload=JSON.stringify({...current,clock:new Date().toLocaleTimeString('en-GB',{hour12:false})});
       if(payload===previousPayload.current)return;
-      try{
-        unityRef.current.SendMessage('TRAINEX_Bridge','ApplyTrainStateJson',payload);
-        previousPayload.current=payload;
-      }catch(err){setError(String(err?.message??err));}
+      try{unityRef.current.SendMessage('TRAINEX_Bridge','ApplyTrainStateJson',payload);previousPayload.current=payload;}
+      catch(error){console.warn('TRAINEX state bridge:',error);}
     };
-    flushRef.current=flush;
-    flush();
-    const interval=window.setInterval(flush,100); // Motion snapshots; controls are sent immediately after commit.
-    return()=>{stopped=true;flushRef.current=null;window.clearInterval(interval);};
+    const controls=()=>{
+      const current=read();
+      const {speed,distanceMeters,acceleration,accelerationMps2,...discrete}=current;
+      const signature=JSON.stringify(discrete);
+      if(signature!==previousControls){previousControls=signature;flush(current);}
+    };
+    const unsubscribe=subscribeTrainex(controls);controls();
+    const interval=window.setInterval(()=>flush(),100);
+    return()=>{unsubscribe();window.clearInterval(interval);};
   },[loaded]);
-  useEffect(()=>{flushRef.current?.();},[loaded,state.masterHandle,state.leftDoorState,
-    state.rightDoorState,state.allDoorsClosed,state.emergencyBrake,state.sessionStatus]);
   useEffect(()=>{
-    if(!loaded)return;
-    const canvas=canvasRef.current;
-    const cancel=()=>{
-      try{unityRef.current?.SendMessage('TRAINEX_Bridge','CancelInput');}
-      catch{/* Runtime may be shutting down. */}
-    };
-    const visibility=()=>{if(document.hidden)cancel();};
-    canvas?.addEventListener('pointercancel',cancel);
-    window.addEventListener('blur',cancel);
-    document.addEventListener('visibilitychange',visibility);
-    document.addEventListener('fullscreenchange',cancel);
-    return()=>{
-      canvas?.removeEventListener('pointercancel',cancel);
-      window.removeEventListener('blur',cancel);
-      document.removeEventListener('visibilitychange',visibility);
-      document.removeEventListener('fullscreenchange',cancel);
-      cancel();
-    };
+    if(!loaded||!canvasRef.current)return;
+    const binding=bindCabPointer(canvasRef.current,unityRef,readyRef,()=>releaseRef.current());
+    pointerRef.current=binding;
+    return()=>{binding.dispose();pointerRef.current=null;};
   },[loaded]);
+  useEffect(()=>{if(!ready)pointerRef.current?.cancel();},[ready]);
   async function invoke(action){
     const callback=sessionActions?.[action];if(typeof callback!=='function')return;
     setBusy(true);setError('');
-    try{if(['pause','reset','end'].includes(action))await releaseHorn();
+    try{if(['pause','reset','end'].includes(action)){await pointerRef.current?.cancel();await releaseHorn();}
       const result=await callback();if(result?.accepted===false)setError(result.reason??'Session rejected.');}
     catch(err){setError(String(err?.message??err));}
     finally{setBusy(false);}

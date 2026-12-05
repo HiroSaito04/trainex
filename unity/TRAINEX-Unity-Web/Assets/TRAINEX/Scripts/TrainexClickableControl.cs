@@ -33,61 +33,86 @@ namespace Trainex {
         public Camera driverCamera;
         TrainexClickableControl held;
         TrainexMasterHandleDrag heldHandle;
-        int activeFinger = -1;
-        bool mouseActive;
-        // TRAINEX direct touch and moving-collider synchronization.
-        void Begin(Vector2 position) {
-            CancelHeld();
-            if (driverCamera == null) return;
-            // The rail-guided train moves transforms in LateUpdate. Query their current poses.
+        // TRAINEX queued browser pointer input; down/up never coalesced.
+        [System.Serializable] class CabPointer {
+            public string phase;
+            public float x,y,cssY,cssWidth,cssHeight;
+            public bool touch;
+        }
+        readonly System.Collections.Generic.List<CabPointer> pending = new System.Collections.Generic.List<CabPointer>();
+        bool active;
+        public void QueueCabPointer(string json) {
+            if (string.IsNullOrEmpty(json) || json.Length>1024) return;
+            CabPointer p;
+            try { p=JsonUtility.FromJson<CabPointer>(json); } catch { return; }
+            if (p==null || (p.phase!="down" && p.phase!="move" && p.phase!="up")) return;
+            if (p.phase=="move" && pending.Count>0 && pending[pending.Count-1].phase=="move") pending[pending.Count-1]=p;
+            else pending.Add(p);
+        }
+        Component FindControl(Vector2 viewport) {
+            if(viewport.x<0 || viewport.x>1 || viewport.y<0 || viewport.y>1)return null;
+            Ray ray=driverCamera.ViewportPointToRay(new Vector3(viewport.x,viewport.y,0));
+            if (!Physics.Raycast(ray,out var hit,7f)) return null;
+            var handle=hit.collider.GetComponentInParent<TrainexMasterHandleDrag>();
+            if(handle!=null)return handle;
+            return hit.collider.GetComponentInParent<TrainexClickableControl>();
+        }
+        void PressControl(Component control,float dragY){
+            if(control is TrainexMasterHandleDrag handle){heldHandle=handle;handle.Begin(dragY);}
+            else if(control is TrainexClickableControl button){held=button;button.Press();}
+        }
+        void Begin(CabPointer p) {
+            ReleaseHeld();active=true;
+            if(driverCamera==null)return;
             Physics.SyncTransforms();
-            Ray ray = driverCamera.ScreenPointToRay(position);
-            if (!Physics.Raycast(ray, out var hit, 7f)) return;
-            var handle = hit.collider.GetComponentInParent<TrainexMasterHandleDrag>();
-            if (handle != null) { heldHandle = handle; handle.Begin(position.y); return; }
-            var button = hit.collider.GetComponentInParent<TrainexClickableControl>();
-            if (button != null) { held = button; button.Press(); }
+            var uv=new Vector2(p.x,p.y);
+            var exact=FindControl(uv);
+            if(exact!=null){PressControl(exact,p.cssY);return;}
+            if(!p.touch)return;
+            // Small touch-only tolerance; ambiguous nearby controls are not activated.
+            float dx=7f/Mathf.Max(1,p.cssWidth),dy=7f/Mathf.Max(1,p.cssHeight);
+            Component candidate=null;
+            for(int i=0;i<4;i++){
+                var offset=i==0?new Vector2(dx,0):i==1?new Vector2(-dx,0):i==2?new Vector2(0,dy):new Vector2(0,-dy);
+                var hit=FindControl(uv+offset);
+                if(hit==null)continue;
+                if(candidate!=null && candidate!=hit)return;
+                candidate=hit;
+            }
+            if(candidate!=null)PressControl(candidate,p.cssY);
         }
-        void Drag(Vector2 position) { if (heldHandle != null) heldHandle.Drag(position.y); }
-        void CancelHeld() {
-            if (held != null) held.Release();
-            if (heldHandle != null) heldHandle.End();
-            held = null; heldHandle = null;
+        void ReleaseHeld(){
+            if(held!=null)held.Release();
+            if(heldHandle!=null)heldHandle.End();
+            held=null;heldHandle=null;active=false;
         }
-        // Browser can send this message to TRAINEX_Bridge (same GameObject).
-        public void CancelInput() { CancelHeld(); activeFinger = -1; mouseActive = false; }
-        void OnDisable() { CancelInput(); }
-        void OnApplicationFocus(bool focused) { if (!focused) CancelInput(); }
-        void OnApplicationPause(bool paused) { if (paused) CancelInput(); }
-        void Update() {
-            if (driverCamera == null) { CancelInput(); return; }
-            if (Input.touchCount > 0 || activeFinger >= 0) {
-                // Explicit touches take precedence over Unity's synthesized mouse events.
-                if (mouseActive) { CancelHeld(); mouseActive = false; }
-                bool found = false;
-                for (int i = 0; i < Input.touchCount; i++) {
-                    Touch touch = Input.GetTouch(i);
-                    if (activeFinger < 0 && touch.phase == TouchPhase.Began) {
-                        activeFinger = touch.fingerId;
-                        Begin(touch.position);
-                    }
-                    if (touch.fingerId != activeFinger) continue;
-                    found = true;
-                    if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled) {
-                        CancelHeld(); activeFinger = -1;
-                    } else if (touch.phase == TouchPhase.Moved || touch.phase == TouchPhase.Stationary) {
-                        Drag(touch.position);
-                    }
-                    break;
+        public void CancelInput(){pending.Clear();ReleaseHeld();}
+        void OnDisable(){CancelInput();}
+        void OnApplicationFocus(bool focused){if(!focused)CancelInput();}
+        void OnApplicationPause(bool paused){if(paused)CancelInput();}
+        void Update(){
+            if(driverCamera==null){CancelInput();return;}
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // Browser events retain a quick press/release even if no frame occurs between them.
+            for(int i=0;i<pending.Count;i++){
+                var p=pending[i];
+                if(p.phase=="down")Begin(p);
+                else if(active && p.phase=="move" && heldHandle!=null)heldHandle.Drag(p.cssY);
+                else if(p.phase=="up"){
+                    if(active && heldHandle!=null)heldHandle.Drag(p.cssY);
+                    ReleaseHeld();
                 }
-                if (!found && activeFinger >= 0) { CancelHeld(); activeFinger = -1; }
-                return;
             }
-            if (Input.GetMouseButtonDown(0)) { mouseActive = true; Begin(Input.mousePosition); }
-            if (mouseActive && Input.GetMouseButton(0)) Drag(Input.mousePosition);
-            if (mouseActive && (Input.GetMouseButtonUp(0) || !Input.GetMouseButton(0))) {
-                CancelHeld(); mouseActive = false;
+            pending.Clear();
+#else
+            // Editor/standalone mouse testing stays available.
+            if(Input.GetMouseButtonDown(0)){
+                Vector3 uv=driverCamera.ScreenToViewportPoint(Input.mousePosition);
+                Begin(new CabPointer{x=uv.x,y=uv.y,cssY=Input.mousePosition.y,cssWidth=Screen.width,cssHeight=Screen.height});
             }
+            if(active && Input.GetMouseButton(0) && heldHandle!=null)heldHandle.Drag(Input.mousePosition.y);
+            if(active && (Input.GetMouseButtonUp(0)||!Input.GetMouseButton(0)))ReleaseHeld();
+#endif
         }
     }
 }

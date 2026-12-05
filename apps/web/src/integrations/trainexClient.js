@@ -53,6 +53,7 @@ function refreshSnapshot() {
   });
 
   audioService.syncDoorAnnouncements(trainState, sessionStatus, sessionId);
+  audioService.syncRailAudio(trainState, sessionStatus);
   notifyListeners();
 }
 
