@@ -151,10 +151,9 @@ function SimulationOverlay({loaded,busy,booting,status,onAction,viewport}){
   return <>
     {(!loaded||idle)&&!booting&&<div className="t3d-start-overlay">
       <div className="t3d-launch-panel">
-        <span className="t3d-launch-kicker">TRAiNEX / DRIVER CAB</span>
         <button type="button" className="t3d-start-button" disabled={busy}
-          onClick={()=>action('start')}><SimulationMenuIcon name="play"/><span>START SIMULATION</span><span className="t3d-launch-chevron" aria-hidden="true">›</span></button>
-        <span className="t3d-launch-hint">{busy?'Starting session…':'Enter the driver cabin'}</span>
+          onClick={()=>{void audioService.playCabinWelcome();action('start');}}><SimulationMenuIcon name="play"/><span>START SIMULATION</span><span className="t3d-launch-chevron" aria-hidden="true">›</span></button>
+        <span className="t3d-launch-hint">{busy?'Starting Session…':''}</span>
       </div>
     </div>}
     <div className="t3d-game-menu" ref={menuRef}>
@@ -242,11 +241,12 @@ function bindCabPointer(canvas,unityRef,readyRef,releaseHorn){
 // Explicit render target sizing; quality recovers after sustained high frame rates.
 function createCabRenderBudget(canvas){
   const mobile=window.matchMedia('(pointer: coarse)').matches;
-  const maxPixels=mobile?1600000:4000000;
+  // TRAINEX realistic render budget
+  const maxPixels=mobile?2400000:6500000;
   let scale=1,raf=0,frames=0,start=0,low=0,high=0,disposed=false;
   const resize=()=>{
     const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;
-    const dpr=Math.min(Math.max(window.devicePixelRatio||1,mobile?1.25:1.35),mobile?1.75:2.5,Math.sqrt(maxPixels/(r.width*r.height)))*scale;
+    const dpr=Math.min(Math.max(window.devicePixelRatio||1,mobile?1.35:1.6),mobile?2:3,Math.sqrt(maxPixels/(r.width*r.height)))*scale;
     const width=Math.max(1,Math.round(r.width*dpr)),height=Math.max(1,Math.round(r.height*dpr));
     if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
   };
@@ -257,7 +257,7 @@ function createCabRenderBudget(canvas){
     else if(now-start>=3000){
       const fps=frames*1000/(now-start);start=now;frames=0;
       low=fps<30?low+1:0;high=fps>50?high+1:0;
-      if(low>=2&&scale>.6){scale=Math.max(.6,scale-.15);low=0;resize();}
+      if(low>=2&&scale>.75){scale=Math.max(.75,scale-.10);low=0;resize();}
       else if(high>=3&&scale<1){scale=Math.min(1,scale+.1);high=0;resize();}
     }else frames++;
     raf=requestAnimationFrame(tick);
@@ -266,6 +266,23 @@ function createCabRenderBudget(canvas){
   const observer=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;
   observer?.observe(canvas);window.addEventListener('resize',resize);
   return {start(){resize();if(!raf)raf=requestAnimationFrame(tick);},dispose(){disposed=true;cancelAnimationFrame(raf);observer?.disconnect();window.removeEventListener('resize',resize);}};
+}
+
+// TRAINEX extended state bridge
+function serializeCabState(trainState,sessionStatus){
+  const raw=trainState??{}, display=raw.display??{};
+  const authorized=raw.departureAuthorized??display.departureAuthorized;
+  return {...serializeUnityState(trainState,sessionStatus),
+    emergencyBrakeReleasing:Boolean(raw.emergencyBrakeReleasing??display.emergencyBrakeReleasing),
+    hasDepartureAuthorization:typeof authorized==='boolean',
+    departureAuthorized:Boolean(authorized)};
+}
+
+// TRAINEX browser local clock (24-hour, local date)
+function localCabClock(){
+  const now=new Date(),pad=n=>String(n).padStart(2,'0');
+  return {clock:pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds()),
+    date:pad(now.getMonth()+1)+'/'+pad(now.getDate())+'/'+now.getFullYear()};
 }
 
 export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput,sessionActions}) {
@@ -282,7 +299,7 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
   const [error,setError]=useState('');
   const [loaded,setLoaded]=useState(false);
   const [busy,setBusy]=useState(false);
-  const state=useMemo(()=>serializeUnityState(trainState,sessionStatus),[trainState,sessionStatus]);
+  const state=useMemo(()=>serializeCabState(trainState,sessionStatus),[trainState,sessionStatus]);
   const stateRef=useRef(state);stateRef.current=state;
   const sendRef=useRef(sendInput);sendRef.current=sendInput;
   const readyRef=useRef(ready);readyRef.current=ready;
@@ -330,7 +347,7 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
     };
     const onUnityReady=()=>{
       if(!instance) return;
-      instance.SendMessage('TRAINEX_Bridge','ApplyTrainStateJson',JSON.stringify({...stateRef.current,clock:new Date().toLocaleTimeString('en-GB',{hour12:false})}));
+      instance.SendMessage('TRAINEX_Bridge','ApplyTrainStateJson',JSON.stringify({...stateRef.current,...localCabClock()}));
     };
     window.addEventListener('trainex-unity-command',onCommand);
     window.addEventListener('trainex-unity-ready',onUnityReady);
@@ -360,11 +377,11 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
         };
         renderBudget=createCabRenderBudget(canvasRef.current);
         instance=await window.createUnityInstance(canvasRef.current,settings,p=>{
-          if(canceled)return;setProgress(Math.round(100*p));setPhase('Loading interactive 3D cabinâ€¦');
+          if(canceled)return;setProgress(Math.round(100*p));setPhase('Loading Interactive 3D Driver Cabin');
         });
         if(canceled){void instance.Quit?.();return;}
         unityRef.current=instance;renderBudget.start();setLoaded(true);setPhase('Unity Driver Cabin ready');
-        instance.SendMessage('TRAINEX_Bridge','ApplyTrainStateJson',JSON.stringify({...stateRef.current,clock:new Date().toLocaleTimeString('en-GB',{hour12:false})}));
+        instance.SendMessage('TRAINEX_Bridge','ApplyTrainStateJson',JSON.stringify({...stateRef.current,...localCabClock()}));
       } catch(err){if(!canceled){setError(String(err?.message??err));setPhase('Unity unavailable');setBooting(false);setLoaded(false);bootLock.current=false;pendingStart.current=false;renderBudget?.dispose();}}
     }
     void initialize();
@@ -381,10 +398,10 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
   useEffect(()=>{
     if(!loaded)return;
     let previousControls='';
-    const read=()=>{const snap=getTrainexSnapshot();return serializeUnityState(snap.trainState,snap.sessionStatus);};
+    const read=()=>{const snap=getTrainexSnapshot();return serializeCabState(snap.trainState,snap.sessionStatus);};
     const flush=(current=read())=>{
       if(!unityRef.current)return;
-      const payload=JSON.stringify({...current,clock:new Date().toLocaleTimeString('en-GB',{hour12:false})});
+      const payload=JSON.stringify({...current,...localCabClock()});
       if(payload===previousPayload.current)return;
       try{unityRef.current.SendMessage('TRAINEX_Bridge','ApplyTrainStateJson',payload);previousPayload.current=payload;}
       catch(error){console.warn('TRAINEX state bridge:',error);}
@@ -446,7 +463,7 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
       {booting&&!loaded&&<div role="status" style={{position:'absolute',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',background:'rgba(7,12,19,.94)',padding:20,textAlign:'center'}}>
         <strong>{phase}</strong><div style={{width:'min(380px,90%)',height:9,background:'#2d3542',marginTop:14,borderRadius:12,overflow:'hidden'}}>
           <div style={{width:`${progress}%`,height:'100%',background:'#f5c911'}}/></div>
-        <span style={{marginTop:9,fontSize:12,color:'#9ba8be'}}>{progress}% Â· First load downloads Unity and model resources</span>
+        <span style={{marginTop:9,fontSize:12,color:'#9ba8be'}}>{progress}% Â· First load downloads resources</span>
       </div>}
     </div>
     <div style={{padding:12,display:'flex',gap:14,flexWrap:'wrap',background:'#17202b'}}>
@@ -475,6 +492,6 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
         onBlur={()=>void releaseHorn()}>Horn (hold)</button>
     </div>
     {error&&<p role="alert" style={{color:'#f7a0a0',padding:'0 12px 12px'}}>{error}</p>}
-    <p style={{padding:'0 12px 13px',fontSize:12,color:'#9ba8be'}}>Unity Web: input routed through the TRAINEX 3D control source, display-aware rendering resolution. Right-drag to look, WASD to move, Q/E vertically, left-click buttons or drag master handle. Graphics are rendered by Unity; the website engine remains authoritative.</p>
+    <p style={{padding:'0 12px 13px',fontSize:12,color:'#9ba8be'}}>Unity Web: input routed through the TRAINEX 3D control source, display-aware rendering resolution. Right-drag to look, WASD to move, Q/E vertically, left-click buttons or drag master handle.</p>
   </section>;
 }

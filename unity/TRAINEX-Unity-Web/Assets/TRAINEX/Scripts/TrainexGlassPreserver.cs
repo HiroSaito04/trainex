@@ -76,6 +76,10 @@ namespace Trainex {
                     glass.DisableKeyword("_ALPHATEST_ON");
                     glass.SetOverrideTag("RenderType", "Transparent");
                     glass.renderQueue = (int)RenderQueue.Transparent;
+                    glass.SetShaderPassEnabled("ShadowCaster",false);
+                    glass.SetShaderPassEnabled("DepthOnly",false);
+                    if(glass.HasProperty("_ReceiveShadows"))glass.SetFloat("_ReceiveShadows",0);
+                    glass.EnableKeyword("_RECEIVE_SHADOWS_OFF");
                     replacement[index] = glass;
                     runtimeMaterials.Add(glass);
                     altered = true;
