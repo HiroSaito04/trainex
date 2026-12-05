@@ -121,7 +121,7 @@ function SimulationMenuIcon({name}){
   </svg>;
 }
 
-function SimulationOverlay({loaded,busy,status,onAction,viewport}){
+function SimulationOverlay({loaded,busy,booting,status,onAction,viewport}){
   const [open,setOpen]=useState(false);
   const active=status==='RUNNING'||status==='PAUSED';
   const idle=status==='IDLE'||status==='ENDED'||!status;
@@ -149,9 +149,13 @@ function SimulationOverlay({loaded,busy,status,onAction,viewport}){
     void onAction(name);
   };
   return <>
-    {loaded&&idle&&<div className="t3d-start-overlay">
-      <button type="button" className="t3d-start-button" disabled={busy}
-        onClick={()=>action('start')}>START SIMULATION</button>
+    {(!loaded||idle)&&!booting&&<div className="t3d-start-overlay">
+      <div className="t3d-launch-panel">
+        <span className="t3d-launch-kicker">TRAiNEX / DRIVER CAB</span>
+        <button type="button" className="t3d-start-button" disabled={busy}
+          onClick={()=>action('start')}><SimulationMenuIcon name="play"/><span>START SIMULATION</span><span className="t3d-launch-chevron" aria-hidden="true">›</span></button>
+        <span className="t3d-launch-hint">{busy?'Starting session…':'Enter the driver cabin'}</span>
+      </div>
     </div>}
     <div className="t3d-game-menu" ref={menuRef}>
       <button ref={buttonRef} type="button" className="t3d-menu-toggle"
@@ -235,13 +239,14 @@ function bindCabPointer(canvas,unityRef,readyRef,releaseHorn){
   }};
 }
 // Explicit render target sizing. CSS dimensions and pointer coordinates stay independent.
+// Explicit render target sizing; quality recovers after sustained high frame rates.
 function createCabRenderBudget(canvas){
   const mobile=window.matchMedia('(pointer: coarse)').matches;
-  const maxPixels=mobile?1000000:2600000;
+  const maxPixels=mobile?1600000:4000000;
   let scale=1,raf=0,frames=0,start=0,low=0,high=0,disposed=false;
   const resize=()=>{
     const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;
-    const dpr=Math.min(window.devicePixelRatio||1,mobile?1.25:2,Math.sqrt(maxPixels/(r.width*r.height)))*scale;
+    const dpr=Math.min(Math.max(window.devicePixelRatio||1,mobile?1.25:1.35),mobile?1.75:2.5,Math.sqrt(maxPixels/(r.width*r.height)))*scale;
     const width=Math.max(1,Math.round(r.width*dpr)),height=Math.max(1,Math.round(r.height*dpr));
     if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
   };
@@ -251,8 +256,8 @@ function createCabRenderBudget(canvas){
     else if(!start){start=now;frames=0;}
     else if(now-start>=3000){
       const fps=frames*1000/(now-start);start=now;frames=0;
-      low=fps<28?low+1:0;high=fps>50?high+1:0;
-      if(low>=2&&scale>.65){scale=Math.max(.65,scale-.15);low=0;resize();}
+      low=fps<30?low+1:0;high=fps>50?high+1:0;
+      if(low>=2&&scale>.6){scale=Math.max(.6,scale-.15);low=0;resize();}
       else if(high>=3&&scale<1){scale=Math.min(1,scale+.1);high=0;resize();}
     }else frames++;
     raf=requestAnimationFrame(tick);
@@ -267,7 +272,12 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
   const viewport=useSimulationFullscreen();
   const canvasRef=useRef(null);
   const unityRef=useRef(null);
-  const [phase,setPhase]=useState('Checking Unity resourcesâ€¦');
+  // TRAINEX explicit launch gate: no manifest, loader, or WebGL until Start.
+  const [bootAttempt,setBootAttempt]=useState(0);
+  const [booting,setBooting]=useState(false);
+  const bootLock=useRef(false);
+  const pendingStart=useRef(false);
+  const [phase,setPhase]=useState('Ready to launch');
   const [progress,setProgress]=useState(0);
   const [error,setError]=useState('');
   const [loaded,setLoaded]=useState(false);
@@ -297,6 +307,7 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
   },[ready]);
 
   useEffect(()=>{
+    if(!bootAttempt)return;
     let canceled=false,instance=null,script=null,renderBudget=null;
     previousPayload.current='';
     const controller=new AbortController();
@@ -354,7 +365,7 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
         if(canceled){void instance.Quit?.();return;}
         unityRef.current=instance;renderBudget.start();setLoaded(true);setPhase('Unity Driver Cabin ready');
         instance.SendMessage('TRAINEX_Bridge','ApplyTrainStateJson',JSON.stringify({...stateRef.current,clock:new Date().toLocaleTimeString('en-GB',{hour12:false})}));
-      } catch(err){if(!canceled){setError(String(err?.message??err));setPhase('Unity unavailable');}}
+      } catch(err){if(!canceled){setError(String(err?.message??err));setPhase('Unity unavailable');setBooting(false);setLoaded(false);bootLock.current=false;pendingStart.current=false;renderBudget?.dispose();}}
     }
     void initialize();
     return()=>{
@@ -365,7 +376,7 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
       unityRef.current=null;
       void instance?.Quit?.();
     };
-  },[]);
+  },[bootAttempt]);
   // Read accepted state directly from the authoritative store, before React rendering.
   useEffect(()=>{
     if(!loaded)return;
@@ -395,7 +406,20 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
     return()=>{binding.dispose();pointerRef.current=null;};
   },[loaded]);
   useEffect(()=>{if(!ready)pointerRef.current?.cancel();},[ready]);
+  useEffect(()=>{
+    if(!loaded||!pendingStart.current)return;
+    pendingStart.current=false;bootLock.current=false;setBooting(false);
+    if(!['RUNNING','PAUSED'].includes(sessionStatus))void invoke('start');
+  },[loaded]);
   async function invoke(action){
+    if(action==='start'&&!loaded){
+      if(bootLock.current)return;
+      bootLock.current=true;pendingStart.current=true;
+      // Unlock audio on the actual user gesture, not after the download.
+      void audioService.enable().catch(()=>{});
+      setError('');setProgress(0);setPhase('Preparing driver cabin…');setBooting(true);
+      setBootAttempt(n=>n+1);return;
+    }
     const callback=sessionActions?.[action];if(typeof callback!=='function')return;
     setBusy(true);setError('');
     try{if(['pause','reset','end'].includes(action)){await pointerRef.current?.cancel();await releaseHorn();}
@@ -414,11 +438,12 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
   return <section className="trainex-simulator-3d" aria-label="TRAINEX 3D Driver Simulation">
     <div ref={viewport.stageRef} className={`t3d-stage ${viewport.fallback?'t3d-viewport-fallback':''}`}>
       <canvas id="trainex-unity-canvas" ref={canvasRef} tabIndex={0} onPointerDown={e=>{if(e.pointerType==='mouse')e.currentTarget.focus({preventScroll:true});}} style={{display:'block',width:'100%',height:'100%',outline:'none'}} />
-      <SimulationOverlay loaded={loaded} busy={busy} status={sessionStatus} onAction={invoke} viewport={viewport}/>
-      {error&&viewport.expanded&&<div className="t3d-stage-error" role="alert">{error}</div>}
+      {loaded&&<div className="t3d-film-grain" aria-hidden="true"/>}
+      <SimulationOverlay loaded={loaded} busy={busy} booting={booting} status={sessionStatus} onAction={invoke} viewport={viewport}/>
+      {error&&(!loaded||viewport.expanded)&&<div className="t3d-stage-error" role="alert">{error}</div>}
 
       <MobileCameraControls loaded={loaded&&['RUNNING','PAUSED'].includes(sessionStatus)} unityRef={unityRef}/>
-      {!loaded&&<div style={{position:'absolute',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',background:'rgba(7,12,19,.94)',padding:20,textAlign:'center'}}>
+      {booting&&!loaded&&<div role="status" style={{position:'absolute',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',background:'rgba(7,12,19,.94)',padding:20,textAlign:'center'}}>
         <strong>{phase}</strong><div style={{width:'min(380px,90%)',height:9,background:'#2d3542',marginTop:14,borderRadius:12,overflow:'hidden'}}>
           <div style={{width:`${progress}%`,height:'100%',background:'#f5c911'}}/></div>
         <span style={{marginTop:9,fontSize:12,color:'#9ba8be'}}>{progress}% Â· First load downloads Unity and model resources</span>

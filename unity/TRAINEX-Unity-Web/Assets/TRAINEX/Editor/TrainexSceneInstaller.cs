@@ -67,23 +67,23 @@ public static class TrainexSceneInstaller {
             var defaults=importer.GetDefaultPlatformTextureSettings();
             var web=importer.GetPlatformTextureSettings("WebGL");
             bool dirty=importer.isReadable || !importer.mipmapEnabled ||
-                importer.maxTextureSize<2048 || importer.filterMode!=FilterMode.Trilinear ||
-                importer.anisoLevel<4 || importer.npotScale!=TextureImporterNPOTScale.None ||
-                defaults.maxTextureSize<2048 || defaults.textureCompression!=TextureImporterCompression.Uncompressed ||
-                (web.overridden && (web.maxTextureSize<2048 || web.textureCompression!=TextureImporterCompression.Uncompressed));
+                importer.maxTextureSize<4096 || importer.filterMode!=FilterMode.Trilinear ||
+                importer.anisoLevel<8 || importer.npotScale!=TextureImporterNPOTScale.None ||
+                defaults.maxTextureSize<4096 || defaults.textureCompression!=TextureImporterCompression.Uncompressed ||
+                (web.overridden && (web.maxTextureSize<4096 || web.textureCompression!=TextureImporterCompression.Uncompressed));
             if (dirty) {
                 importer.isReadable=false;
                 importer.mipmapEnabled=true;
-                importer.maxTextureSize=Mathf.Max(2048,importer.maxTextureSize);
+                importer.maxTextureSize=Mathf.Max(4096,importer.maxTextureSize);
                 importer.filterMode=FilterMode.Trilinear;
-                importer.anisoLevel=Mathf.Max(4,importer.anisoLevel);
+                importer.anisoLevel=Mathf.Max(8,importer.anisoLevel);
                 importer.npotScale=TextureImporterNPOTScale.None;
-                defaults.maxTextureSize=Mathf.Max(2048,defaults.maxTextureSize);
+                defaults.maxTextureSize=Mathf.Max(4096,defaults.maxTextureSize);
                 defaults.textureCompression=TextureImporterCompression.Uncompressed;
                 defaults.format=TextureImporterFormat.Automatic;
                 importer.SetPlatformTextureSettings(defaults);
                 if (web.overridden) {
-                    web.maxTextureSize=Mathf.Max(2048,web.maxTextureSize);
+                    web.maxTextureSize=Mathf.Max(4096,web.maxTextureSize);
                     web.textureCompression=TextureImporterCompression.Uncompressed;
                     web.format=TextureImporterFormat.Automatic;
                     importer.SetPlatformTextureSettings(web);
