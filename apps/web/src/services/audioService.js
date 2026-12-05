@@ -139,7 +139,26 @@ function syncRailAudio(state,status){
 }
 function stopRailAudio(){for(const loop of Object.values(railLoops))setRailLoop(loop,0);}
 
+// TRAINEX cabin welcome BEGIN
+let cabinWelcomeAudio = null;
+function stopCabinWelcome() {
+  if (!cabinWelcomeAudio) return;
+  cabinWelcomeAudio.pause();
+  cabinWelcomeAudio = null;
+}
+async function playCabinWelcome() {
+  if (cabinWelcomeAudio && !cabinWelcomeAudio.ended && !cabinWelcomeAudio.paused) return;
+  const clip = new Audio((import.meta.env?.BASE_URL ?? '/') + 'audio/cabin-welcome.wav');
+  cabinWelcomeAudio = clip;
+  clip.volume = .78;
+  clip.addEventListener('ended', () => { if (cabinWelcomeAudio === clip) cabinWelcomeAudio = null; }, {once:true});
+  // This function is invoked directly by the 3D Start button's user gesture.
+  try { await clip.play(); }
+  catch (error) { if (cabinWelcomeAudio === clip) cabinWelcomeAudio = null; console.warn('TRAINEX cabin greeting:', error); }
+}
+// TRAINEX cabin welcome END
 export const audioService = {
+  playCabinWelcome,
   syncRailAudio,
   syncDoorAnnouncements,
   isEnabled: () => enabled,
@@ -159,6 +178,7 @@ export const audioService = {
   },
 
   mute() {
+    stopCabinWelcome();
     enabled = false;
     stopVigilance();
     stopDoorAnnouncement();

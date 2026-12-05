@@ -13,8 +13,12 @@ namespace Trainex {
         public string rightDoorState = "CLOSED";
         public string sessionStatus = "IDLE";
         public bool emergencyBrake;
+        public bool emergencyBrakeReleasing;
+        public bool departureAuthorized;
+        public bool hasDepartureAuthorization;
         public bool allDoorsClosed;
         public string clock = "";
+        public string date = "";
     }
 
     [Serializable]
