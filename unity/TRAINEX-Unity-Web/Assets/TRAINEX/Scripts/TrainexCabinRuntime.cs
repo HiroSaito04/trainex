@@ -251,7 +251,8 @@ namespace Trainex {
             if (Mathf.Abs(currentTravel-targetTravel)<.0001f) currentTravel=targetTravel;
             MoveAlongTrack();
 
-            currentMasterAngle = Mathf.Lerp(currentMasterAngle, targetMasterAngle, smooth);
+            // Faster master feedback, independent of train travel smoothing.
+            currentMasterAngle = Mathf.Lerp(currentMasterAngle, targetMasterAngle, 1f - Mathf.Exp(-22f * Time.deltaTime));
             if (masterReferenceParent == null || masterPoses.Count == 0) return;
             Vector3 pivotWorld = masterReferenceParent.TransformPoint(masterReferenceOriginalLocalPosition);
             Vector3 rotationAxis = masterRotationAxis.sqrMagnitude > .01f ? masterRotationAxis.normalized : Vector3.forward;

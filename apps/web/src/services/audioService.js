@@ -19,7 +19,65 @@ function stopVigilance() {
   vigilanceGain = null;
 }
 
+// TRAINEX door announcements (pre-rendered local WAV assets).
+let doorState = null;
+let doorSource = null;
+let doorGeneration = 0;
+let audioReady = null;
+const doorBuffers = new Map();
+function stopDoorAnnouncement() {
+  doorGeneration++;
+  if (!doorSource) return;
+  try { doorSource.stop(); } catch {}
+  doorSource.disconnect();
+  doorSource = null;
+}
+function loadDoorClip(name) {
+  if (!doorBuffers.has(name)) {
+    const base = import.meta.env?.BASE_URL ?? '/';
+    const pending = fetch(base + 'audio/doors-' + name + '.wav')
+      .then(response => { if (!response.ok) throw new Error('Door audio unavailable'); return response.arrayBuffer(); })
+      .then(bytes => context.decodeAudioData(bytes));
+    doorBuffers.set(name, pending);
+    pending.catch(() => { if (doorBuffers.get(name) === pending) doorBuffers.delete(name); });
+  }
+  return doorBuffers.get(name);
+}
+async function playDoorAnnouncement(name) {
+  stopDoorAnnouncement();
+  const generation = doorGeneration;
+  if (!enabled || !context) return;
+  try {
+    const [buffer] = await Promise.all([loadDoorClip(name), audioReady]);
+    if (!enabled || generation !== doorGeneration || context.state !== 'running') return;
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(context.destination);
+    doorSource = source;
+    source.onended = () => { if (doorSource === source) doorSource = null; source.disconnect(); };
+    source.start();
+  } catch (error) { console.warn('TRAINEX door announcement:', error); }
+}
+function syncDoorAnnouncements(state, status, sessionId) {
+  const next = {status, sessionId, left:state?.leftDoorState, right:state?.rightDoorState,
+    closed:state?.allDoorsClosed === true};
+  const previous = doorState;
+  doorState = next;
+  if (status !== 'RUNNING') { if (previous?.status === 'RUNNING') stopDoorAnnouncement(); return; }
+  const newSession = !previous || previous.sessionId !== sessionId ||
+    previous.status === 'IDLE' || previous.status === 'ENDED';
+  if (newSession) {
+    if (next.left === 'OPEN' || next.right === 'OPEN') void playDoorAnnouncement('open');
+    return;
+  }
+  if (previous.status !== 'RUNNING') return; // Resume/reset is not a door operation.
+  if (!previous.closed && next.closed) void playDoorAnnouncement('closed');
+  else if ((previous.left === 'OPENING' && next.left === 'OPEN') ||
+           (previous.right === 'OPENING' && next.right === 'OPEN')) void playDoorAnnouncement('open');
+}
+
 export const audioService = {
+  syncDoorAnnouncements,
   isEnabled: () => enabled,
 
   async enable() {
@@ -27,13 +85,18 @@ export const audioService = {
     if (!AudioContextClass)
       throw new Error("Web Audio is unsupported in this browser.");
     context ??= new AudioContextClass();
-    await context.resume();
+    // Start/resume is called inside the user's click. Set intent before the synchronous engine start.
     enabled = true;
+    audioReady = context.resume();
+    for (const name of ['open','closed']) void loadDoorClip(name).catch(()=>{});
+    try { await audioReady; }
+    catch (error) { enabled = false; stopDoorAnnouncement(); throw error; }
   },
 
   mute() {
     enabled = false;
     stopVigilance();
+    stopDoorAnnouncement();
   },
 
   /** Read-only warning output. The Simulation Engine owns all timing. */

@@ -96,13 +96,30 @@ public static class TrainexWebRepairTools {
 
     // The sole automatic Web quality preset. Does not touch lighting or materials.
     internal static void ApplyWebQuality() {
-        var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
-        if (urp == null) return;
-        Undo.RecordObject(urp, "TRAINEX Web quality");
-        urp.renderScale = .85f;
-        urp.msaaSampleCount = 2;
-        urp.shadowDistance = 55f;
-        EditorUtility.SetDirty(urp);
+        // Update the current editor pipeline and the actual default WebGL pipeline.
+        var pipelines = new HashSet<UniversalRenderPipelineAsset>();
+        var current = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+        if (current != null) pipelines.Add(current);
+        var settings = File.ReadAllText("ProjectSettings/QualitySettings.asset");
+        var web = System.Text.RegularExpressions.Regex.Match(settings, @"(?m)^\s+WebGL:\s*(\d+)\s*$");
+        if (web.Success && int.TryParse(web.Groups[1].Value, out int index) &&
+            index >= 0 && index < QualitySettings.names.Length) {
+            var webPipeline = QualitySettings.GetRenderPipelineAssetAt(index)
+                ?? GraphicsSettings.defaultRenderPipeline;
+            if (webPipeline is UniversalRenderPipelineAsset urpWeb) pipelines.Add(urpWeb);
+        } else {
+            Debug.LogWarning("TRAINEX: WebGL default quality index not found; current URP only.");
+        }
+        foreach (var urp in pipelines) {
+            Undo.RecordObject(urp, "TRAINEX Web quality");
+            urp.renderScale = 1f;
+            urp.msaaSampleCount = 4;
+            urp.shadowDistance = 55f;
+            EditorUtility.SetDirty(urp);
+        }
+        TrainexSceneInstaller.PrepareTms("TMS_Screen_01.png");
+        TrainexSceneInstaller.PrepareTms("TMS_Screen_02.png");
+        AssetDatabase.SaveAssets();
     }
 }
 
