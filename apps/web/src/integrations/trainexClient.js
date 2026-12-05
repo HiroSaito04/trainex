@@ -1,3 +1,5 @@
+import { audioService } from "../services/audioService.js";
+
 let runtime = null;
 let unsubscribeRuntime = null;
 
@@ -50,6 +52,8 @@ function refreshSnapshot() {
     ready: sessionStatus === "RUNNING",
   });
 
+  audioService.syncDoorAnnouncements(trainState, sessionStatus, sessionId);
+  audioService.syncRailAudio(trainState, sessionStatus);
   notifyListeners();
 }
 

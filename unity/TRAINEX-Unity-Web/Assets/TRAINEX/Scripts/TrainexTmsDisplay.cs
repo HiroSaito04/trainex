@@ -37,6 +37,7 @@ namespace Trainex {
         Patch speedPatch, notchPatch, doorPatch, clockPatch;
         float lastUpdate = -100f;
         string lastState = "";
+        string lastControlState = "";
         static readonly Color32 White = new Color32(239, 246, 255, 255);
         static readonly Color32 Green = new Color32(37, 224, 100, 255);
         static readonly Color32 Red = new Color32(246, 92, 88, 255);
@@ -201,7 +202,10 @@ namespace Trainex {
         }
         public void DrawState(TrainexState state) {
             Initialize();
-            if(!initialized || state==null || Time.unscaledTime-lastUpdate<.20f)return;
+            if(!initialized || state==null)return;
+            string controls=state.masterHandle+"/"+state.emergencyBrake+"/"+state.allDoorsClosed;
+            if(controls==lastControlState && Time.unscaledTime-lastUpdate<.20f)return;
+            lastControlState=controls;
             int speed=Mathf.RoundToInt(Mathf.Clamp(state.speed,0f,999f));
             string notch=string.IsNullOrEmpty(state.masterHandle)?"N":state.masterHandle;
             string clock=string.IsNullOrEmpty(state.clock)?DateTime.Now.ToString("HH:mm:ss"):state.clock;

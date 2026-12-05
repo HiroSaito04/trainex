@@ -1,9 +1,9 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {serializeUnityState} from './unityState.js';
+import {getTrainexSnapshot,subscribeTrainex} from '../../integrations/trainexClient.js';
 import {audioService} from '../../services/audioService.js';
 
 /** Embedded TRAINEX Unity Web build. Browser simulation-engine is authoritative. */
-import {CabSessionHUD,GameHUDButton,useCabViewport} from '@trainex/simulator-2d';
 import '../../assets/styles/components/UnityCabViewer.css';
 
 
@@ -28,11 +28,13 @@ function MobileCameraControls({loaded, unityRef}) {
     window.addEventListener('blur',clear);
     document.addEventListener('visibilitychange',visibility);
     document.addEventListener('fullscreenchange',clear);
+    window.screen.orientation?.addEventListener?.('change',clear);
     return ()=>{
       window.clearInterval(timer);
       window.removeEventListener('blur',clear);
       document.removeEventListener('visibilitychange',visibility);
       document.removeEventListener('fullscreenchange',clear);
+      window.screen.orientation?.removeEventListener?.('change',clear);
       held.current.clear();send();
     };
   },[loaded,unityRef]);
@@ -66,11 +68,216 @@ function MobileCameraControls({loaded, unityRef}) {
   </div>;
 }
 
+
+// The canvas stage itself enters fullscreen; outside controls never consume its height.
+function useSimulationFullscreen(){
+  const stageRef=useRef(null);
+  const [native,setNative]=useState(false);
+  const [fallback,setFallback]=useState(false);
+  useEffect(()=>{
+    const changed=()=>setNative(document.fullscreenElement===stageRef.current);
+    const escape=e=>{if(e.key==='Escape')setFallback(false);};
+    document.addEventListener('fullscreenchange',changed);
+    document.addEventListener('keydown',escape);
+    return ()=>{
+      document.removeEventListener('fullscreenchange',changed);
+      document.removeEventListener('keydown',escape);
+    };
+  },[]);
+  useEffect(()=>{
+    if(!fallback)return;
+    const before=document.body.style.overflow;
+    document.body.style.overflow='hidden';
+    return()=>{document.body.style.overflow=before;};
+  },[fallback]);
+  const toggleExpanded=async()=>{
+    const stage=stageRef.current;
+    if(fallback){setFallback(false);return;}
+    if(!stage)return;
+    if(document.fullscreenElement===stage){
+      try{await document.exitFullscreen();}catch(err){console.warn('Fullscreen exit',err);}
+      return;
+    }
+    if(stage.requestFullscreen){
+      try{await stage.requestFullscreen();return;}
+      catch{/* Browser denied fullscreen: use viewport-sized fallback. */}
+    }
+    setFallback(true);
+  };
+  return {stageRef,expanded:native||fallback,fallback,toggleExpanded};
+}
+
+function SimulationMenuIcon({name}){
+  const props={width:20,height:20,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',
+    strokeWidth:2,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true};
+  return <svg {...props}>
+    {name==='menu'&&<path d="M4 6h16M4 12h16M4 18h16"/>}
+    {name==='close'&&<path d="m6 6 12 12M18 6 6 18"/>}
+    {name==='play'&&<path d="m8 5 12 7-12 7Z" fill="currentColor" stroke="none"/>}
+    {name==='pause'&&<path d="M8 5v14M16 5v14" strokeWidth="4"/>}
+    {name==='reset'&&<><path d="M3 11a9 9 0 1 1 3 7"/><path d="M3 4v7h7"/></>}
+    {name==='end'&&<rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" stroke="none"/>}
+    {name==='expand'&&<path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/>}
+  </svg>;
+}
+
+function SimulationOverlay({loaded,busy,booting,status,onAction,viewport}){
+  const [open,setOpen]=useState(false);
+  const active=status==='RUNNING'||status==='PAUSED';
+  const idle=status==='IDLE'||status==='ENDED'||!status;
+  const disabled=busy||!loaded||!active;
+  const paused=status==='PAUSED';
+  const menuRef=useRef(null);
+  const buttonRef=useRef(null);
+  useEffect(()=>{
+    if(!open)return;
+    const close=e=>{
+      if(!menuRef.current?.contains(e.target))setOpen(false);
+    };
+    const escape=e=>{
+      if(e.key==='Escape'){setOpen(false);buttonRef.current?.focus();}
+    };
+    document.addEventListener('pointerdown',close);
+    document.addEventListener('keydown',escape);
+    return()=>{
+      document.removeEventListener('pointerdown',close);
+      document.removeEventListener('keydown',escape);
+    };
+  },[open]);
+  const action=(name)=>{
+    setOpen(false);
+    void onAction(name);
+  };
+  return <>
+    {(!loaded||idle)&&!booting&&<div className="t3d-start-overlay">
+      <div className="t3d-launch-panel">
+        <span className="t3d-launch-kicker">TRAiNEX / DRIVER CAB</span>
+        <button type="button" className="t3d-start-button" disabled={busy}
+          onClick={()=>action('start')}><SimulationMenuIcon name="play"/><span>START SIMULATION</span><span className="t3d-launch-chevron" aria-hidden="true">›</span></button>
+        <span className="t3d-launch-hint">{busy?'Starting session…':'Enter the driver cabin'}</span>
+      </div>
+    </div>}
+    <div className="t3d-game-menu" ref={menuRef}>
+      <button ref={buttonRef} type="button" className="t3d-menu-toggle"
+        aria-label={open?'Close simulation menu':'Open simulation menu'} aria-expanded={open}
+        aria-controls="t3d-session-drawer" onClick={()=>setOpen(v=>!v)}>
+        <SimulationMenuIcon name={open?'close':'menu'}/>
+      </button>
+      {open&&<div id="t3d-session-drawer" className="t3d-session-drawer"
+        role="group" aria-label="Simulation controls" tabIndex={0}>
+        <button type="button" disabled={disabled}
+          onClick={()=>action(paused?'resume':'pause')}>
+          <SimulationMenuIcon name={paused?'play':'pause'}/>{paused?'Resume':'Pause'}
+        </button>
+        <button type="button" disabled={disabled} onClick={()=>action('reset')}>
+          <SimulationMenuIcon name="reset"/>Reset
+        </button>
+        <button type="button" disabled={disabled} className="t3d-menu-end" onClick={()=>action('end')}>
+          <SimulationMenuIcon name="end"/>End
+        </button>
+        <button type="button" onClick={()=>{setOpen(false);void viewport.toggleExpanded();}}>
+          <SimulationMenuIcon name={viewport.expanded?'close':'expand'}/>
+          {viewport.expanded?'Exit fullscreen':'Expand'}
+        </button>
+      </div>}
+    </div>
+  </>;
+}
+
+// TRAINEX direct canvas input. Preserve down/up even between Unity frames.
+function bindCabPointer(canvas,unityRef,readyRef,releaseHorn){
+  let active=null,moveFrame=0,latestMove=null;
+  const send=(method,payload)=>{
+    try{const unity=unityRef.current;if(!unity)return;
+      if(payload===undefined)unity.SendMessage('TRAINEX_Bridge',method);
+      else unity.SendMessage('TRAINEX_Bridge',method,JSON.stringify(payload));
+    }catch(error){console.warn('TRAINEX pointer:',error);}
+  };
+  const packet=(e,phase)=>{
+    const rect=canvas.getBoundingClientRect();
+    if(!rect.width||!rect.height)return null;
+    return {phase,x:(e.clientX-rect.left)/rect.width,y:1-(e.clientY-rect.top)/rect.height,
+      cssY:rect.bottom-e.clientY,cssWidth:rect.width,cssHeight:rect.height,touch:e.pointerType!=='mouse'};
+  };
+  const down=e=>{
+    if(!readyRef.current||active!==null||e.button!==0)return;
+    const data=packet(e,'down');if(!data)return;
+    e.preventDefault();active=e.pointerId;
+    try{canvas.setPointerCapture(active);}catch{}
+    if(e.pointerType==='mouse')canvas.focus({preventScroll:true});
+    send('QueueCabPointer',data);
+  };
+  const flushMove=()=>{if(moveFrame)cancelAnimationFrame(moveFrame);moveFrame=0;if(latestMove)send('QueueCabPointer',latestMove);latestMove=null;};
+  const move=e=>{
+    if(e.pointerId!==active)return;
+    latestMove=packet(e,'move');if(!moveFrame)moveFrame=requestAnimationFrame(flushMove);
+  };
+  const up=e=>{
+    if(e.pointerId!==active)return;
+    flushMove();const data=packet(e,'up');active=null;
+    if(data)send('QueueCabPointer',data);else send('CancelInput');
+    try{if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);}catch{}
+  };
+  const cancel=()=>{
+    const id=active;active=null;if(moveFrame)cancelAnimationFrame(moveFrame);moveFrame=0;latestMove=null;
+    const released=releaseHorn();send('CancelInput');
+    try{if(id!==null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);}catch{}
+    return released;
+  };
+  const lost=e=>{if(e.pointerId===active)cancel();};
+  const visibility=()=>{if(document.hidden)cancel();};
+  const listeners=[['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',lost],['lostpointercapture',lost]];
+  for(const [name,fn] of listeners)canvas.addEventListener(name,fn,{passive:false});
+  window.addEventListener('pointerup',up);window.addEventListener('pointercancel',lost);
+  window.addEventListener('blur',cancel);document.addEventListener('visibilitychange',visibility);
+  document.addEventListener('fullscreenchange',cancel);window.screen.orientation?.addEventListener?.('change',cancel);
+  return {cancel,dispose(){
+    for(const [name,fn] of listeners)canvas.removeEventListener(name,fn);
+    window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',lost);
+    window.removeEventListener('blur',cancel);document.removeEventListener('visibilitychange',visibility);
+    document.removeEventListener('fullscreenchange',cancel);window.screen.orientation?.removeEventListener?.('change',cancel);cancel();
+  }};
+}
+// Explicit render target sizing. CSS dimensions and pointer coordinates stay independent.
+// Explicit render target sizing; quality recovers after sustained high frame rates.
+function createCabRenderBudget(canvas){
+  const mobile=window.matchMedia('(pointer: coarse)').matches;
+  const maxPixels=mobile?1600000:4000000;
+  let scale=1,raf=0,frames=0,start=0,low=0,high=0,disposed=false;
+  const resize=()=>{
+    const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;
+    const dpr=Math.min(Math.max(window.devicePixelRatio||1,mobile?1.25:1.35),mobile?1.75:2.5,Math.sqrt(maxPixels/(r.width*r.height)))*scale;
+    const width=Math.max(1,Math.round(r.width*dpr)),height=Math.max(1,Math.round(r.height*dpr));
+    if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
+  };
+  const tick=now=>{
+    if(disposed)return;
+    if(document.hidden){start=0;frames=0;low=0;high=0;}
+    else if(!start){start=now;frames=0;}
+    else if(now-start>=3000){
+      const fps=frames*1000/(now-start);start=now;frames=0;
+      low=fps<30?low+1:0;high=fps>50?high+1:0;
+      if(low>=2&&scale>.6){scale=Math.max(.6,scale-.15);low=0;resize();}
+      else if(high>=3&&scale<1){scale=Math.min(1,scale+.1);high=0;resize();}
+    }else frames++;
+    raf=requestAnimationFrame(tick);
+  };
+  resize();
+  const observer=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;
+  observer?.observe(canvas);window.addEventListener('resize',resize);
+  return {start(){resize();if(!raf)raf=requestAnimationFrame(tick);},dispose(){disposed=true;cancelAnimationFrame(raf);observer?.disconnect();window.removeEventListener('resize',resize);}};
+}
+
 export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput,sessionActions}) {
-  const viewport=useCabViewport();
+  const viewport=useSimulationFullscreen();
   const canvasRef=useRef(null);
   const unityRef=useRef(null);
-  const [phase,setPhase]=useState('Checking Unity resourcesâ€¦');
+  // TRAINEX explicit launch gate: no manifest, loader, or WebGL until Start.
+  const [bootAttempt,setBootAttempt]=useState(0);
+  const [booting,setBooting]=useState(false);
+  const bootLock=useRef(false);
+  const pendingStart=useRef(false);
+  const [phase,setPhase]=useState('Ready to launch');
   const [progress,setProgress]=useState(0);
   const [error,setError]=useState('');
   const [loaded,setLoaded]=useState(false);
@@ -80,13 +287,14 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
   const sendRef=useRef(sendInput);sendRef.current=sendInput;
   const readyRef=useRef(ready);readyRef.current=ready;
   const previousPayload=useRef('');
+  // TRAINEX responsive input priority
+  const pointerRef=useRef(null);
   const hornHeld=useRef(false);
   const releaseHorn=()=>{
     if(!hornHeld.current)return Promise.resolve();
     hornHeld.current=false;
-    audioService.setHorn(false);
     if(!readyRef.current)return Promise.resolve();
-    return Promise.resolve(sendRef.current?.({type:'HORN_SET',value:false,source:'3d'}))
+    return Promise.resolve(sendRef.current?.({type:'HORN_SET',value:false,source:'3d',sessionId:getTrainexSnapshot().sessionId}))
       .catch(()=>{});
   };
   const releaseRef=useRef(releaseHorn);releaseRef.current=releaseHorn;
@@ -95,15 +303,12 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
     return ()=>audioService.setVigilanceAlert(false);
   },[ready,state.vigilanceBuzzer]);
   useEffect(()=>{
-    audioService.setHorn(ready && state.hornActive);
-    return ()=>audioService.setHorn(false);
-  },[ready,state.hornActive]);
-  useEffect(()=>{
     if(!ready)hornHeld.current=false;
   },[ready]);
 
   useEffect(()=>{
-    let canceled=false,instance=null,script=null;
+    if(!bootAttempt)return;
+    let canceled=false,instance=null,script=null,renderBudget=null;
     previousPayload.current='';
     const controller=new AbortController();
     const release=()=>{void releaseRef.current();};
@@ -119,7 +324,7 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
       // The dedicated red control is reset; emergency application remains on EB.
       const type=detail.type==='EMERGENCY_BRAKE_ACTIVATE'?'EMERGENCY_BRAKE_RELEASE':detail.type;
       if(type==='HORN_SET')hornHeld.current=value===true;
-      Promise.resolve(sendRef.current({type,value,source:'3d'}))
+      Promise.resolve(sendRef.current({type,value,source:'3d',sessionId:getTrainexSnapshot().sessionId}))
         .then(result=>{if(result?.accepted===false)setError(result.reason??'TRAINEX rejected the command.');})
         .catch(err=>setError(String(err?.message??err)));
     };
@@ -149,50 +354,75 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
           dataUrl:manifest.dataUrl,frameworkUrl:manifest.frameworkUrl,codeUrl:manifest.codeUrl,
           streamingAssetsUrl:manifest.streamingAssetsUrl??'/unity/trainex/StreamingAssets',
           companyName:'TRAINEX',productName:'TRAINEX Unity Driver Cabin',productVersion:'0.1',
-          // Cap high-DPI WebGL fill-rate cost without resizing the visible page.
+          // The browser owns canvas backing dimensions, not the CSS layout.
           devicePixelRatio:1,
+          matchWebGLToCanvasSize:false,
         };
+        renderBudget=createCabRenderBudget(canvasRef.current);
         instance=await window.createUnityInstance(canvasRef.current,settings,p=>{
           if(canceled)return;setProgress(Math.round(100*p));setPhase('Loading interactive 3D cabinâ€¦');
         });
         if(canceled){void instance.Quit?.();return;}
-        unityRef.current=instance;setLoaded(true);setPhase('Unity Driver Cabin ready');
+        unityRef.current=instance;renderBudget.start();setLoaded(true);setPhase('Unity Driver Cabin ready');
         instance.SendMessage('TRAINEX_Bridge','ApplyTrainStateJson',JSON.stringify({...stateRef.current,clock:new Date().toLocaleTimeString('en-GB',{hour12:false})}));
-      } catch(err){if(!canceled){setError(String(err?.message??err));setPhase('Unity unavailable');}}
+      } catch(err){if(!canceled){setError(String(err?.message??err));setPhase('Unity unavailable');setBooting(false);setLoaded(false);bootLock.current=false;pendingStart.current=false;renderBudget?.dispose();}}
     }
     void initialize();
     return()=>{
-      release();canceled=true;controller.abort();script?.remove();
+      release();canceled=true;controller.abort();script?.remove();renderBudget?.dispose();
       window.removeEventListener('blur',release);document.removeEventListener('visibilitychange',visibility);
       window.removeEventListener('trainex-unity-command',onCommand);
       window.removeEventListener('trainex-unity-ready',onUnityReady);
       unityRef.current=null;
       void instance?.Quit?.();
     };
-  },[]);
-  // Avoid flooding Unity/Wasm with JSON on every React physics tick.
-  // The simulation engine stays authoritative; Unity interpolates between states.
+  },[bootAttempt]);
+  // Read accepted state directly from the authoritative store, before React rendering.
   useEffect(()=>{
     if(!loaded)return;
-    let stopped=false;
-    const flush=()=>{
-      if(stopped || !unityRef.current)return;
-      const payload=JSON.stringify({...stateRef.current,
-        clock:new Date().toLocaleTimeString('en-GB',{hour12:false})});
+    let previousControls='';
+    const read=()=>{const snap=getTrainexSnapshot();return serializeUnityState(snap.trainState,snap.sessionStatus);};
+    const flush=(current=read())=>{
+      if(!unityRef.current)return;
+      const payload=JSON.stringify({...current,clock:new Date().toLocaleTimeString('en-GB',{hour12:false})});
       if(payload===previousPayload.current)return;
-      try{
-        unityRef.current.SendMessage('TRAINEX_Bridge','ApplyTrainStateJson',payload);
-        previousPayload.current=payload;
-      }catch(err){setError(String(err?.message??err));}
+      try{unityRef.current.SendMessage('TRAINEX_Bridge','ApplyTrainStateJson',payload);previousPayload.current=payload;}
+      catch(error){console.warn('TRAINEX state bridge:',error);}
     };
-    flush();
-    const interval=window.setInterval(flush,125); // Max 8 simulation updates/sec to WebAssembly.
-    return()=>{stopped=true;window.clearInterval(interval);};
+    const controls=()=>{
+      const current=read();
+      const {speed,distanceMeters,acceleration,accelerationMps2,...discrete}=current;
+      const signature=JSON.stringify(discrete);
+      if(signature!==previousControls){previousControls=signature;flush(current);}
+    };
+    const unsubscribe=subscribeTrainex(controls);controls();
+    const interval=window.setInterval(()=>flush(),100);
+    return()=>{unsubscribe();window.clearInterval(interval);};
+  },[loaded]);
+  useEffect(()=>{
+    if(!loaded||!canvasRef.current)return;
+    const binding=bindCabPointer(canvasRef.current,unityRef,readyRef,()=>releaseRef.current());
+    pointerRef.current=binding;
+    return()=>{binding.dispose();pointerRef.current=null;};
+  },[loaded]);
+  useEffect(()=>{if(!ready)pointerRef.current?.cancel();},[ready]);
+  useEffect(()=>{
+    if(!loaded||!pendingStart.current)return;
+    pendingStart.current=false;bootLock.current=false;setBooting(false);
+    if(!['RUNNING','PAUSED'].includes(sessionStatus))void invoke('start');
   },[loaded]);
   async function invoke(action){
+    if(action==='start'&&!loaded){
+      if(bootLock.current)return;
+      bootLock.current=true;pendingStart.current=true;
+      // Unlock audio on the actual user gesture, not after the download.
+      void audioService.enable().catch(()=>{});
+      setError('');setProgress(0);setPhase('Preparing driver cabin…');setBooting(true);
+      setBootAttempt(n=>n+1);return;
+    }
     const callback=sessionActions?.[action];if(typeof callback!=='function')return;
     setBusy(true);setError('');
-    try{if(['pause','reset','end'].includes(action))await releaseHorn();
+    try{if(['pause','reset','end'].includes(action)){await pointerRef.current?.cancel();await releaseHorn();}
       const result=await callback();if(result?.accepted===false)setError(result.reason??'Session rejected.');}
     catch(err){setError(String(err?.message??err));}
     finally{setBusy(false);}
@@ -206,22 +436,18 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
   };
   const btn={background:'#202b3b',color:'#f4f7ff',border:'1px solid #36445b',padding:'9px 12px',borderRadius:7,cursor:'pointer'};
   return <section className="trainex-simulator-3d" aria-label="TRAINEX 3D Driver Simulation">
-    <div ref={viewport.viewerRef} className={`t3d-frame ${viewport.fallback?'t3d-expanded':''}`} data-expanded={viewport.expanded}>
-      <div className="t2d-game-hud" role="toolbar" aria-label="In-cab session controls">
-        <CabSessionHUD status={sessionStatus} busy={busy||!loaded} onAction={invoke}/>
-        <GameHUDButton icon={viewport.expanded?'collapse':'expand'} label={viewport.expanded?'Exit Fullscreen':'Expand'}
-          variant="t2d-expand" onClick={()=>void viewport.toggleExpanded()}/>
-      </div>
-    <div className="t3d-stage">
-      <canvas id="trainex-unity-canvas" ref={canvasRef} tabIndex={0} style={{display:'block',width:'100%',height:'100%',outline:'none'}} />
-      <MobileCameraControls loaded={loaded} unityRef={unityRef}/>
-      {!loaded&&<div style={{position:'absolute',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',background:'rgba(7,12,19,.94)',padding:20,textAlign:'center'}}>
+    <div ref={viewport.stageRef} className={`t3d-stage ${viewport.fallback?'t3d-viewport-fallback':''}`}>
+      <canvas id="trainex-unity-canvas" ref={canvasRef} tabIndex={0} onPointerDown={e=>{if(e.pointerType==='mouse')e.currentTarget.focus({preventScroll:true});}} style={{display:'block',width:'100%',height:'100%',outline:'none'}} />
+      {loaded&&<div className="t3d-film-grain" aria-hidden="true"/>}
+      <SimulationOverlay loaded={loaded} busy={busy} booting={booting} status={sessionStatus} onAction={invoke} viewport={viewport}/>
+      {error&&(!loaded||viewport.expanded)&&<div className="t3d-stage-error" role="alert">{error}</div>}
+
+      <MobileCameraControls loaded={loaded&&['RUNNING','PAUSED'].includes(sessionStatus)} unityRef={unityRef}/>
+      {booting&&!loaded&&<div role="status" style={{position:'absolute',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',background:'rgba(7,12,19,.94)',padding:20,textAlign:'center'}}>
         <strong>{phase}</strong><div style={{width:'min(380px,90%)',height:9,background:'#2d3542',marginTop:14,borderRadius:12,overflow:'hidden'}}>
           <div style={{width:`${progress}%`,height:'100%',background:'#f5c911'}}/></div>
         <span style={{marginTop:9,fontSize:12,color:'#9ba8be'}}>{progress}% Â· First load downloads Unity and model resources</span>
       </div>}
-    </div>
-      
     </div>
     <div style={{padding:12,display:'flex',gap:14,flexWrap:'wrap',background:'#17202b'}}>
       <span>Speed: <strong>{state.speed.toFixed(1)} km/h</strong></span>
@@ -249,6 +475,6 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
         onBlur={()=>void releaseHorn()}>Horn (hold)</button>
     </div>
     {error&&<p role="alert" style={{color:'#f7a0a0',padding:'0 12px 12px'}}>{error}</p>}
-    <p style={{padding:'0 12px 13px',fontSize:12,color:'#9ba8be'}}>Unity Web: input routed through the TRAINEX 3D control source, DPI capped for performance. Right-drag to look, WASD to move, Q/E vertically, left-click buttons or drag master handle. Graphics are rendered by Unity; the website engine remains authoritative.</p>
+    <p style={{padding:'0 12px 13px',fontSize:12,color:'#9ba8be'}}>Unity Web: input routed through the TRAINEX 3D control source, display-aware rendering resolution. Right-drag to look, WASD to move, Q/E vertically, left-click buttons or drag master handle. Graphics are rendered by Unity; the website engine remains authoritative.</p>
   </section>;
 }
