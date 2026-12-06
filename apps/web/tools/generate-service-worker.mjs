@@ -80,6 +80,32 @@ self.addEventListener("fetch", (event) => {
   if (PRECACHE_PATHS.has(url.pathname) && url.pathname !== "/" && url.pathname !== "/index.html") {
     event.respondWith((async () => {
       const cached = await caches.match(url.pathname);
+      // Media elements can request byte ranges, including while offline.
+      const range = request.headers.get("range");
+      if (cached && range && url.pathname.startsWith("/audio/")) {
+        const match = /^bytes=(\\d*)-(\\d*)$/i.exec(range);
+        const bytes = await cached.arrayBuffer();
+        const total = bytes.byteLength;
+        let start = match && match[1] ? Number(match[1]) : 0;
+        let end = match && match[2] ? Number(match[2]) : total - 1;
+        if (match && !match[1] && match[2]) {
+          start = Math.max(0, total - Number(match[2]));
+          end = total - 1;
+        }
+        end = Math.min(end, total - 1);
+        if (!match || (!match[1] && !match[2]) || start >= total || start > end) {
+          return new Response(null, {status:416, headers:{"Content-Range":"bytes */"+total}});
+        }
+        return new Response(bytes.slice(start, end + 1), {
+          status:206,
+          headers:{
+            "Content-Type":cached.headers.get("Content-Type") || "audio/wav",
+            "Content-Range":"bytes "+start+"-"+end+"/"+total,
+            "Content-Length":String(end-start+1),
+            "Accept-Ranges":"bytes"
+          }
+        });
+      }
       return cached || fetch(request);
     })());
     return;
