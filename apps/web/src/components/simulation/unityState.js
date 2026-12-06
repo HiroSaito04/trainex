@@ -3,9 +3,10 @@ export function serializeUnityState(trainState, sessionStatus) {
   const raw=trainState??{}, display=raw.display??{};
   const get=(key,fallback)=>raw[key]??display[key]??fallback;
   const number=key=>{const n=Number(get(key,0));return Number.isFinite(n)?n:0;};
+  const acceleration=number('accelerationMps2');
   return {
     speed:number('speed'),distanceMeters:number('distanceMeters'),
-    acceleration:number('acceleration'),accelerationMps2:number('accelerationMps2'),
+    acceleration,accelerationMps2:acceleration,
     masterHandle:String(get('masterHandle','N')),
     leftDoorState:String(get('leftDoorState','UNKNOWN')),
     rightDoorState:String(get('rightDoorState','UNKNOWN')),

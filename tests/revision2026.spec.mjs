@@ -17,10 +17,10 @@ test('left and right banks are independent and need enable before open',()=>{
  assert.equal(e.getState().allDoorsClosed,true);assert.equal(e.getState().leftDoorEnabled,false);assert.equal(validateTrainState(e.getState()).valid,true);
  e.destroy();
 });
-test('release is NOT reset; requires stop and neutral, 3 seconds to clear',()=>{
+test('EB-to-N recovery requires standstill and 3 seconds to clear',()=>{
  const e=new TrainSimulationEngine();e.startSession();send(e,'MASTER_HANDLE_SET','EB');
  assert.equal(e.getState().emergencyBrake,true);assert.equal(send(e,'EMERGENCY_BRAKE_RELEASE').accepted,false);
- send(e,'MASTER_HANDLE_SET','N');assert.equal(send(e,'EMERGENCY_BRAKE_RELEASE').accepted,true);
+ send(e,'MASTER_HANDLE_SET','N');assert.equal(e.getState().emergencyBrakeReleasing,true);assert.equal(send(e,'EMERGENCY_BRAKE_RELEASE').accepted,false);
  e.step(2.9);assert.equal(e.getState().emergencyBrake,true);e.step(.2);
  assert.equal(e.getState().emergencyBrake,false);assert.equal(e.getState().emergencyBrakeReleasing,false);
  assert.equal(send(e,'VIGILANCE_ACKNOWLEDGE').accepted,true);e.destroy();

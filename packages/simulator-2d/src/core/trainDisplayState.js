@@ -18,6 +18,7 @@ export function getCabDisplayState(trainState){
   const bp=read('brakePipePressureKpa') ?? outer.pressures?.brakePipeKpa;
   return Object.freeze({
     speed:numberOrNull(read('speed')),
+    accelerationMps2:numberOrNull(read('accelerationMps2')),
     masterHandle:MASTER_POSITIONS.includes(master)?master:null,
     doorState:typeof doorState==='string'?doorState:null,
     allDoorsClosed:typeof doors==='boolean'?doors:null,
@@ -38,3 +39,9 @@ export function getCabDisplayState(trainState){
   });
 }
 export function displayNumber(value,decimalPlaces=0){return Number.isFinite(value)?value.toFixed(decimalPlaces):'—';}
+
+export function displayAcceleration(value){
+ if(!Number.isFinite(value))return '—';
+ const a=Math.abs(value)<0.0005?0:value;
+ return `${a>=0?'+':''}${a.toFixed(3)}`;
+}

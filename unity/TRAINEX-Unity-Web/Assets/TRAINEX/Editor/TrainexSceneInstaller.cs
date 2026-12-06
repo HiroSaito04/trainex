@@ -309,7 +309,7 @@ public static class TrainexSceneInstaller {
         SetupButton(model.transform,bridge,"Right_Door_Enable_Button","SampleYellowButton.001","DOOR_ENABLE_SET","RIGHT");
         SetupButton(model.transform,bridge,"Left_Door_Open_Button","SampleBlueButton.005","DOOR_OPEN_REQUEST","LEFT");
         SetupButton(model.transform,bridge,"Right_Door_Open_Button","SampleBlueButton.001","DOOR_OPEN_REQUEST","RIGHT");
-        SetupButton(model.transform,bridge,"Emergency_Brake_Button","18_Red_Mushroom_Cap_Diameter_40mm","EMERGENCY_BRAKE_ACTIVATE","");
+        // TRAINEX EB recovery uses the master handle. Keep the red model mesh without a reset interaction.
         SetupButton(model.transform,bridge,"Horn_Button","01 | round spring-return push cap","HORN_SET","true",true);
         SetupButton(model.transform,bridge,"Vigilance_Button","03_GREEN_LENS_SIDE","VIGILANCE_ACKNOWLEDGE","");
         SetupButton(model.transform,bridge,"Vigilance_Button.001","03_GREEN_LENS_SIDE.001","VIGILANCE_ACKNOWLEDGE","");

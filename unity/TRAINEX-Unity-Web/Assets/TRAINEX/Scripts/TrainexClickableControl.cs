@@ -57,6 +57,8 @@ namespace Trainex {
         }
         public void Press() {
             if(pressed || bridge==null || string.IsNullOrEmpty(commandType))return;
+            // Legacy red reset control is inactive; the shared engine owns EB recovery.
+            if(name=="Emergency_Brake_Button" || commandType=="EMERGENCY_BRAKE_RELEASE" || commandType=="EMERGENCY_BRAKE_RESET")return;
             pressed=true;holding=holdCommand;pressedUntil=Time.unscaledTime+.11f;
             stroke=1f;ApplyStroke();
             bridge.Submit(commandType,commandValue);

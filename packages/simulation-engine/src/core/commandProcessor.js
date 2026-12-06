@@ -1,6 +1,6 @@
 import {MASTER_HANDLE_POSITIONS} from '@trainex/contracts';
 const HANDLES=new Set(MASTER_HANDLE_POSITIONS);
-const COMMANDS=new Set(['MASTER_HANDLE_SET','EMERGENCY_BRAKE_ACTIVATE','EMERGENCY_BRAKE_RELEASE',
+const COMMANDS=new Set(['MASTER_HANDLE_SET','EMERGENCY_BRAKE_ACTIVATE',
  'DOOR_ENABLE_SET','DOOR_OPEN_REQUEST','DOOR_CLOSE_REQUEST','VIGILANCE_ACKNOWLEDGE','HORN_SET']);
 const reject=reason=>({accepted:false,reason});
 export function processCommand(state,command,{doors,rules}){
@@ -14,27 +14,35 @@ export function processCommand(state,command,{doors,rules}){
   if(command.value.startsWith('P')&&rules.requireDoorsClosedForTraction&&!state.allDoorsClosed)return reject('All passenger doors must be secured before traction.');
   next={...state,masterHandle:command.value};
   if(command.value!==state.masterHandle&&!state.vigilanceTrip)next={...next,vigilanceElapsedSeconds:0,vigilanceWarning:false,vigilanceBuzzer:false};
-  if(command.value==='EB')next={...next,emergencyBrake:true,emergencyBrakeReleasing:false,emergencyReleaseElapsed:0};
-  // N is the coast/reset position. Release is automatic at rest; no extra button.
-  if(command.value==='N'&&state.emergencyBrake&&state.speed<=doors.stoppedThresholdKmh&&!state.vigilanceTrip){
-    next={...next,emergencyBrakeReleasing:true,emergencyReleaseElapsed:0};
+  // A stopped EB selection arms recovery. Allow the physical lever to pass
+  // through intermediate B detents, but never arm from an early N selection.
+  if(command.value==='EB'){
+    next={...next,emergencyBrake:true,emergencyBrakeReleasing:false,emergencyReleaseElapsed:0,
+      emergencyResetArmed:state.speed===0&&!state.vigilanceTrip};
+  }else if(state.emergencyBrake){
+    if(state.emergencyBrakeReleasing){
+      // Repeated N reports (e.g. hardware pairing) must not restart the timer.
+      if(command.value!=='N')next={...next,emergencyBrakeReleasing:false,emergencyReleaseElapsed:0,emergencyResetArmed:false};
+    }else if(command.value==='N'){
+      const eligible=state.speed===0&&!state.vigilanceTrip&&state.masterHandle!=='N'&&
+        (state.emergencyResetArmed||state.masterHandle==='EB');
+      next={...next,emergencyResetArmed:false,emergencyBrakeReleasing:eligible,emergencyReleaseElapsed:0};
+    }else{
+      next={...next,emergencyResetArmed:state.speed===0&&!state.vigilanceTrip&&
+        (state.emergencyResetArmed||state.masterHandle==='EB')};
+    }
   }
   break;
  }
  case 'EMERGENCY_BRAKE_ACTIVATE':
   if(state.emergencyBrake)return reject('Emergency brake already active.');
-  next={...state,emergencyBrake:true,emergencyBrakeReleasing:false,emergencyReleaseElapsed:0};break;
- case 'EMERGENCY_BRAKE_RELEASE':
-  if(!state.emergencyBrake)return reject('Emergency braking is not active.');
-  if(state.emergencyBrakeReleasing)return reject('Emergency brake release already in progress.');
-  if(state.speed>doors.stoppedThresholdKmh)return reject('Emergency brake release requires the train to stop.');
-  if(state.masterHandle!=='N')return reject('Return the master handle to N before releasing emergency brake.');
-  next={...state,emergencyBrakeReleasing:true,emergencyReleaseElapsed:0};break;
+  next={...state,emergencyBrake:true,emergencyBrakeReleasing:false,emergencyReleaseElapsed:0,emergencyResetArmed:false};break;
  case 'HORN_SET':
   if(typeof command.value!=='boolean')return reject('Horn expects true or false.');
   next={...state,hornActive:command.value};break;
  case 'VIGILANCE_ACKNOWLEDGE':
-  next={...state,vigilanceElapsedSeconds:0,vigilanceWarning:false,vigilanceBuzzer:false,vigilanceTrip:false};
+  next={...state,vigilanceElapsedSeconds:0,vigilanceWarning:false,vigilanceBuzzer:false,vigilanceTrip:false,
+    emergencyResetArmed:state.emergencyBrake&&state.speed===0&&state.masterHandle==='EB' ? true : state.emergencyResetArmed};
   // Acknowledgement does not automatically release already-applied penalty EB.
   break;
  case 'DOOR_ENABLE_SET':{

@@ -189,7 +189,7 @@ namespace Trainex {
             int speed=Mathf.Clamp(Mathf.RoundToInt(s.speed),0,999);
             float acc=Mathf.Abs(s.accelerationMps2)<.0005f?0:s.accelerationMps2;
             if(float.IsNaN(acc)||float.IsInfinity(acc))acc=0;
-            string acceleration=acc.ToString("+0.000;-0.000;+0.000",System.Globalization.CultureInfo.InvariantCulture);
+            string acceleration=(acc<0f?"-":"+")+Mathf.Abs(acc).ToString("0.000",System.Globalization.CultureInfo.InvariantCulture);
             int mode=Mode(s);
             string signature=firstScreen?date+"/"+clock+"/"+speed+"/"+Mathf.RoundToInt(s.speed*2)+"/"+mode+"/"+acceleration:
                 date+"/"+clock+"/"+speed+"/"+s.emergencyBrake+"/"+s.emergencyBrakeReleasing+"/"+s.leftDoorState+"/"+s.rightDoorState+"/"+topRowIsLeft;
@@ -202,7 +202,7 @@ namespace Trainex {
                 Gauge(Mathf.Max(0,s.speed));
                 Text(speed.ToString("00"),361,374,126,240);
                 Badge(mode,934,205,188,47);
-                Text(acceleration,865,409,62,184);
+                Text(acceleration,865,409,66,212);
             }else{
                 Text(speed.ToString("00")+" km/h",367,520,46,234);
                 Badge(s.emergencyBrake?6:5,960,473,119,42);

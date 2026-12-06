@@ -135,7 +135,6 @@ export default function CabViewer({state,ready,controls,selection,onInspect,onDi
     else if(type==='DOOR_OPEN_REQUEST')result=await controls.openDoors(value);
     else if(type==='DOOR_CLOSE_REQUEST')result=await controls.closeDoors(value);
     else if(type==='EMERGENCY_BRAKE_ACTIVATE')result=await controls.activateEmergency();
-    else if(type==='EMERGENCY_BRAKE_RELEASE')result=await controls.releaseEmergency();
     else if(type==='VIGILANCE_ACKNOWLEDGE')result=await controls.acknowledgeVigilance();
     const rejected=guideFromRejection(result);
     if(rejected)showGuide(rejected);

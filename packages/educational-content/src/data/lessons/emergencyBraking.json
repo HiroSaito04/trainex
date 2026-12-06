@@ -16,7 +16,7 @@
     },
     {
       "heading": "Commands and indications",
-      "body": "The master-controller EB detent and separate Security Brake pushbutton initiate emergency braking. The Emergency Brake Release control is distinct from these activation controls. Monitor the EB indication and the speedometer to confirm deceleration."
+      "body": "The master-controller EB detent and separate Security Brake pushbutton initiate emergency braking. Returning the handle to N after a complete stop in EB initiates release. Monitor the EB indication and the speedometer to confirm deceleration."
     },
     {
       "heading": "Observe the response",
@@ -24,7 +24,7 @@
     },
     {
       "heading": "Recovery is not automatic",
-      "body": "After standstill, the TRAINEX simulation requires master handle N and a deliberate Emergency Brake Release command; its release period is modeled as three seconds. Actual recovery follows the train operator’s rules and is not necessarily equivalent."
+      "body": "After standstill with EB selected and any vigilance penalty acknowledged, the TRAINEX simulation requires a deliberate return to N; its release period is modeled as three seconds. Actual recovery follows the train operator’s rules and is not necessarily equivalent."
     }
   ],
   "componentIds": [

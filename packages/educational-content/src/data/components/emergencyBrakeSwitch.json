@@ -1,10 +1,10 @@
 {
   "id": "EMERGENCY_BRAKE_SWITCH",
   "slug": "emergency-brake-switch",
-  "title": "Security Brake and Emergency Brake Release",
+  "title": "Security Brake and Emergency Brake Recovery",
   "category": "Safety controls",
-  "summary": "The master handle EB detent and separate Security Brake button activate emergency braking. The emergency brake release control clears the modeled emergency state after release conditions are met.",
-  "purpose": "Demonstrate emergency activation and the distinct emergency-brake release action at standstill with the master handle at N.",
+  "summary": "The master handle EB detent and separate Security Brake button activate emergency braking. The master handle initiates release after the train stops in EB and is returned to N.",
+  "purpose": "Demonstrate emergency activation and recovery by returning the master handle from EB to N after standstill.",
   "observations": [
     "Selecting EB on the master handle activates the emergency brake indication.",
     "Train speed should decrease over time; an emergency command does not instantly stop a moving train.",
@@ -13,7 +13,7 @@
   "interactions": [
     "Select EB on the master handle or press the Security Brake control to request emergency braking.",
     "Observe the emergency indication and deceleration until standstill.",
-    "Return the master handle to N and request emergency brake release; the simulator completes release after three seconds."
+    "Keep EB selected until standstill, acknowledge any vigilance penalty, then return the master handle to N; the simulator completes release after three seconds."
   ],
   "safetyNotes": [
     "Emergency braking is not used as a substitute for routine service braking.",

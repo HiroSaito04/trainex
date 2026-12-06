@@ -340,9 +340,10 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
       if(typeof detail.type!=='string'||!detail.type) return;
       const value=detail.value===''?null:
         detail.value==='true'?true:detail.value==='false'?false:detail.value;
-      // The dedicated red control is reset; emergency application remains on EB.
-      const type=detail.type==='EMERGENCY_BRAKE_ACTIVATE'?'EMERGENCY_BRAKE_RELEASE':detail.type;
-      if(['DOOR_ENABLE_SET','DOOR_OPEN_REQUEST','DOOR_CLOSE_REQUEST','EMERGENCY_BRAKE_RELEASE','VIGILANCE_ACKNOWLEDGE'].includes(type)||(type==='HORN_SET'&&value===true))void audioService.playCabinButtonClick();
+      // Ignore the legacy red reset control in older Unity builds.
+      if(['EMERGENCY_BRAKE_ACTIVATE','EMERGENCY_BRAKE_RELEASE','EMERGENCY_BRAKE_RESET'].includes(detail.type))return;
+      const type=detail.type;
+      if(['DOOR_ENABLE_SET','DOOR_OPEN_REQUEST','DOOR_CLOSE_REQUEST','VIGILANCE_ACKNOWLEDGE'].includes(type)||(type==='HORN_SET'&&value===true))void audioService.playCabinButtonClick();
       if(type==='HORN_SET')hornHeld.current=value===true;
       Promise.resolve(sendRef.current({type,value,source:'3d',sessionId:getTrainexSnapshot().sessionId}))
         .then(result=>{if(result?.accepted===false)setError(result.reason??'TRAINEX rejected the command.');})
@@ -453,7 +454,7 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
   }
   const trigger=(type,value)=>{
     if(!ready)return;
-    if(['DOOR_ENABLE_SET','DOOR_OPEN_REQUEST','DOOR_CLOSE_REQUEST','EMERGENCY_BRAKE_RELEASE','VIGILANCE_ACKNOWLEDGE'].includes(type)||(type==='HORN_SET'&&value===true))void audioService.playCabinButtonClick();
+    if(['DOOR_ENABLE_SET','DOOR_OPEN_REQUEST','DOOR_CLOSE_REQUEST','VIGILANCE_ACKNOWLEDGE'].includes(type)||(type==='HORN_SET'&&value===true))void audioService.playCabinButtonClick();
     if(type==='HORN_SET')hornHeld.current=value===true;
     Promise.resolve(sendInput?.({type,value,source:'3d'}))
       .then(result=>{if(result?.accepted===false)setError(result.reason??'Command rejected.');})
@@ -489,7 +490,7 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
         <button style={btn} disabled={!ready} onClick={()=>trigger('DOOR_OPEN_REQUEST',side)}>Open {side.toLowerCase()}</button>
         <button style={btn} disabled={!ready} onClick={()=>trigger('DOOR_CLOSE_REQUEST',side)}>Close {side.toLowerCase()}</button>
       </div>)}
-      <button style={btn} disabled={!ready} onClick={()=>trigger('EMERGENCY_BRAKE_RELEASE',null)}>EB reset</button>
+      {state.emergencyBrake&&<p role="status">{state.emergencyBrakeReleasing?'Emergency brake releasing…':'Stop in EB, acknowledge any vigilance penalty, then return to N.'}</p>}
       <button style={btn} disabled={!ready} onClick={()=>trigger('VIGILANCE_ACKNOWLEDGE',null)}>Vigilance acknowledge</button>
       <button style={{...btn,touchAction:'none'}} disabled={!ready}
         onPointerDown={e=>{if(e.button!==0)return;e.currentTarget.setPointerCapture(e.pointerId);trigger('HORN_SET',true);}}

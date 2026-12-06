@@ -21,7 +21,7 @@
     },
     {
       "title": "Operate in-cab buttons",
-      "body": "Click the original emergency and passenger-door control meshes. Use an emergency-reset mesh only if one is present and mapped."
+      "body": "Use the master handle EB position for emergency braking. Stop completely in EB, acknowledge any vigilance penalty, then return to N to initiate the three-second release. Use the passenger-door control meshes for door operation."
     },
     {
       "title": "Read instruments",

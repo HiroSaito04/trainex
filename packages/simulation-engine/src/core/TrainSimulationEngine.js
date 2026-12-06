@@ -145,19 +145,28 @@ export class TrainSimulationEngine {
       const dt = Math.min(0.05, remaining);
       const withDoors = updateIndications(advancePassengerDoors(state, dt, this.#doors));
       let controlled = withDoors;
-      // Handle-to-N coast reset: once stopped and vigilance acknowledged, release EB.
-      if(controlled.emergencyBrake && controlled.masterHandle==='N' && controlled.speed<=this.#doors.stoppedThresholdKmh && !controlled.vigilanceTrip && !controlled.emergencyBrakeReleasing){
-        controlled={...controlled,emergencyBrakeReleasing:true,emergencyReleaseElapsed:0};
-      }
+      // Only a deliberate neutral selection after stopping in EB can start
+      // release. The tick loop may arm EB at rest, but never start release.
       if(controlled.emergencyBrakeReleasing){
-        const elapsed=controlled.emergencyReleaseElapsed+dt;
-        controlled={...controlled,emergencyReleaseElapsed:elapsed,
-          emergencyBrakeReleasing:elapsed<this.#dynamics.emergencyReleaseSeconds,
-          emergencyBrake:elapsed<this.#dynamics.emergencyReleaseSeconds};
+        if(controlled.masterHandle!=='N'||controlled.speed!==0||controlled.vigilanceTrip){
+          controlled={...controlled,emergencyBrake:true,emergencyBrakeReleasing:false,
+            emergencyReleaseElapsed:0,emergencyResetArmed:false};
+        }else{
+          const elapsed=Math.min(this.#dynamics.emergencyReleaseSeconds,controlled.emergencyReleaseElapsed+dt);
+          const releasing=elapsed+1e-9<this.#dynamics.emergencyReleaseSeconds;
+          controlled={...controlled,emergencyReleaseElapsed:releasing?elapsed:this.#dynamics.emergencyReleaseSeconds,
+            emergencyBrakeReleasing:releasing,emergencyBrake:releasing,emergencyResetArmed:false};
+        }
       }
       const withPressure=advanceBrakePressure(controlled,dt,this.#dynamics);
       const moved=advanceMotion(withPressure,dt,this.#dynamics,this.#rules);
       controlled=advanceVigilance(moved,dt,VIGILANCE_CONFIGURATION);
+      // Observe the exact stop after integration, not the rounded speedometer.
+      if(controlled.vigilanceTrip){
+        controlled={...controlled,emergencyResetArmed:false,emergencyBrakeReleasing:false,emergencyReleaseElapsed:0};
+      }else if(controlled.emergencyBrake&&controlled.masterHandle==='EB'&&controlled.speed===0){
+        controlled={...controlled,emergencyResetArmed:true};
+      }
       state = { ...controlled, elapsedSeconds: controlled.elapsedSeconds + dt };
       remaining = Math.max(0, remaining - dt);
     }

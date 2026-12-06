@@ -25,7 +25,7 @@
     },
     {
       "heading": "Door and safety controls",
-      "body": "A door bank must be enabled before OPEN can be requested at standstill; CLOSE secures it again. The master handle EB position or Security Brake button applies emergency braking. After a stop and N selection, a separate release control permits the three-second emergency-brake release. The All Doors Closed indicator reports that both door banks are secured."
+      "body": "A door bank must be enabled before OPEN can be requested at standstill; CLOSE secures it again. The master handle EB position or Security Brake button applies emergency braking. After a complete stop with EB selected and any vigilance penalty acknowledged, returning the handle to N initiates the three-second emergency-brake release. The All Doors Closed indicator reports that both door banks are secured."
     },
     {
       "heading": "Reading the front panel",
