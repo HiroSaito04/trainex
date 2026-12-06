@@ -1,19 +1,19 @@
 {
   "id": "FRONT_DISPLAY_PANEL",
   "slug": "front-display-panel",
-  "title": "Front Display Panel",
+  "title": "Train Management System (TMS)",
   "category": "Driver instruments",
-  "summary": "Driver instruments reporting speed, operating status and relevant train-system indications.",
+  "summary": "Displays selected simulated train information including speed, traction/braking status, doors, vigilance and emergency-brake status. It does not reproduce the full operational NSCR TMS.",
   "purpose": "Provide the driver with information for observing train speed, traction/braking response, doors and warning conditions.",
   "observations": [
     "Current speed indication, in km/h for this teaching cab.",
     "Master control handle position and active emergency indications.",
     "Passenger-door and All Doors Closed status.",
-    "Brake cylinder and brake pipe values where the modeled brake instruments provide them."
+    "Selected TMS indicators are educational representations, not full NSCR operating information."
   ],
   "interactions": [
     "Compare speed changes after power, coasting and braking requests.",
-    "Observe brake-pressure indications and read their labels and units.",
+    "Compare acceleration demand with actual acceleration when available.",
     "Confirm door and emergency states from relevant indications."
   ],
   "safetyNotes": [

@@ -1,11 +1,15 @@
-import { Link } from "react-router-dom";
-import { listLessons, listComponents } from "@trainex/educational-content";
+import ComponentGlossary from '../components/education/ComponentGlossary.jsx';
+import GlossaryPage from './GlossaryPage.jsx';
+import '../assets/styles/pages/workspace-revision.css';
+import { Link, useSearchParams } from "react-router-dom";
+import { listLessons } from "@trainex/educational-content";
 import PageHeader from "../components/common/PageHeader.jsx";
 import "../assets/styles/pages/education.css";
 
 export default function LearningPage() {
   const lessons = listLessons();
-  const components = listComponents();
+  const [params,setParams]=useSearchParams();
+  const view=["railway","components"].includes(params.get("view"))?params.get("view"):"materials";
   return (
     <main className="container page edu-page">
       <PageHeader
@@ -13,10 +17,8 @@ export default function LearningPage() {
         title="Learn the train driver cab"
         description="Study real driver-cab equipment and railway operating concepts: traction, braking, instruments, doors and safety."
       />
-      <div className="edu-page-links" aria-label="Other learning areas">
-        <span className="edu-current">Learn · Reference</span>
-        <Link to="/train">Train · Practice scenarios →</Link>
-      </div>
+      <div className="tx-workspace-toolbar"><label htmlFor="learn-view">Learning library</label><select id="learn-view" value={view} onChange={e=>setParams(e.target.value==="materials"?{}:{view:e.target.value})}><option value="materials">Learning Materials</option><option value="railway">Railway Glossary</option><option value="components">Components Glossary</option></select><Link to="/train">Training checklists →</Link></div>
+      {view==="railway"?<GlossaryPage embedded/>:view==="components"?<ComponentGlossary/>:
       <section
         className="edu-group edu-group--lessons"
         aria-labelledby="learn-lessons-heading"
@@ -26,7 +28,7 @@ export default function LearningPage() {
             <p className="edu-kicker">START HERE</p>
             <h2 id="learn-lessons-heading">Lessons</h2>
             <p>
-              Nine focused railway lessons. Read a section at a time, then check
+              Focused railway lessons. Read a section at a time, then check
               your understanding.
             </p>
           </div>
@@ -57,57 +59,7 @@ export default function LearningPage() {
           ))}
         </div>
       </section>
-      <section
-        className="edu-group edu-group--components"
-        aria-labelledby="learn-components-heading"
-      >
-        <div className="edu-section-heading">
-          <div>
-            <p className="edu-kicker">REFERENCE</p>
-            <h2 id="learn-components-heading">Driver cab components</h2>
-            <p>
-              Understand the purpose of each cab control and indicator, not the
-              software behind it.
-            </p>
-          </div>
-          <span className="edu-count">{components.length} components</span>
-        </div>
-        <div className="edu-reference-grid">
-          {components.map((component, index) => (
-            <Link
-              className="edu-reference-item"
-              key={component.id}
-              to={`/learn/components/${component.slug}`}
-            >
-              <span className="edu-reference-index">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <span>
-                <strong>{component.title}</strong>
-                <small>{component.summary}</small>
-              </span>
-              <span className="edu-arrow" aria-hidden="true">
-                ↗
-              </span>
-            </Link>
-          ))}
-        </div>
-      </section>
-      <section
-        className="edu-footer-link"
-        aria-labelledby="learn-glossary-heading"
-      >
-        <div>
-          <p className="edu-kicker">QUICK REFERENCE</p>
-          <h2 id="learn-glossary-heading">Looking for a railway term?</h2>
-          <p>
-            Search definitions by keyword or category in the dedicated glossary.
-          </p>
-        </div>
-        <Link className="edu-primary-link" to="/glossary">
-          Open glossary →
-        </Link>
-      </section>
+      }
       <p className="edu-disclaimer">
         The control layout in these lessons is a teaching example. Actual cab
         equipment and railway procedures vary; these lessons are not an official

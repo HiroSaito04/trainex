@@ -8,7 +8,7 @@ export function lookVector(x,y,cx,cy,radius,deadZone=.12){
   const gain=Math.max(0,(visual-deadZone)/(1-deadZone));
   return {x:u/length*gain,y:v/length*gain,dx:u/length*visual,dy:v/length*visual};
 }
-export function createLookPad({send,onVector=()=>{},requestFrame,cancelFrame,rate=500}){
+export function createLookPad({send,onVector=()=>{},requestFrame,cancelFrame,rate=220}){
   let pointer=null,vector=lookVector(0,0,0,0,1),frame=null,last=null;
   function tick(time){
     frame=null;

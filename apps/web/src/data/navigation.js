@@ -4,5 +4,5 @@ export const navigation = [
   { label: "Learn", to: "/learn" },
   { label: "Train", to: "/train" },
   { label: "Hardware", to: "/hardware" },
-  { label: "About / Guide", to: "/about/guide" },
+  { label: "About", to: "/about" },
 ];

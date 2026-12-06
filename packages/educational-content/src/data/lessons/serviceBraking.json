@@ -12,7 +12,7 @@
   "sections": [
     {
       "heading": "Service braking",
-      "body": "Service braking is the normal controlled reduction of train speed. In the training controller B1, B2 and B3 represent progressively greater requests. Smooth control relies on anticipating a stop and observing the resulting speed change."
+      "body": "Service braking is the normal controlled reduction of train speed. In the training controller B1–B7 represent progressively greater requests. Smooth control relies on anticipating a stop and observing the resulting speed change."
     },
     {
       "heading": "Brake cylinder pressure",

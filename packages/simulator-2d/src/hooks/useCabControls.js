@@ -13,6 +13,7 @@ export function useCabControls({sendInput,sessionId,ready}){
   openDoors:side=>execute('DOOR_OPEN_REQUEST',side),
   closeDoors:side=>execute('DOOR_CLOSE_REQUEST',side),
   activateEmergency:()=>execute('EMERGENCY_BRAKE_ACTIVATE'),
+  setHorn:value=>execute('HORN_SET',value),
   acknowledgeVigilance:()=>execute('VIGILANCE_ACKNOWLEDGE'),
  };
 }

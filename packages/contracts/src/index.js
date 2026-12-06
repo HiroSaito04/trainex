@@ -12,3 +12,5 @@ export { makeHardwareFeedback } from './hardware/feedbackSchema.js';
 export { PROTOCOL_VERSION } from './protocol/protocolVersion.js';
 export { RELAY_MESSAGE_TYPES } from './protocol/relayMessageTypes.js';
 export { validateScenario } from './scenarios/scenarioSchema.js';
+
+export { CAB_COMPONENT_CATALOG, CAB_COMPONENT_BY_ID } from './components/cabComponentCatalog.js';

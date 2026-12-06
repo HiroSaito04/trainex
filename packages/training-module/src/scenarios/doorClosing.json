@@ -1,7 +1,7 @@
 {
   "id": "doorClosing",
   "title": "Passenger Doors and Closure Confirmation",
-  "description": "Request door opening and closing at a stop, then verify that all monitored doors are closed.",
+  "description": "Practise separate left and right door commands at standstill, then verify that all monitored doors are closed.",
   "category": "simulation",
   "steps": [
     {
@@ -13,29 +13,78 @@
       }
     },
     {
-      "id": "open",
-      "instruction": "Request door opening. Watch for the opening transition rather than assuming immediate completion.",
+      "id": "leftEnable",
+      "instruction": "Press LEFT ENABLE. Explain why enable is distinct from opening.",
       "expect": {
-        "commandType": "DOOR_OPEN_REQUEST"
+        "commandType": "DOOR_ENABLE_SET",
+        "value": "LEFT"
       }
     },
     {
-      "id": "waitopen",
-      "instruction": "Observe and identify the fully OPEN door status.",
+      "id": "leftOpen",
+      "instruction": "Press LEFT OPEN and watch the opening transition.",
+      "expect": {
+        "commandType": "DOOR_OPEN_REQUEST",
+        "value": "LEFT"
+      }
+    },
+    {
+      "id": "leftWaitOpen",
+      "instruction": "Observe the fully open left-side indication.",
       "expect": {
         "doorState": "OPEN"
       }
     },
     {
-      "id": "close",
-      "instruction": "Request door closing and observe the closing transition.",
+      "id": "leftClose",
+      "instruction": "Press LEFT CLOSE and observe the closing transition.",
       "expect": {
-        "commandType": "DOOR_CLOSE_REQUEST"
+        "commandType": "DOOR_CLOSE_REQUEST",
+        "value": "LEFT"
       }
     },
     {
-      "id": "waitclosed",
-      "instruction": "Confirm the completed CLOSED state and the All Doors Closed lamp before any traction request.",
+      "id": "leftWaitClosed",
+      "instruction": "Confirm that all doors are closed and the All Doors Closed lamp is illuminated.",
+      "expect": {
+        "doorState": "CLOSED",
+        "doorsClosed": true
+      }
+    },
+    {
+      "id": "rightEnable",
+      "instruction": "Press RIGHT ENABLE. Explain why enable is distinct from opening.",
+      "expect": {
+        "commandType": "DOOR_ENABLE_SET",
+        "value": "RIGHT"
+      }
+    },
+    {
+      "id": "rightOpen",
+      "instruction": "Press RIGHT OPEN and watch the opening transition.",
+      "expect": {
+        "commandType": "DOOR_OPEN_REQUEST",
+        "value": "RIGHT"
+      }
+    },
+    {
+      "id": "rightWaitOpen",
+      "instruction": "Observe the fully open right-side indication.",
+      "expect": {
+        "doorState": "OPEN"
+      }
+    },
+    {
+      "id": "rightClose",
+      "instruction": "Press RIGHT CLOSE and observe the closing transition.",
+      "expect": {
+        "commandType": "DOOR_CLOSE_REQUEST",
+        "value": "RIGHT"
+      }
+    },
+    {
+      "id": "rightWaitClosed",
+      "instruction": "Confirm that all doors are closed and the All Doors Closed lamp is illuminated.",
       "expect": {
         "doorState": "CLOSED",
         "doorsClosed": true
@@ -44,8 +93,8 @@
   ],
   "learningObjective": "Distinguish door button requests, transitions and a completed door-closed indication.",
   "operatingConditions": [
-    "Train at standstill with N selected.",
-    "The teaching exercise models combined doors rather than vehicle-specific side selection."
+    "Begin at standstill with N selected and both sides confirmed closed. If the simulation starts with doors open, close both sides first.",
+    "Complete enabling, opening and closing on each side independently."
   ],
   "expectedObservations": [
     "Door state passes through opening and closing transitions.",

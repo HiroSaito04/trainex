@@ -7,7 +7,7 @@ import {
 import PageHeader from "../components/common/PageHeader.jsx";
 import "../assets/styles/pages/education.css";
 
-export default function GlossaryPage() {
+export default function GlossaryPage({ embedded = false }) {
   const [params, setParams] = useSearchParams();
   const [category, setCategory] = useState("");
   const query = params.get("q") ?? "";
@@ -22,8 +22,10 @@ export default function GlossaryPage() {
     else copy.delete("q");
     setParams(copy, { replace: true });
   }
+  const Wrapper=embedded?"section":"main";
   return (
-    <main className="container page edu-page edu-reading-page">
+    <Wrapper className={embedded?"tx-railway-glossary":"container page edu-page edu-reading-page"}>
+      {!embedded&&<>
       <Link to="/learn" className="edu-back">
         ← Back to Learn
       </Link>
@@ -32,6 +34,7 @@ export default function GlossaryPage() {
         title="Railway glossary"
         description="Find a definition without reading an entire lesson. Open any term to see more."
       />
+      </>}
       <form
         className="edu-search-bar"
         role="search"
@@ -89,6 +92,6 @@ export default function GlossaryPage() {
           </p>
         )}
       </section>
-    </main>
+    </Wrapper>
   );
 }

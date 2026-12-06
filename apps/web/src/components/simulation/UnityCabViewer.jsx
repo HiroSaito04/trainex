@@ -1,3 +1,4 @@
+import SimulatorOverlay from './SimulatorOverlay.jsx';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {serializeUnityState} from './unityState.js';
 import {getTrainexSnapshot,subscribeTrainex} from '../../integrations/trainexClient.js';
@@ -16,6 +17,8 @@ function MobileCameraControls({loaded, unityRef}) {
     for (const {vector} of held.current.values()) {
       sum.x += vector[0]; sum.z += vector[1];
     }
+    const magnitude=Math.max(1,Math.hypot(sum.x,sum.z));
+    sum.x=sum.x/magnitude*.35;sum.z=sum.z/magnitude*.35;
     if (loaded && unityRef.current) {
       try { unityRef.current.SendMessage('TRAINEX_Bridge','SetCameraMotion',JSON.stringify(sum)); }
       catch (error) { console.warn('TRAINEX camera input:',error); }
@@ -106,82 +109,6 @@ function useSimulationFullscreen(){
     setFallback(true);
   };
   return {stageRef,expanded:native||fallback,fallback,toggleExpanded};
-}
-
-function SimulationMenuIcon({name}){
-  const props={width:20,height:20,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',
-    strokeWidth:2,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true};
-  return <svg {...props}>
-    {name==='menu'&&<path d="M4 6h16M4 12h16M4 18h16"/>}
-    {name==='close'&&<path d="m6 6 12 12M18 6 6 18"/>}
-    {name==='play'&&<path d="m8 5 12 7-12 7Z" fill="currentColor" stroke="none"/>}
-    {name==='pause'&&<path d="M8 5v14M16 5v14" strokeWidth="4"/>}
-    {name==='reset'&&<><path d="M3 11a9 9 0 1 1 3 7"/><path d="M3 4v7h7"/></>}
-    {name==='end'&&<rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" stroke="none"/>}
-    {name==='expand'&&<path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/>}
-  </svg>;
-}
-
-function SimulationOverlay({loaded,busy,booting,status,onAction,viewport}){
-  const [open,setOpen]=useState(false);
-  const active=status==='RUNNING'||status==='PAUSED';
-  const idle=status==='IDLE'||status==='ENDED'||!status;
-  const disabled=busy||!loaded||!active;
-  const paused=status==='PAUSED';
-  const menuRef=useRef(null);
-  const buttonRef=useRef(null);
-  useEffect(()=>{
-    if(!open)return;
-    const close=e=>{
-      if(!menuRef.current?.contains(e.target))setOpen(false);
-    };
-    const escape=e=>{
-      if(e.key==='Escape'){setOpen(false);buttonRef.current?.focus();}
-    };
-    document.addEventListener('pointerdown',close);
-    document.addEventListener('keydown',escape);
-    return()=>{
-      document.removeEventListener('pointerdown',close);
-      document.removeEventListener('keydown',escape);
-    };
-  },[open]);
-  const action=(name)=>{
-    setOpen(false);
-    void onAction(name);
-  };
-  return <>
-    {(!loaded||idle)&&!booting&&<div className="t3d-start-overlay">
-      <div className="t3d-launch-panel">
-        <button type="button" className="t3d-start-button" disabled={busy}
-          onClick={()=>action('start')}><SimulationMenuIcon name="play"/><span>START SIMULATION</span><span className="t3d-launch-chevron" aria-hidden="true"></span></button>
-        <span className="t3d-launch-hint">{busy?'Starting Session…':''}</span>
-      </div>
-    </div>}
-    <div className="t3d-game-menu" ref={menuRef}>
-      <button ref={buttonRef} type="button" className="t3d-menu-toggle"
-        aria-label={open?'Close simulation menu':'Open simulation menu'} aria-expanded={open}
-        aria-controls="t3d-session-drawer" onClick={()=>setOpen(v=>!v)}>
-        <SimulationMenuIcon name={open?'close':'menu'}/>
-      </button>
-      {open&&<div id="t3d-session-drawer" className="t3d-session-drawer"
-        role="group" aria-label="Simulation controls" tabIndex={0}>
-        <button type="button" disabled={disabled}
-          onClick={()=>action(paused?'resume':'pause')}>
-          <SimulationMenuIcon name={paused?'play':'pause'}/>{paused?'Resume':'Pause'}
-        </button>
-        <button type="button" disabled={disabled} onClick={()=>action('reset')}>
-          <SimulationMenuIcon name="reset"/>Reset
-        </button>
-        <button type="button" disabled={disabled} className="t3d-menu-end" onClick={()=>action('end')}>
-          <SimulationMenuIcon name="end"/>End
-        </button>
-        <button type="button" onClick={()=>{setOpen(false);void viewport.toggleExpanded();}}>
-          <SimulationMenuIcon name={viewport.expanded?'close':'expand'}/>
-          {viewport.expanded?'Exit fullscreen':'Expand'}
-        </button>
-      </div>}
-    </div>
-  </>;
 }
 
 // TRAINEX direct canvas input. Preserve down/up even between Unity frames.
@@ -447,30 +374,18 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
       setSceneReady(false);setBootAttempt(n=>n+1);return;
     }
     const callback=sessionActions?.[action];if(typeof callback!=='function')return;
-    // TRAINEX post-splash greeting: sceneReady is emitted after Unity's first rendered frame.
-    if(action==='start'&&loaded&&sceneReady&&!['RUNNING','PAUSED'].includes(sessionStatus)){
-      audioService.armCabinIntroV3();
-      void audioService.playCabinWelcomeVoice();
-    }
+    // The shared audio service announces only after Start is accepted.
     setBusy(true);setError('');
     try{if(['pause','reset','end'].includes(action)){audioService.cancelCabinAudioV3();await pointerRef.current?.cancel();await releaseHorn();}
       const result=await callback();if(result?.accepted===false){if(action==='start')audioService.cancelCabinIntroV3();setError(result.reason??'Session rejected.');}}
     catch(err){if(action==='start')audioService.cancelCabinIntroV3();setError(String(err?.message??err));}
     finally{setBusy(false);}
   }
-  const trigger=(type,value)=>{
-    if(!ready)return;
-    if(['DOOR_ENABLE_SET','DOOR_OPEN_REQUEST','DOOR_CLOSE_REQUEST','VIGILANCE_ACKNOWLEDGE'].includes(type))void audioService.playCabinButtonClick(type);
-    if(type==='HORN_SET')hornHeld.current=value===true;
-    Promise.resolve(sendInput?.({type,value,source:'3d'}))
-      .then(result=>{if(result?.accepted===false)setError(result.reason??'Command rejected.');})
-      .catch(err=>setError(String(err?.message??err)));
-  };
   return <section className="trainex-simulator-3d" aria-label="TRAINEX 3D Driver Simulation">
     <div ref={viewport.stageRef} className={`t3d-stage ${viewport.fallback?'t3d-viewport-fallback':''}`}>
       <canvas id="trainex-unity-canvas" ref={canvasRef} tabIndex={0} onPointerDown={e=>{if(e.pointerType==='mouse')e.currentTarget.focus({preventScroll:true});}} style={{display:'block',width:'100%',height:'100%',outline:'none'}} />
       {loaded&&<div className="t3d-film-grain" aria-hidden="true"/>}
-      <SimulationOverlay loaded={loaded} busy={busy} booting={booting} status={sessionStatus} onAction={invoke} viewport={viewport}/>
+      <SimulatorOverlay mode="3d" loaded={loaded} busy={busy} booting={booting} status={sessionStatus} onAction={invoke} viewport={viewport}/>
       {error&&(!loaded||viewport.expanded)&&<div className="t3d-stage-error" role="alert">{error}</div>}
 
       <MobileCameraControls loaded={loaded&&['RUNNING','PAUSED'].includes(sessionStatus)} unityRef={unityRef}/>
@@ -481,32 +396,6 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
         <span style={{marginTop:9,fontSize:12,color:'var(--cab-loading-muted)'}}>{progress}% · First load downloads resources</span>
       </div>}
     </div>
-    <div className="t3d-status-strip">
-      <span>Speed: <strong>{state.speed.toFixed(1)} km/h</strong></span>
-      <span>Travel: <strong>{Math.round(state.distanceMeters)} m</strong></span>
-      <span>Master: <strong>{state.masterHandle}</strong></span>
-      <span>Doors: <strong>{state.allDoorsClosed?'Secured':'Not secured'}</strong></span>
-      <span role="status">Vigilance: <strong>{state.vigilanceTrip?'Penalty applied':state.vigilanceBuzzer?'Acknowledge — buzzer':state.vigilanceWarning?'Acknowledge':'Normal'}</strong></span>
-      <span>Emergency: <strong>{state.emergencyBrakeReleasing?'Releasing':state.emergencyBrake?'Active':'Released'}</strong></span>
-    </div>
-    <div className="t3d-control-strip">
-      {['EB','B7','B6','B5','B4','B3','B2','B1','N','P1','P2','P3','P4'].map(detent=><button key={detent} aria-pressed={detent===state.masterHandle} disabled={!ready} onClick={()=>trigger('MASTER_HANDLE_SET',detent)}>{detent}</button>)}
-      {['LEFT','RIGHT'].map(side=><div key={side} style={{display:'flex',gap:6,flexWrap:'wrap'}}>
-        <button disabled={!ready} onClick={()=>trigger('DOOR_ENABLE_SET',side)} aria-pressed={side==='LEFT'?state.leftDoorEnabled:state.rightDoorEnabled}>Enable {side.toLowerCase()}</button>
-        <button disabled={!ready} onClick={()=>trigger('DOOR_OPEN_REQUEST',side)}>Open {side.toLowerCase()}</button>
-        <button disabled={!ready} onClick={()=>trigger('DOOR_CLOSE_REQUEST',side)}>Close {side.toLowerCase()}</button>
-      </div>)}
-      {state.emergencyBrake&&<p role="status">{state.emergencyBrakeReleasing?'Emergency brake releasing…':state.speed>0?'Wait for a complete stop before selecting N.':state.vigilanceTrip?'Acknowledge vigilance, then return to N.':state.masterHandle==='N'?'Select EB, then return to N at standstill.':'Train stopped. Return to N to release.'}</p>}
-      <button disabled={!ready} onClick={()=>trigger('VIGILANCE_ACKNOWLEDGE',null)}>Vigilance acknowledge</button>
-      <button style={{touchAction:'none'}} disabled={!ready}
-        onPointerDown={e=>{if(e.button!==0)return;e.currentTarget.setPointerCapture(e.pointerId);trigger('HORN_SET',true);}}
-        onPointerUp={()=>void releaseHorn()} onPointerCancel={()=>void releaseHorn()}
-        onLostPointerCapture={()=>void releaseHorn()}
-        onKeyDown={e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();trigger('HORN_SET',true);}}}
-        onKeyUp={e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();void releaseHorn();}}}
-        onBlur={()=>void releaseHorn()}>Horn (hold)</button>
-    </div>
     {error&&<p role="alert" style={{color:'var(--cab-loading-error)',padding:'0 12px 12px'}}>{error}</p>}
-    <p className="t3d-input-note">Unity Web: input routed through the TRAINEX 3D control source, display-aware rendering resolution. Right-drag to look, WASD to move, Q/E vertically, left-click buttons or drag master handle.</p>
   </section>;
 }

@@ -65,7 +65,7 @@ export default function MobileCameraLookPad({loaded,unityRef}){
     onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}
     onClick={e=>e.stopPropagation()}
     onKeyDown={e=>{
-      const directions={ArrowLeft:[-20,0],ArrowRight:[20,0],ArrowUp:[0,-20],ArrowDown:[0,20]};
+      const directions={ArrowLeft:[-9,0],ArrowRight:[9,0],ArrowUp:[0,-9],ArrowDown:[0,9]};
       const direction=directions[e.key];if(!direction)return;
       e.preventDefault();e.stopPropagation();
       try{unityRef.current?.SendMessage('TRAINEX_Bridge','LookCamera',JSON.stringify({x:direction[0],y:direction[1]}));}

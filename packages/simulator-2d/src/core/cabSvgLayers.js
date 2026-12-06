@@ -161,6 +161,10 @@ export function formatCabClock(date=new Date()){
 }
 export function applyCabSvgLayers(doc,{state={},previewDetent=null,sessionId=null,sessionStatus='IDLE',clock=new Date()}={}){
  if(!doc?.getElementById)return false;
+ // Legacy drawing only: hide individually identified, out-of-scope artwork.
+ for(const id of ['CAB_SELECTION_KNOB','MODE_SELECTOR_KNOB','PARKING_BRAKE_SWITCH','BRAKE_CYLINDER_PRESSURE_GAUGE_DESIGN','BRAKE_PIPE_PRESSURE_GAUGE_DESIGN','TRACTION_CURRENT_METER_DESIGN','TRACTION_VOLTAGE _METER_DESIGN','INDICATORS_DESIGN','TRAIN_PROTECTION_RADIO_BOARD_DESIGN','BYPASS_SWITCHES_BOARD_DESIGN','BYPASS_SWITCHES_BOARD','Components: Bypass_Switches']){
+   const node=get(doc,id);if(node)node.style.display='none';
+ }
  const active=sessionStatus==='RUNNING'||sessionStatus==='PAUSED';
  const speed=finite(state.speed);
  setSpeed(doc,speed);

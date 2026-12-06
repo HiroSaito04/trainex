@@ -46,12 +46,11 @@ export default function UsbSerialPanel() {
         <h2>Connect using USB-C</h2>
       </div>
       <p>
-        Use your seven-button ESP32 bench firmware directly with TRAINEX on this
-        computer.
+        Use the currently installed ESP32 firmware directly with TRAINEX on this computer.
       </p>
       <p className="tiny-note">
         Start a simulation session, close PlatformIO Serial Monitor, then click
-        Connect USB. Select your ESP32 serial device (COM5 on your computer).
+        Connect USB. Select the COM port assigned to your ESP32.
       </p>
       <div className="action-row">
         <button

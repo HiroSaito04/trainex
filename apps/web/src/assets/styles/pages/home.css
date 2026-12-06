@@ -80,3 +80,5 @@
 }
 @media(max-width:360px){.home-control-grid{grid-template-columns:1fr}.home-control-grid .numbered-row:nth-child(even){padding-left:.2rem;border-left:0}.home-control-grid .numbered-row:nth-last-child(2){border-bottom:1px solid var(--border)}}
 @media(prefers-reduced-motion:reduce){.trainex-home .home-feature:hover{transform:none}}
+
+.home-control-source{margin:.8rem .2rem 0;padding-top:.8rem;border-top:1px solid var(--border);color:var(--muted);font-size:.78rem;line-height:1.5}

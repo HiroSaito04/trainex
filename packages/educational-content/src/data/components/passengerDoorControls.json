@@ -3,7 +3,7 @@
   "slug": "passenger-door-controls",
   "title": "Passenger Door Controls",
   "category": "Driver controls",
-  "summary": "Driver-operated controls to request passenger-door opening and closing.",
+  "summary": "Six separate left/right enable, open and close controls demonstrate passenger-door operations.",
   "purpose": "Manage passenger-door operation at appropriate stops and observe door-secured feedback before movement.",
   "observations": [
     "Opening, open, closing and closed are distinct door conditions.",
@@ -11,7 +11,7 @@
     "Door-related interlocks can restrict traction until the relevant conditions are met."
   ],
   "interactions": [
-    "Request opening at standstill when appropriate.",
+    "At standstill with N selected, enable the relevant side before requesting opening.",
     "Request closing and observe the status through completion.",
     "Check the required closed indication before requesting traction."
   ],

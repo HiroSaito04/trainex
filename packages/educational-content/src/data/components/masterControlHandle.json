@@ -3,49 +3,69 @@
   "slug": "master-control-handle",
   "title": "Master Control Handle",
   "category": "Driver controls",
-  "summary": "A combined traction and braking controller with eight configured positions.",
+  "summary": "Selects four propulsion notches (P1–P4), neutral (N), seven service-brake notches (B1–B7) and emergency braking (EB). Neutral commands no traction or service braking.",
   "purpose": "Request propulsion, neutral/coasting, service braking or emergency braking from the driving desk.",
   "positions": [
     {
-      "value": "EB",
-      "meaning": "Emergency braking request"
-    },
-    {
-      "value": "B3",
-      "meaning": "Service brake step 3 (strongest configured)"
-    },
-    {
-      "value": "B2",
-      "meaning": "Service brake step 2"
-    },
-    {
-      "value": "B1",
-      "meaning": "Service brake step 1"
-    },
-    {
-      "value": "N",
-      "meaning": "Neutral / coasting"
-    },
-    {
       "value": "P1",
-      "meaning": "Power step 1"
+      "meaning": "Propulsion notch 1"
     },
     {
       "value": "P2",
-      "meaning": "Power step 2"
+      "meaning": "Propulsion notch 2"
     },
     {
       "value": "P3",
-      "meaning": "Power step 3 (strongest configured)"
+      "meaning": "Propulsion notch 3"
+    },
+    {
+      "value": "P4",
+      "meaning": "Propulsion notch 4"
+    },
+    {
+      "value": "N",
+      "meaning": "No commanded traction or service braking"
+    },
+    {
+      "value": "B1",
+      "meaning": "Service brake notch 1"
+    },
+    {
+      "value": "B2",
+      "meaning": "Service brake notch 2"
+    },
+    {
+      "value": "B3",
+      "meaning": "Service brake notch 3"
+    },
+    {
+      "value": "B4",
+      "meaning": "Service brake notch 4"
+    },
+    {
+      "value": "B5",
+      "meaning": "Service brake notch 5"
+    },
+    {
+      "value": "B6",
+      "meaning": "Service brake notch 6"
+    },
+    {
+      "value": "B7",
+      "meaning": "Service brake notch 7"
+    },
+    {
+      "value": "EB",
+      "meaning": "Emergency braking"
     }
   ],
   "observations": [
-    "P1, P2 and P3 request increasing levels of traction.",
+    "P1–P4 request increasing levels of traction.",
     "N requests neither active traction nor service braking from the handle.",
-    "B1, B2 and B3 request increasing levels of service braking; EB requests emergency braking."
+    "B1–B7 request increasing service braking; EB requests emergency braking."
   ],
   "interactions": [
-    "Identify each of the eight configured detents.",
+    "Identify all thirteen configured detents.",
     "Compare speedometer response during power, neutral and braking requests.",
     "Explain the distinction between a command and the response shown by instruments."
   ],
