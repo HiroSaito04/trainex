@@ -1,0 +1,34 @@
+/* Shared view selector. All colors come from the existing semantic tokens. */
+.simulator-view-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  padding-block: 1.5rem 1rem;
+}
+.simulator-view-label { display: grid; gap: .1rem; }
+.simulator-view-label label { font-weight: 750; color: var(--text); }
+.simulator-view-label small { color: var(--muted); }
+.simulator-view-toolbar select {
+  min-height: 44px;
+  min-width: 12rem;
+  max-width: 100%;
+  padding: .55rem .9rem;
+  background: var(--metal-panel);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  font-weight: 700;
+  cursor: pointer;
+}
+.simulator-view-toolbar select option { background: var(--surface); color: var(--text); }
+.simulator-view-toolbar select:focus-visible { outline-color: var(--trainex-focus); }
+.simulator-view-toolbar select:disabled { cursor: wait; opacity: .65; }
+.simulator-view-message { flex-basis: 100%; color: var(--muted); margin: 0; }
+.simulator-view-error { color: var(--danger); }
+.simulator-workspace > .page { padding-block-start: .5rem; }
+@media (max-width: 560px) {
+  .simulator-view-toolbar { align-items: stretch; padding-block: 1rem .75rem; }
+  .simulator-view-toolbar select { width: 100%; }
+}

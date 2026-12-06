@@ -1,55 +1,29 @@
 import Button from "../common/Button.jsx";
+import BrandWordmark from "../common/BrandWordmark.jsx";
 
 export default function HeroSection() {
   return (
-    <section className="hero">
-      <div className="hero-copy">
-        <p className="eyebrow">INTERACTIVE RAILWAY TRAINING PLATFORM</p>
-
-        <h1>
-          Learn railway controls.
-          <br />
-          <span className="accent-text">Explore the driver's cab.</span>
-        </h1>
-
-        <p className="lead">
-          TRAINEX brings together interactive 3D cabin interfaces, guided
-          learning and training in one browser-based
-          platform.
-        </p>
-
-        <div className="action-row">
-          <Button to="/simulators">Explore Simulators →</Button>
-
-          <Button to="/learn" variant="secondary">
-            Learning Materials
-          </Button>
+    <section className="hero home-hero" aria-labelledby="home-hero-title">
+      <figure className="home-hero-image">
+        <img src="/trainex-cabin-preview.png" width="1920" height="1080"
+          alt="TRAINEX driver cabin with control desk and railway view" fetchPriority="high" />
+      </figure>
+      <div className="home-hero-overlay" aria-hidden="true" />
+      <div className="hero-copy home-hero-copy">
+        <div className="home-hero-brand">
+          <img src="/icon-192.png" alt="" width="48" height="48" />
+          <BrandWordmark className="hero-wordmark" />
         </div>
+        <p className="home-kicker"><span aria-hidden="true" /> DRIVER CAB SIMULATION</p>
+        <h1 id="home-hero-title">Take the<br className="home-hero-break" /> driver's seat.</h1>
+        <p className="lead">Explore the NSCR commuter train cabin, practise driver controls and build familiarity with railway operating procedures.</p>
+        <div className="action-row home-hero-actions">
+          <Button to="/simulators?view=3d"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="m8 5 12 7-12 7z"/></svg> Launch 3D Simulator</Button>
+          <Button to="/simulators?view=2d" variant="secondary">Explore 2D Controls <span aria-hidden="true">↗</span></Button>
+        </div>
+        <a className="home-hero-learn" href="#home-explore">Explore learning and training <span aria-hidden="true">↓</span></a>
       </div>
-
-      <div
-        className="hero-visual"
-        role="img"
-        aria-label="Stylized abstract driver console preview"
-      >
-        <span className="visual-label">TRAINEX</span>
-
-        <div className="visual-display">
-          <span className="display-indicator" />
-
-          <strong>TRAIN DRIVER CABIN</strong>
-        </div>
-
-        <div className="visual-controls">
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
-        </div>
-
-        <span className="visual-note">LEARN DRIVER OPERATIONS</span>
-      </div>
+      <div className="home-hero-caption"><span aria-hidden="true" /> TRAINEX · 3D DRIVER CAB</div>
     </section>
   );
 }

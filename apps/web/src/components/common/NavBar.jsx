@@ -161,7 +161,7 @@ export default function NavBar() {
           >
             <BrandWordmark />
 
-            <span className="brand-tagline">RAILWAY DRIVER TRAINING SIMULATOR</span>
+
           </Link>
 
           {/* DESKTOP NAVIGATION */}
@@ -256,7 +256,7 @@ export default function NavBar() {
           <div className="sidebar-intro">
             <span className="sidebar-eyebrow">NAVIGATION</span>
 
-            <h2>Explore TRAINEX</h2>
+            <h2>Explore</h2>
 
             <p>Your gateway to railway simulation and learning.</p>
           </div>
@@ -311,7 +311,7 @@ export default function NavBar() {
             <ThemeToggle />
           </div>
 
-          <p>TRAINEX · Interactive railway education</p>
+
         </div>
       </aside>
     </>

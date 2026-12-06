@@ -29,7 +29,8 @@ function updateDocumentTheme() {
 
     // Sync the mobile browser/PWA edge color with the selected TRAINEX theme.
     // Both media-specific meta tags use the same resolved user choice.
-    const browserThemeColor = theme === "dark" ? "#0a0c10" : "#f3f5f8";
+    const browserThemeColor = document.defaultView?.getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+    if (!browserThemeColor) return;
     document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
       meta.setAttribute("content", browserThemeColor);
     });

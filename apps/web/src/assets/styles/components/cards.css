@@ -134,7 +134,7 @@
 }
 
 .feature-card:nth-child(3) {
-  border-top: 3px solid #800000;
+  border-top: 3px solid var(--border-strong);
 }
 
 .feature-card p,
@@ -150,7 +150,7 @@
 
 .notice {
   background: var(--raised);
-  border-left-color: #800000;
+  border-left-color: var(--border-strong);
 }
 
 .card-link,
@@ -161,12 +161,12 @@
 :root:not([data-theme="dark"]) .panel,
 [data-theme="light"] .panel {
   border-color: var(--border);
-  box-shadow: 0 5px 20px rgba(22, 32, 47, 0.08);
+  box-shadow: 0 5px 20px var(--palette-rgba-f8b6b8728b);
 }
 
 :root:not([data-theme="dark"]) .feature-card:nth-child(even),
 [data-theme="light"] .feature-card:nth-child(even) {
-  background: #e0e5ec;
+  background: var(--surface-alt);
 }
 
 :root:not([data-theme="dark"])
@@ -184,13 +184,13 @@
 
 :root:not([data-theme="dark"]) .feature-card:hover,
 [data-theme="light"] .feature-card:hover {
-  border-color: #800000;
+  border-color: var(--border-strong);
   box-shadow: var(--trainex-card-hover-shadow);
 }
 
 :root:not([data-theme="dark"]) .feature-card:nth-child(even),
 [data-theme="light"] .feature-card:nth-child(even) {
-  background: #dfe5ec;
+  background: var(--surface-alt);
 }
 
 :root:not([data-theme="dark"]) :is(.numbered-row, .list-row),
@@ -201,7 +201,7 @@
 @media (max-width: 650px) {
   :root:not([data-theme="dark"]) .feature-card,
   [data-theme="light"] .feature-card {
-    box-shadow: 0 2px 7px rgba(24, 37, 53, 0.08);
+    box-shadow: 0 2px 7px var(--palette-rgba-e5937fb777);
   }
 }
 
@@ -219,3 +219,12 @@
     gap: 0.45rem;
   }
 }
+
+.panel,.feature-card,.callout,.list-panel{box-shadow:var(--shadow)}
+.feature-card,.feature-card:nth-child(even){background:var(--metal-panel)}
+.feature-card:nth-child(3){border-top:1.5px solid var(--border)}
+.feature-icon{background:var(--metal-panel);border-radius:8px;box-shadow:inset 0 1px var(--metal-line)}
+.notice{border-left-color:var(--border-strong)}
+.callout{border-top:2px solid var(--border-strong)}
+:root:not([data-theme="dark"]) .feature-card:hover,[data-theme="light"] .feature-card:hover{border-color:var(--border-strong)}
+:root:not([data-theme="dark"]) .feature-card:nth-child(even),[data-theme="light"] .feature-card:nth-child(even){background:var(--metal-panel)}

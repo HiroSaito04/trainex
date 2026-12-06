@@ -1,30 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 100" width="320" height="100" aria-label="Stationary steel railway rail mounted on evenly spaced sleepers and ballast">
-  <title>TRAINEX stationary railway track, side elevation</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="100" viewBox="0 0 320 100">
+  <title>TRAINEX concrete sleepers and graded ballast</title>
+  <desc>Seamless support tile; continuous steel rail is drawn separately in CSS.</desc>
   <defs>
-    <linearGradient id="railhead" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#D9DEE3"/><stop offset=".38" stop-color="#8C959D"/><stop offset="1" stop-color="#555C67"/></linearGradient>
-    <linearGradient id="web" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3F4853"/><stop offset="1" stop-color="#242B34"/></linearGradient>
-    <linearGradient id="ballast" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#343941"/><stop offset="1" stop-color="#20262E"/></linearGradient>
-    <g id="sleeper">
-      <path d="M-20 51H20L25 79H-25Z" fill="#454852" stroke="#171C23" stroke-width="2"/>
-      <path d="M-17 55H17M-19 68H19" stroke="#69717B" stroke-width="2"/>
-      <rect x="-9" y="50" width="18" height="5" rx="1.5" fill="#8B9098" stroke="#252A30" stroke-width="1" />
-      <path d="M-14 53H-10M10 53H14" stroke="#D0A15E" stroke-width="3"/>
+    <linearGradient id="bed" x2="0" y2="1"><stop stop-color="#44494f"/><stop offset=".38" stop-color="#34393f"/><stop offset="1" stop-color="#20242a"/></linearGradient>
+    <linearGradient id="concrete" x2="0" y2="1"><stop stop-color="#92989c"/><stop offset=".23" stop-color="#747b81"/><stop offset="1" stop-color="#4b5259"/></linearGradient>
+    <g id="tie">
+      <path d="M-23 53H23L29 76H-29Z" fill="#171b20" opacity=".75"/>
+      <path d="M-20 49H20L25 71H-25Z" fill="url(#concrete)" stroke="#343a40" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M-19 51H19L21 55H-21Z" fill="#b2b8bc" opacity=".75"/>
+      <path d="M-22 66H22" stroke="#454c53" stroke-width="1.3"/>
+      <rect x="-14" y="47" width="28" height="5" rx="1.5" fill="#555f68" stroke="#252a30" stroke-width="1"/>
+      <path d="M-13 50v5h5M13 50v5H8" fill="none" stroke="#a1a8ae" stroke-width="2.6" stroke-linecap="round"/>
     </g>
+    <pattern id="stone" width="80" height="29" patternUnits="userSpaceOnUse">
+      <g fill="#777e85" opacity=".36">
+        <path d="M5 5l5-3 7 2-2 5-7 1z M28 3l7-1 4 5-6 3-6-2z M54 6l6-4 8 4-3 5-8-1z M16 18l7-3 5 5-5 4-8-2z M43 20l5-5 7 3-1 6-8 1z M69 20l5-3 4 5-5 4-6-3z"/>
+      </g>
+      <g fill="#171b20" opacity=".38"><path d="M2 13l6-2 5 4-4 4-7-2z M35 13l5-3 7 4-5 3z M57 24l5-3 6 4-5 3z M24 27l5-3 6 4-6 1z"/></g>
+    </pattern>
   </defs>
-  <!-- Graded ballast layer: all components are a fixed (nonanimated) background. -->
-  <path d="M0 69 L20 64 43 69 59 64 84 68 109 65 135 70 161 64 181 66 205 63 229 69 257 64 280 69 302 65 320 68 V100 H0Z" fill="url(#ballast)"/>
-  <g fill="#69717A" opacity=".50">
-    <path d="M9 87l7-3 6 5-8 3z M45 84l7-2 6 5-8 2z M77 92l6-4 9 4-8 3z M116 84l8-3 5 6-10 3z M161 93l9-4 7 5-10 3z M212 87l6-4 10 5-8 3z M247 92l7-3 8 4-6 4z M296 84l7-3 9 5-9 3z" />
-  </g>
-  <g><use href="#sleeper" x="40"/><use href="#sleeper" x="120"/><use href="#sleeper" x="200"/><use href="#sleeper" x="280"/></g>
-  <!-- One visible continuous steel rail: head, web, and wide foot. -->
-  <path d="M0 25 H320 V33 H0 Z" fill="url(#railhead)" stroke="#272D35" stroke-width="1.2" />
-  <path d="M0 33 H320 V50 H0 Z" fill="url(#web)" />
-  <path d="M0 48 H320 V53 H0 Z" fill="#7D8790" />
-  <path d="M0 52 H320 V57 H0 Z" fill="#343A44" />
-  <path d="M0 25 H320" stroke="#F2F5F7" stroke-width="1.6" opacity=".92" />
-  <path d="M0 32 H320" stroke="#303741" stroke-width="1.2" />
-  <!-- Rail fastening points beside each sleeper, not a second horizontal rail. -->
-  <g fill="#C49756"><rect x="30" y="49" width="6" height="3" rx="1"/><rect x="44" y="49" width="6" height="3" rx="1"/><rect x="110" y="49" width="6" height="3" rx="1"/><rect x="124" y="49" width="6" height="3" rx="1"/><rect x="190" y="49" width="6" height="3" rx="1"/><rect x="204" y="49" width="6" height="3" rx="1"/><rect x="270" y="49" width="6" height="3" rx="1"/><rect x="284" y="49" width="6" height="3" rx="1"/></g>
+  <!-- No vertical end strokes. Both tile boundaries have identical profiles. -->
+  <path d="M0 64H320V100H0Z" fill="url(#bed)"/>
+  <path d="M0 64H320V100H0Z" fill="url(#stone)"/>
+  <g><use href="#tie" x="40"/><use href="#tie" x="120"/><use href="#tie" x="200"/><use href="#tie" x="280"/></g>
 </svg>

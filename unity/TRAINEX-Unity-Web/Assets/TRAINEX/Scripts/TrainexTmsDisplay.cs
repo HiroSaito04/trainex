@@ -187,11 +187,14 @@ namespace Trainex {
             string clock=string.IsNullOrEmpty(s.clock)?now.ToString("HH:mm:ss"):s.clock;
             string date=string.IsNullOrEmpty(s.date)?now.ToString("MM/dd/yyyy"):s.date;
             int speed=Mathf.Clamp(Mathf.RoundToInt(s.speed),0,999);
-            float acc=Mathf.Abs(s.accelerationMps2)<.0005f?0:s.accelerationMps2;
+            float acc=Mathf.Abs(s.accelerationDemandMps2)<.0005f?0:s.accelerationDemandMps2;
+            float actual=Mathf.Abs(s.accelerationMps2)<.0005f?0:s.accelerationMps2;
+            if(float.IsNaN(actual)||float.IsInfinity(actual))actual=0;
+            string actualAcceleration=actual.ToString("+0.000;-0.000;+0.000",System.Globalization.CultureInfo.InvariantCulture);
             if(float.IsNaN(acc)||float.IsInfinity(acc))acc=0;
             string acceleration=(acc<0f?"-":"+")+Mathf.Abs(acc).ToString("0.000",System.Globalization.CultureInfo.InvariantCulture);
             int mode=Mode(s);
-            string signature=firstScreen?date+"/"+clock+"/"+speed+"/"+Mathf.RoundToInt(s.speed*2)+"/"+mode+"/"+acceleration:
+            string signature=firstScreen?date+"/"+clock+"/"+speed+"/"+Mathf.RoundToInt(s.speed*2)"/"+mode+"/"+acceleration+"/"+actualAcceleration:
                 date+"/"+clock+"/"+speed+"/"+s.emergencyBrake+"/"+s.emergencyBrakeReleasing+"/"+s.leftDoorState+"/"+s.rightDoorState+"/"+topRowIsLeft;
             if(lastSignature==signature)return;
             lastSignature=signature;
@@ -202,7 +205,8 @@ namespace Trainex {
                 Gauge(Mathf.Max(0,s.speed));
                 Text(speed.ToString("00"),361,374,126,240);
                 Badge(mode,934,205,188,47);
-                Text(acceleration,865,409,66,212);
+                Text(acceleration,865,395,60,205);
+                Text(actualAcceleration,965,451,28,126);
             }else{
                 Text(speed.ToString("00")+" km/h",367,520,46,234);
                 Badge(s.emergencyBrake?6:5,960,473,119,42);

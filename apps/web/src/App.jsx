@@ -4,8 +4,7 @@ import { createBrowserRouter, Navigate, RouterProvider, useParams } from 'react-
 import Layout from './layouts/Layout.jsx';
 import HomePage from './pages/HomePage.jsx';
 import SimulatorsPage from './pages/SimulatorsPage.jsx';
-import Simulator2DPage from './pages/Simulator2DPage.jsx';
-import Simulator3DPage from './pages/Simulator3DPage.jsx';
+import LegacySimulatorRedirect from './components/common/LegacySimulatorRedirect.jsx';
 import TrainingPage from './pages/TrainingPage.jsx';
 import LearningPage from './pages/LearningPage.jsx';
 import GlossaryPage from './pages/GlossaryPage.jsx';
@@ -20,9 +19,9 @@ import NotFoundPage from './pages/NotFoundPage.jsx';
 const router=createBrowserRouter([{element:<Layout/>,children:[
  {path:'/',element:<HomePage/>},
  {path:'/simulators',element:<SimulatorsPage/>},
- {path:'/simulators/2d',element:<Simulator2DPage/>},
- {path:'/simulators/3d',element:<Simulator3DPage/>},
- {path:'/simulation/3d',element:<Simulator3DPage/>},
+ {path:'/simulators/2d',element:<LegacySimulatorRedirect view="2d"/>},
+ {path:'/simulators/3d',element:<LegacySimulatorRedirect view="3d"/>},
+ {path:'/simulation/3d',element:<LegacySimulatorRedirect view="3d"/>},
  {path:'/learn',element:<LearningPage/>},
  {path:'/learn/lessons/:lessonId',element:<LessonDetailPage/>},
  {path:'/learn/components/:componentId',element:<ComponentDetailPage/>},
@@ -45,7 +44,8 @@ export default function App() {
 
   // Show once when the web app opens, not on each internal route change.
   useEffect(() => {
-    const timer = window.setTimeout(() => setShowSplash(false), SPLASH_DURATION_MS);
+    const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 500 : SPLASH_DURATION_MS;
+    const timer = window.setTimeout(() => setShowSplash(false), duration);
     return () => window.clearTimeout(timer);
   }, []);
 

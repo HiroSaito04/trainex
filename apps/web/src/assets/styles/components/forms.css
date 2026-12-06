@@ -44,12 +44,12 @@
 
   border-color: var(--accent);
 
-  box-shadow: 0 0 0 3px rgba(128, 0, 0, 0.1);
+  box-shadow: 0 0 0 3px var(--palette-rgba-bd904576be);
 }
 
 [data-theme="dark"] .form-stack input:focus,
 [data-theme="dark"] .search-input:focus {
-  box-shadow: 0 0 0 3px rgba(255, 215, 0, 0.18);
+  box-shadow: 0 0 0 3px var(--palette-rgba-0d6495cf2e);
 }
 
 input::placeholder {
@@ -109,3 +109,6 @@ input::placeholder {
   :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
   border-color: var(--trainex-line-strong);
 }
+
+.form-stack input,.search-input{border-radius:6px;background:var(--surface);box-shadow:inset 0 1px 3px var(--palette-hex-0000000a)}
+.form-stack input:focus,.search-input:focus{border-color:var(--trainex-focus);box-shadow:0 0 0 3px var(--gold-glow)}

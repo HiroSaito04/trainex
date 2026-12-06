@@ -466,7 +466,6 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
       .then(result=>{if(result?.accepted===false)setError(result.reason??'Command rejected.');})
       .catch(err=>setError(String(err?.message??err)));
   };
-  const btn={background:'#202b3b',color:'#f4f7ff',border:'1px solid #36445b',padding:'9px 12px',borderRadius:7,cursor:'pointer'};
   return <section className="trainex-simulator-3d" aria-label="TRAINEX 3D Driver Simulation">
     <div ref={viewport.stageRef} className={`t3d-stage ${viewport.fallback?'t3d-viewport-fallback':''}`}>
       <canvas id="trainex-unity-canvas" ref={canvasRef} tabIndex={0} onPointerDown={e=>{if(e.pointerType==='mouse')e.currentTarget.focus({preventScroll:true});}} style={{display:'block',width:'100%',height:'100%',outline:'none'}} />
@@ -476,30 +475,30 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
 
       <MobileCameraControls loaded={loaded&&['RUNNING','PAUSED'].includes(sessionStatus)} unityRef={unityRef}/>
       <MobileCameraLookPad loaded={loaded&&sceneReady&&['RUNNING','PAUSED'].includes(sessionStatus)} unityRef={unityRef}/>
-      {booting&&!loaded&&<div role="status" style={{position:'absolute',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',background:'rgba(7,12,19,.94)',padding:20,textAlign:'center'}}>
-        <strong>{phase}</strong><div style={{width:'min(380px,90%)',height:9,background:'#2d3542',marginTop:14,borderRadius:12,overflow:'hidden'}}>
-          <div style={{width:`${progress}%`,height:'100%',background:'#f5c911'}}/></div>
-        <span style={{marginTop:9,fontSize:12,color:'#9ba8be'}}>{progress}% Â· First load downloads resources</span>
+      {booting&&!loaded&&<div role="status" style={{position:'absolute',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',background:'var(--cab-loading-overlay)',padding:20,textAlign:'center'}}>
+        <strong>{phase}</strong><div style={{width:'min(380px,90%)',height:9,background:'var(--cab-loading-track)',marginTop:14,borderRadius:12,overflow:'hidden'}}>
+          <div style={{width:`${progress}%`,height:'100%',background:'var(--cab-loading-progress)'}}/></div>
+        <span style={{marginTop:9,fontSize:12,color:'var(--cab-loading-muted)'}}>{progress}% · First load downloads resources</span>
       </div>}
     </div>
-    <div style={{padding:12,display:'flex',gap:14,flexWrap:'wrap',background:'#17202b'}}>
+    <div className="t3d-status-strip">
       <span>Speed: <strong>{state.speed.toFixed(1)} km/h</strong></span>
       <span>Travel: <strong>{Math.round(state.distanceMeters)} m</strong></span>
       <span>Master: <strong>{state.masterHandle}</strong></span>
       <span>Doors: <strong>{state.allDoorsClosed?'Secured':'Not secured'}</strong></span>
-      <span role="status">Vigilance: <strong>{state.vigilanceTrip?'Penalty applied':state.vigilanceBuzzer?'Acknowledge â€” buzzer':state.vigilanceWarning?'Acknowledge':'Normal'}</strong></span>
+      <span role="status">Vigilance: <strong>{state.vigilanceTrip?'Penalty applied':state.vigilanceBuzzer?'Acknowledge — buzzer':state.vigilanceWarning?'Acknowledge':'Normal'}</strong></span>
       <span>Emergency: <strong>{state.emergencyBrakeReleasing?'Releasing':state.emergencyBrake?'Active':'Released'}</strong></span>
     </div>
-    <div style={{display:'flex',gap:7,flexWrap:'wrap',padding:12}}>
-      {['EB','B7','B6','B5','B4','B3','B2','B1','N','P1','P2','P3','P4'].map(detent=><button key={detent} style={{...btn,background:detent===state.masterHandle?'#255247':'#202b3b'}} disabled={!ready} onClick={()=>trigger('MASTER_HANDLE_SET',detent)}>{detent}</button>)}
+    <div className="t3d-control-strip">
+      {['EB','B7','B6','B5','B4','B3','B2','B1','N','P1','P2','P3','P4'].map(detent=><button key={detent} aria-pressed={detent===state.masterHandle} disabled={!ready} onClick={()=>trigger('MASTER_HANDLE_SET',detent)}>{detent}</button>)}
       {['LEFT','RIGHT'].map(side=><div key={side} style={{display:'flex',gap:6,flexWrap:'wrap'}}>
-        <button style={btn} disabled={!ready} onClick={()=>trigger('DOOR_ENABLE_SET',side)} aria-pressed={side==='LEFT'?state.leftDoorEnabled:state.rightDoorEnabled}>Enable {side.toLowerCase()}</button>
-        <button style={btn} disabled={!ready} onClick={()=>trigger('DOOR_OPEN_REQUEST',side)}>Open {side.toLowerCase()}</button>
-        <button style={btn} disabled={!ready} onClick={()=>trigger('DOOR_CLOSE_REQUEST',side)}>Close {side.toLowerCase()}</button>
+        <button disabled={!ready} onClick={()=>trigger('DOOR_ENABLE_SET',side)} aria-pressed={side==='LEFT'?state.leftDoorEnabled:state.rightDoorEnabled}>Enable {side.toLowerCase()}</button>
+        <button disabled={!ready} onClick={()=>trigger('DOOR_OPEN_REQUEST',side)}>Open {side.toLowerCase()}</button>
+        <button disabled={!ready} onClick={()=>trigger('DOOR_CLOSE_REQUEST',side)}>Close {side.toLowerCase()}</button>
       </div>)}
       {state.emergencyBrake&&<p role="status">{state.emergencyBrakeReleasing?'Emergency brake releasing…':state.speed>0?'Wait for a complete stop before selecting N.':state.vigilanceTrip?'Acknowledge vigilance, then return to N.':state.masterHandle==='N'?'Select EB, then return to N at standstill.':'Train stopped. Return to N to release.'}</p>}
-      <button style={btn} disabled={!ready} onClick={()=>trigger('VIGILANCE_ACKNOWLEDGE',null)}>Vigilance acknowledge</button>
-      <button style={{...btn,touchAction:'none'}} disabled={!ready}
+      <button disabled={!ready} onClick={()=>trigger('VIGILANCE_ACKNOWLEDGE',null)}>Vigilance acknowledge</button>
+      <button style={{touchAction:'none'}} disabled={!ready}
         onPointerDown={e=>{if(e.button!==0)return;e.currentTarget.setPointerCapture(e.pointerId);trigger('HORN_SET',true);}}
         onPointerUp={()=>void releaseHorn()} onPointerCancel={()=>void releaseHorn()}
         onLostPointerCapture={()=>void releaseHorn()}
@@ -507,7 +506,7 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
         onKeyUp={e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();void releaseHorn();}}}
         onBlur={()=>void releaseHorn()}>Horn (hold)</button>
     </div>
-    {error&&<p role="alert" style={{color:'#f7a0a0',padding:'0 12px 12px'}}>{error}</p>}
-    <p style={{padding:'0 12px 13px',fontSize:12,color:'#9ba8be'}}>Unity Web: input routed through the TRAINEX 3D control source, display-aware rendering resolution. Right-drag to look, WASD to move, Q/E vertically, left-click buttons or drag master handle.</p>
+    {error&&<p role="alert" style={{color:'var(--cab-loading-error)',padding:'0 12px 12px'}}>{error}</p>}
+    <p className="t3d-input-note">Unity Web: input routed through the TRAINEX 3D control source, display-aware rendering resolution. Right-drag to look, WASD to move, Q/E vertically, left-click buttons or drag master handle.</p>
   </section>;
 }

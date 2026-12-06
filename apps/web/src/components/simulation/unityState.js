@@ -7,6 +7,7 @@ export function serializeUnityState(trainState, sessionStatus) {
   return {
     speed:number('speed'),distanceMeters:number('distanceMeters'),
     acceleration,accelerationMps2:acceleration,
+    accelerationDemandMps2:number('accelerationDemandMps2'),
     masterHandle:String(get('masterHandle','N')),
     leftDoorState:String(get('leftDoorState','UNKNOWN')),
     rightDoorState:String(get('rightDoorState','UNKNOWN')),

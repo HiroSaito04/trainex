@@ -1,96 +1,19 @@
-/* =========================================
-   TRAINEX TYPOGRAPHIC WORDMARK
-========================================= */
-
-.nav-brand,
-.sidebar-brand,
-.footer-brand {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-
-  width: fit-content;
-
-  text-decoration: none;
-}
-
-.nav-brand {
-  gap: 0.55rem;
-}
-
-/* Brand text */
-
-.brand-wordmark {
-  position: relative;
-
-  display: inline-flex;
-  align-items: center;
-
-  font-size: 1.55rem;
-  font-weight: 900;
-  line-height: 1;
-
-  letter-spacing: -0.055em;
-  white-space: nowrap;
-}
-
-/* TRAIN */
-
-.brand-wordmark-train {
-  color: var(--text);
-}
-
-/* EX */
-
-.brand-wordmark-ex {
-  display: inline-block;
-
-  margin-left: 2px;
-  padding: 0.18em 0.25em 0.2em;
-
-  background: var(--brand-maroon);
-  color: var(--brand-gold);
-
-  border-radius: 4px;
-
-  font-weight: 900;
-  letter-spacing: -0.045em;
-}
-
-/* Railway-inspired double underline */
-
-.brand-wordmark::after {
-  content: "";
-
-  position: absolute;
-
-  left: 0;
-  bottom: -9px;
-
-  width: 100%;
-  height: 3px;
-
-  border-radius: 4px;
-
-  background: linear-gradient(
-    90deg,
-    var(--brand-maroon) 0%,
-    var(--brand-maroon) 68%,
-    var(--brand-gold) 68%,
-    var(--brand-gold) 100%
-  );
-}
-
-/* Small institutional tagline */
-
-.brand-tagline {
-  margin-top: 7px;
-
-  color: var(--muted);
-
-  font-size: 0.55rem;
-  font-weight: 750;
-
-  letter-spacing: 0.19em;
-  line-height: 1.5;
+/* A single vector identity; no separate TRAIN / EX badge or tagline. */
+.nav-brand,.sidebar-brand,.footer-brand {display:inline-flex;align-items:center;width:fit-content;text-decoration:none}
+.brand-wordmark {display:block;width:clamp(136px,13vw,184px);height:auto;max-width:100%;overflow:visible;flex-shrink:0}
+.brand-wordmark--animated {width:min(620px,100%);margin:auto}
+.brand-wordmark--animated .brand-construction {animation:tx-construction 2.6s ease both;opacity:0}
+.brand-wordmark--animated .brand-outline path {stroke-dasharray:1;stroke-dashoffset:1;animation:tx-draw 1.15s cubic-bezier(.2,.7,.25,1) both;animation-delay:calc(.22s + var(--letter-index)*.075s)}
+.brand-wordmark--animated .brand-metal path {animation:tx-metal-fill .7s ease both;animation-delay:calc(1.15s + var(--letter-index)*.085s)}
+.brand-wordmark--animated .brand-outline {animation:tx-outline-away .6s 2s both}
+.brand-wordmark--animated .brand-shine {animation:tx-shine 1.05s 2.35s cubic-bezier(.3,.6,.4,1) both}
+.brand-wordmark--animated .brand-signal {animation:tx-metal-fill .45s 2.3s both}
+@keyframes tx-construction {0%,100%{opacity:0}15%,65%{opacity:.4}}
+@keyframes tx-draw {to{stroke-dashoffset:0}}
+@keyframes tx-metal-fill {from{opacity:0}to{opacity:1}}
+@keyframes tx-outline-away {to{opacity:0}}
+@keyframes tx-shine {from{translate:0 0;opacity:0}12%,75%{opacity:.8}to{translate:560px 0;opacity:0}}
+@media(prefers-reduced-motion:reduce){
+  .brand-wordmark--animated :is(.brand-metal path,.brand-signal){animation:none;opacity:1}
+  .brand-wordmark--animated :is(.brand-outline,.brand-construction,.brand-shine){display:none}
 }
