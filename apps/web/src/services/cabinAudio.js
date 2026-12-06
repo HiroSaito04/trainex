@@ -2,12 +2,14 @@
 const phrases = Object.freeze({
   welcome:'Welcome to the driver cabin!',
   'doors-open':'Doors open.',
+  'left-open':'Left doors open.',
+  'right-open':'Right doors open.',
   'left-closing':'Left door closing.',
   'left-closed':'Left doors closed.',
   'right-closing':'Right doors closing.',
   'right-closed':'Right doors closed.',
 });
-export function createCabinAudio({getContext,isEnabled,getReady, speech=()=>globalThis.speechSynthesis,
+export function createCabinAudio({getContext,isEnabled,getReady,playVoiceClip, speech=()=>globalThis.speechSynthesis,
   makeUtterance=text=>new SpeechSynthesisUtterance(text),
   schedule=(fn,ms)=>setTimeout(fn,ms), unschedule=id=>clearTimeout(id)}){
   const buffers=new Map();
@@ -27,7 +29,7 @@ export function createCabinAudio({getContext,isEnabled,getReady, speech=()=>glob
     return buffers.get(file);
   }
   function preload(){
-    for(const file of ['cab-button-click.wav',...Object.keys(phrases).map(k=>'cab-voice-'+k+'.wav')])
+    if(!playVoiceClip)for(const file of ['cab-button-click.wav',...Object.keys(phrases).map(k=>'cab-voice-'+k+'.wav')])
       void load(file).catch(()=>{});
     speech()?.getVoices?.();
   }
@@ -49,6 +51,7 @@ export function createCabinAudio({getContext,isEnabled,getReady, speech=()=>glob
     const job=active;active=null;
     if(job?.utterance){try{speech()?.cancel();}catch{}}
     if(job?.node){try{job.node.stop();}catch{}}
+    job?.stopVoice?.();
     for(const n of clickNodes){try{n.stop();}catch{}}
     clickNodes.clear();
   }
@@ -62,6 +65,7 @@ export function createCabinAudio({getContext,isEnabled,getReady, speech=()=>glob
     const done=()=>{if(active!==job)return;active=null;pump();};
     const fallback=async()=>{
       try{
+        if(playVoiceClip){job.stopVoice=playVoiceClip(key,done);return;}
         const [buffer]=await Promise.all([load('cab-voice-'+key+'.wav'),getReady()]);
         const context=getContext();
         if(active!==job||!isEnabled()||context?.state!=='running'){done();return;}
@@ -122,14 +126,12 @@ export function createCabinAudio({getContext,isEnabled,getReady, speech=()=>glob
     }
     if(previous.status!=='RUNNING')return;
     if(previous.left!==next.left||previous.right!==next.right)clearIntro();
-    let opened=false;
     for(const side of ['left','right']){
       if(previous[side]===next[side])continue;
       if(next[side]==='CLOSING')enqueue(side+'-closing');
       else if(previous[side]==='CLOSING'&&next[side]==='CLOSED')enqueue(side+'-closed');
-      else if(previous[side]==='OPENING'&&next[side]==='OPEN')opened=true;
+      else if(next[side]==='OPEN')enqueue(side+'-open');
     }
-    if(opened)enqueue('doors-open');
   }
   try{speech()?.getVoices?.();}catch{}
   return {preload,click,welcome:()=>enqueue('welcome'),sync,cancel,
