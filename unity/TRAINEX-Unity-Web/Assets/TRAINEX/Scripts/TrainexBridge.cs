@@ -9,6 +9,18 @@ namespace Trainex {
         [SerializeField] private TrainexState state = new TrainexState();
         public TrainexState CurrentState => state;
         public event Action<TrainexState> StateReceived;
+        // TRAINEX direct cabin input: one explicit WebGL receiver.
+        TrainexCabinClicker clicker;
+        TrainexCabinClicker EnsureClicker() {
+            if(cabin==null)cabin=GetComponent<TrainexCabinRuntime>();
+            if(clicker==null)clicker=GetComponent<TrainexCabinClicker>();
+            if(clicker==null)clicker=gameObject.AddComponent<TrainexCabinClicker>();
+            clicker.Configure(cabin);
+            return clicker;
+        }
+        public void QueueCabPointer(string json) { EnsureClicker().EnqueuePointer(json); }
+        public void CancelInput() { if(clicker!=null)clicker.CancelPointer(); }
+
 
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] private static extern void TrainexEmitCommand(string commandJson);
@@ -16,6 +28,7 @@ namespace Trainex {
 #endif
         private void Start() {
             if (cabin == null) cabin = GetComponent<TrainexCabinRuntime>();
+            EnsureClicker();
 #if UNITY_WEBGL && !UNITY_EDITOR
             StartCoroutine(SignalAfterSplash());
 #endif
