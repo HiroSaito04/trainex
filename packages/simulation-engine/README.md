@@ -18,7 +18,7 @@ engine.destroy();
 
 - `MASTER_HANDLE_SET`, one of EB, B1–B7, N, P1–P4.
 - `EMERGENCY_BRAKE_ACTIVATE`, from the separate Security Brake control.
-- EB recovery: stop completely in EB, acknowledge any vigilance trip, then select N. The emergency brake stays latched during the 3-second release. No separate reset command; selecting N prematurely does not release EB.
+- EB recovery: stop completely while emergency braking is latched, acknowledge any vigilance trip, then move the handle to N from a non-neutral detent. The emergency brake stays latched during the 3-second release. No separate reset command; selecting N prematurely or repeatedly reporting N does not release EB.
 - `VIGILANCE_ACKNOWLEDGE` resets the vigilance warning/timer; it never acts as an EB release.
 - `DOOR_ENABLE_SET`, value `LEFT` or `RIGHT`.
 - `DOOR_OPEN_REQUEST` / `DOOR_CLOSE_REQUEST`, value `LEFT`, `RIGHT`, or omitted (enabled side/default bank).

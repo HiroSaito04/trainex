@@ -145,8 +145,8 @@ export class TrainSimulationEngine {
       const dt = Math.min(0.05, remaining);
       const withDoors = updateIndications(advancePassengerDoors(state, dt, this.#doors));
       let controlled = withDoors;
-      // Only a deliberate neutral selection after stopping in EB can start
-      // release. The tick loop may arm EB at rest, but never start release.
+      // Only a fresh neutral selection after actual standstill can start
+      // release. The tick loop never starts release on its own.
       if(controlled.emergencyBrakeReleasing){
         if(controlled.masterHandle!=='N'||controlled.speed!==0||controlled.vigilanceTrip){
           controlled={...controlled,emergencyBrake:true,emergencyBrakeReleasing:false,
@@ -164,8 +164,8 @@ export class TrainSimulationEngine {
       // Observe the exact stop after integration, not the rounded speedometer.
       if(controlled.vigilanceTrip){
         controlled={...controlled,emergencyResetArmed:false,emergencyBrakeReleasing:false,emergencyReleaseElapsed:0};
-      }else if(controlled.emergencyBrake&&controlled.masterHandle==='EB'&&controlled.speed===0){
-        controlled={...controlled,emergencyResetArmed:true};
+      }else{
+        controlled={...controlled,emergencyResetArmed:controlled.emergencyBrake&&!controlled.emergencyBrakeReleasing&&controlled.masterHandle!=='N'&&controlled.speed===0};
       }
       state = { ...controlled, elapsedSeconds: controlled.elapsedSeconds + dt };
       remaining = Math.max(0, remaining - dt);

@@ -14,35 +14,34 @@ export function processCommand(state,command,{doors,rules}){
   if(command.value.startsWith('P')&&rules.requireDoorsClosedForTraction&&!state.allDoorsClosed)return reject('All passenger doors must be secured before traction.');
   next={...state,masterHandle:command.value};
   if(command.value!==state.masterHandle&&!state.vigilanceTrip)next={...next,vigilanceElapsedSeconds:0,vigilanceWarning:false,vigilanceBuzzer:false};
-  // A stopped EB selection arms recovery. Allow the physical lever to pass
-  // through intermediate B detents, but never arm from an early N selection.
+  // EB remains latched independently of the handle position. A fresh
+  // transition to neutral at actual standstill starts release; a repeated
+  // N report or a neutral selection while moving must never start it.
   if(command.value==='EB'){
     next={...next,emergencyBrake:true,emergencyBrakeReleasing:false,emergencyReleaseElapsed:0,
       emergencyResetArmed:state.speed===0&&!state.vigilanceTrip};
   }else if(state.emergencyBrake){
     if(state.emergencyBrakeReleasing){
-      // Repeated N reports (e.g. hardware pairing) must not restart the timer.
-      if(command.value!=='N')next={...next,emergencyBrakeReleasing:false,emergencyReleaseElapsed:0,emergencyResetArmed:false};
+      if(command.value!=='N')next={...next,emergencyBrakeReleasing:false,emergencyReleaseElapsed:0,
+        emergencyResetArmed:state.speed===0&&!state.vigilanceTrip};
     }else if(command.value==='N'){
-      const eligible=state.speed===0&&!state.vigilanceTrip&&state.masterHandle!=='N'&&
-        (state.emergencyResetArmed||state.masterHandle==='EB');
+      const eligible=state.speed===0&&!state.vigilanceTrip&&state.masterHandle!=='N';
       next={...next,emergencyResetArmed:false,emergencyBrakeReleasing:eligible,emergencyReleaseElapsed:0};
     }else{
-      next={...next,emergencyResetArmed:state.speed===0&&!state.vigilanceTrip&&
-        (state.emergencyResetArmed||state.masterHandle==='EB')};
+      next={...next,emergencyResetArmed:state.speed===0&&!state.vigilanceTrip};
     }
   }
   break;
  }
  case 'EMERGENCY_BRAKE_ACTIVATE':
   if(state.emergencyBrake)return reject('Emergency brake already active.');
-  next={...state,emergencyBrake:true,emergencyBrakeReleasing:false,emergencyReleaseElapsed:0,emergencyResetArmed:false};break;
+  next={...state,emergencyBrake:true,emergencyBrakeReleasing:false,emergencyReleaseElapsed:0,emergencyResetArmed:state.speed===0&&state.masterHandle!=='N'&&!state.vigilanceTrip};break;
  case 'HORN_SET':
   if(typeof command.value!=='boolean')return reject('Horn expects true or false.');
   next={...state,hornActive:command.value};break;
  case 'VIGILANCE_ACKNOWLEDGE':
   next={...state,vigilanceElapsedSeconds:0,vigilanceWarning:false,vigilanceBuzzer:false,vigilanceTrip:false,
-    emergencyResetArmed:state.emergencyBrake&&state.speed===0&&state.masterHandle==='EB' ? true : state.emergencyResetArmed};
+    emergencyResetArmed:state.emergencyBrake&&!state.emergencyBrakeReleasing&&state.speed===0&&state.masterHandle!=='N'};
   // Acknowledgement does not automatically release already-applied penalty EB.
   break;
  case 'DOOR_ENABLE_SET':{

@@ -48,8 +48,8 @@ function TmsReadout({state}){
   <text x="1383" y="235" fontFamily="Arial,sans-serif" fontSize="10" fontWeight="700"
     fill={state.emergencyBrake?'#ff686f':'#88ecb0'}>{state.emergencyBrake?'EB ACTIVE':'EB CLEAR'}</text>
   <text x="1383" y="248" fontFamily="Arial,sans-serif" fontSize="9"
-    fill={state.emergencyBrakeReleasing?'#ffdc7d':'#b7c7cf'}>
-    {state.emergencyBrakeReleasing?'RELEASING':'RELEASE READY'}</text>
+    fill={state.emergencyBrakeReleasing?'#ffdc7d':state.emergencyBrake===false?'#88ecb0':'#b7c7cf'}>
+    {state.emergencyBrakeReleasing?'RELEASING':state.emergencyBrake===false?'RELEASED':'RELEASE INHIBITED'}</text>
  </g>;
 }
 function MasterPosition({state,previewDetent}){

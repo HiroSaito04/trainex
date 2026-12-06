@@ -38,9 +38,9 @@ test('premature N is not a release, even when N is reported again after stop',()
  h(e,'N');e.step(5);assert.equal(state(e).emergencyBrake,true);
  h(e,'EB');h(e,'N');e.step(3);assert.equal(state(e).emergencyBrake,false);
 });
-test('EB to B before stopping does not arm; B at standstill alone cannot release',()=>{
+test('EB remains latched through B; fresh N after standstill releases',()=>{
  const e=fresh();h(e,'P4');e.step(3);h(e,'EB');h(e,'B7');e.step(15);
- h(e,'N');e.step(4);assert.equal(state(e).emergencyBrake,true);
+ h(e,'N');assert.equal(state(e).emergencyBrakeReleasing,true);e.step(3);assert.equal(state(e).emergencyBrake,false);
 });
 test('intermediate physical detents after stop are accepted and duplicate N does not restart',()=>{
  const e=fresh();stop(e);
@@ -50,7 +50,7 @@ test('intermediate physical detents after stop are accepted and duplicate N does
 test('leaving N cancels release; EB reapplication restarts recovery',()=>{
  const e=fresh();stop(e);h(e,'N');e.step(1);h(e,'B2');e.step(5);
  assert.equal(state(e).emergencyBrake,true);assert.equal(state(e).emergencyBrakeReleasing,false);
- h(e,'N');e.step(5);assert.equal(state(e).emergencyBrake,true);
+ h(e,'N');e.step(3);assert.equal(state(e).emergencyBrake,false);
  h(e,'EB');h(e,'N');e.step(1);h(e,'EB');e.step(5);
  assert.equal(state(e).emergencyBrake,true);h(e,'N');e.step(3);assert.equal(state(e).emergencyBrake,false);
 });
@@ -94,4 +94,34 @@ test('rounded 0 km/h does not permit release while the train is still moving',()
  assert.ok(state(e).speed>0&&state(e).speed<.5);
  h(e,'N');e.step(4);
  assert.equal(state(e).speed,0);assert.equal(state(e).emergencyBrake,true);
+});
+
+test('separate security brake activation recovers from non-EB handle directly to N',()=>{
+ const e=fresh();h(e,'P4');e.step(3);
+ assert.equal(e.sendCommand({type:'EMERGENCY_BRAKE_ACTIVATE'}).accepted,true);
+ e.step(15);assert.equal(state(e).speed,0);assert.equal(state(e).masterHandle,'P4');
+ h(e,'N');assert.equal(state(e).emergencyBrakeReleasing,true);
+ e.step(3);assert.equal(state(e).emergencyBrake,false);
+});
+test('vigilance penalty recovers with acknowledgement then neutral without extra EB selection',()=>{
+ const e=fresh();h(e,'P4');e.step(90);
+ assert.equal(state(e).vigilanceTrip,true);assert.equal(state(e).speed,0);
+ e.sendCommand({type:'VIGILANCE_ACKNOWLEDGE'});
+ assert.equal(state(e).emergencyBrake,true);h(e,'N');
+ assert.equal(state(e).emergencyBrakeReleasing,true);e.step(3);
+ assert.equal(state(e).emergencyBrake,false);
+});
+
+import {applyCabSvgLayers,CAB_LAYER_IDS} from '../packages/simulator-2d/src/core/cabSvgLayers.js';
+test('2D release indicator remains ON after release, OFF while EB latched',()=>{
+ const nodes=new Map(Object.values(CAB_LAYER_IDS).map(id=>[id,{style:{},setAttribute(){}}]));
+ const doc={getElementById:id=>nodes.get(id)};
+ const e=fresh();
+ const render=()=>applyCabSvgLayers(doc,{state:state(e),sessionStatus:'RUNNING'});
+ const on=id=>nodes.get(id).style.display!=='none';
+ render();assert.equal(on(CAB_LAYER_IDS.releaseOn),true);
+ stop(e);render();assert.equal(on(CAB_LAYER_IDS.ebOn),true);assert.equal(on(CAB_LAYER_IDS.releaseOn),false);
+ h(e,'N');e.step(2.95);render();assert.equal(on(CAB_LAYER_IDS.releaseOn),false);
+ e.step(.05);render();assert.equal(on(CAB_LAYER_IDS.ebOn),false);assert.equal(on(CAB_LAYER_IDS.releaseOn),true);
+ e.step(5);render();assert.equal(on(CAB_LAYER_IDS.releaseOn),true);
 });

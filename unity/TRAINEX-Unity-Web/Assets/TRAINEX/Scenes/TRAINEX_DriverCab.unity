@@ -1708,6 +1708,7 @@ MonoBehaviour:
   m_Script: {fileID: 1714518106}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Trainex.TrainexCabinClicker
+  driverCamera: {fileID: 0}
 --- !u!114 &917800594
 MonoBehaviour:
   m_ObjectHideFlags: 0

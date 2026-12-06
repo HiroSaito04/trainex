@@ -206,7 +206,8 @@ namespace Trainex {
             }else{
                 Text(speed.ToString("00")+" km/h",367,520,46,234);
                 Badge(s.emergencyBrake?6:5,960,473,119,42);
-                Badge(s.emergencyBrakeReleasing?4:5,960,519,119,42);
+                // ON indicates completed release; keep OFF while EB is latched.
+                Badge(!s.emergencyBrake&&!s.emergencyBrakeReleasing?4:5,960,519,119,42);
                 Doors(topRowIsLeft?s.leftDoorState:s.rightDoorState,TopX,160);
                 Doors(topRowIsLeft?s.rightDoorState:s.leftDoorState,BottomX,375);
             }

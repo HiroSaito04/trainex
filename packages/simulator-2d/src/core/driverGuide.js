@@ -4,7 +4,13 @@ const BRAKE=new Set(['B1','B2','B3','B4','B5','B6','B7']);
 export function contextualDriverGuide({state={},sessionStatus='IDLE',ready=false}={}){
  if(sessionStatus==='PAUSED')return NOTICE('pause','Simulation paused','Press Resume to continue driving.');
  if(!ready||sessionStatus!=='RUNNING')return NOTICE('start','Start your session','Press Start in the session toolbar.');
- if(state.emergencyBrake)return NOTICE('eb','Emergency braking',state.emergencyBrakeReleasing?'Releasing emergency brake pressure…':'Stop completely with EB selected, acknowledge any vigilance penalty, then return the handle to N. If N was selected too early, select EB again.','warning');
+ if(state.emergencyBrake){
+  if(state.emergencyBrakeReleasing)return NOTICE('eb-release','Emergency brake releasing','Keep N selected for three simulated seconds.','warning');
+  if(state.speed>0)return NOTICE('eb-moving','Emergency braking','Wait for a complete stop before selecting N.','warning');
+  if(state.vigilanceTrip)return NOTICE('eb-vigilance','Vigilance penalty','Acknowledge vigilance, then return the master handle to N.','warning');
+  if(state.masterHandle==='N')return NOTICE('eb-neutral','Emergency brake latched','Select EB, then return to N at standstill to initiate release.','warning');
+  return NOTICE('eb-stopped','Emergency brake latched','Train stopped. Return the master handle to N to initiate release.','warning');
+ }
  if(!state.allDoorsClosed)return NOTICE('doors','Passenger door interlock','Close and secure both sides before applying traction.','warning');
  if(state.speed>0.5){if(POWER.has(state.masterHandle))return NOTICE('traction','Traction applied','Monitor train speed and permitted conditions.');
  if(BRAKE.has(state.masterHandle))return NOTICE('braking','Service braking','Monitor train speed while braking.');

@@ -481,7 +481,7 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
       <span>Master: <strong>{state.masterHandle}</strong></span>
       <span>Doors: <strong>{state.allDoorsClosed?'Secured':'Not secured'}</strong></span>
       <span role="status">Vigilance: <strong>{state.vigilanceTrip?'Penalty applied':state.vigilanceBuzzer?'Acknowledge â€” buzzer':state.vigilanceWarning?'Acknowledge':'Normal'}</strong></span>
-      <span>Emergency: <strong>{state.emergencyBrake?'Active':'Clear'}</strong></span>
+      <span>Emergency: <strong>{state.emergencyBrakeReleasing?'Releasing':state.emergencyBrake?'Active':'Released'}</strong></span>
     </div>
     <div style={{display:'flex',gap:7,flexWrap:'wrap',padding:12}}>
       {['EB','B7','B6','B5','B4','B3','B2','B1','N','P1','P2','P3','P4'].map(detent=><button key={detent} style={{...btn,background:detent===state.masterHandle?'#255247':'#202b3b'}} disabled={!ready} onClick={()=>trigger('MASTER_HANDLE_SET',detent)}>{detent}</button>)}
@@ -490,7 +490,7 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
         <button style={btn} disabled={!ready} onClick={()=>trigger('DOOR_OPEN_REQUEST',side)}>Open {side.toLowerCase()}</button>
         <button style={btn} disabled={!ready} onClick={()=>trigger('DOOR_CLOSE_REQUEST',side)}>Close {side.toLowerCase()}</button>
       </div>)}
-      {state.emergencyBrake&&<p role="status">{state.emergencyBrakeReleasing?'Emergency brake releasing…':'Stop in EB, acknowledge any vigilance penalty, then return to N.'}</p>}
+      {state.emergencyBrake&&<p role="status">{state.emergencyBrakeReleasing?'Emergency brake releasing…':state.speed>0?'Wait for a complete stop before selecting N.':state.vigilanceTrip?'Acknowledge vigilance, then return to N.':state.masterHandle==='N'?'Select EB, then return to N at standstill.':'Train stopped. Return to N to release.'}</p>}
       <button style={btn} disabled={!ready} onClick={()=>trigger('VIGILANCE_ACKNOWLEDGE',null)}>Vigilance acknowledge</button>
       <button style={{...btn,touchAction:'none'}} disabled={!ready}
         onPointerDown={e=>{if(e.button!==0)return;e.currentTarget.setPointerCapture(e.pointerId);trigger('HORN_SET',true);}}

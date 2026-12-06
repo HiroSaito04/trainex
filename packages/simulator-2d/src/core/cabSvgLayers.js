@@ -172,8 +172,10 @@ export function applyCabSvgLayers(doc,{state={},previewDetent=null,sessionId=nul
  visible(doc,CAB_LAYER_IDS.vigilanceLamp,active && (state.vigilanceWarning===true||state.vigilanceBuzzer===true||state.vigilanceTrip===true));
  visible(doc,CAB_LAYER_IDS.ebOn,active&&state.emergencyBrake===true);
  visible(doc,CAB_LAYER_IDS.ebOff,!active||state.emergencyBrake!==true);
- visible(doc,CAB_LAYER_IDS.releaseOn,active&&state.emergencyBrakeReleasing===true);
- visible(doc,CAB_LAYER_IDS.releaseOff,!active||state.emergencyBrakeReleasing!==true);
+ // RELEASE ON means EB is fully released, not merely releasing.
+ const released=active&&state.emergencyBrake===false&&state.emergencyBrakeReleasing!==true;
+ visible(doc,CAB_LAYER_IDS.releaseOn,released);
+ visible(doc,CAB_LAYER_IDS.releaseOff,!released);
  setDoorGraphics(doc,active?state:{});
  const now=formatCabClock(clock);
  setText(doc,CAB_LAYER_IDS.date,now.date);
