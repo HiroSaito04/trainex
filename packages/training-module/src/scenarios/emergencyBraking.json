@@ -65,7 +65,7 @@
     "Emergency braking remains active until the stopped EB-to-N sequence and three-second release complete."
   ],
   "debriefQuestions": [
-    "Why is emergency braking different from B1–B3 service braking?",
+    "Why is emergency braking different from B1–B7 service braking?",
     "Why must real-life recovery follow operator-specific procedures?"
   ]
 }

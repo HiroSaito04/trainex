@@ -1,3 +1,4 @@
+import {CAB_COMPONENT_BY_ID} from '@trainex/contracts';
 /** Hit regions measured on the user-supplied 8784x4215 SVG, normalized to 1800 wide. */
 export const CAB_VIEWBOX=Object.freeze({x:0,y:0,width:1800,height:863.7295081967});
 export const MASTER_POSITIONS=Object.freeze(['EB','B7','B6','B5','B4','B3','B2','B1','N','P1','P2','P3','P4']);
@@ -6,7 +7,7 @@ export const circle=(cx,cy,r)=>({kind:'circle',cx,cy,r});
 export const rect=(x,y,w,h,rx=3)=>({kind:'rect',x,y,w,h,rx});
 export const polygon=points=>({kind:'polygon',points});
 const part=(id,label,description,group,shape,command=null,value=null)=>({id,label,description,group,shape,command,value});
-export const CAB_PARTS=Object.freeze([
+const LEGACY_PARTS=Object.freeze([
  part('leftConsole','Left Console','Houses train radio, public-address equipment and the left-side driving-desk instruments. This is a cabinet section, not a train command.','Cab Structure',polygon([[5,130],[594,4],[724,296],[150,394]])),
  part('centerConsole','Front Display Panel','Houses speed, braking-pressure and train-status instruments used to monitor the simulated journey.','Cab Structure',polygon([[597,3],[1197,3],[1093,304],[720,303]])),
  part('rightConsole','Right Console','Contains the Train Management System display, electrical control buttons and status equipment.','Cab Structure',polygon([[1200,3],[1793,130],[1645,390],[1091,305]])),
@@ -69,5 +70,7 @@ export const CAB_PARTS=Object.freeze([
  part('storage','Storage Compartment','Cabinet for equipment storage below the driving desk. It does not send train commands.','Cab Structure',polygon([[310,520],[715,514],[710,800],[310,810]])),
  part('breakers','Circuit Breaker Panel','Electrical protection enclosure housing circuit breakers.','Cab Structure',polygon([[1110,514],[1598,514],[1594,815],[1101,817]])),
 ]);
+const catalogIds={"tms": "tms", "speedometer": "speedometer", "allDoorsClosedLamp": "allDoorsClosedLamp", "horn": "horn", "masterHandle": "masterHandle", "vigilanceButton": "vigilanceButton", "reverser": "reverser", "driverKey": "driverKey", "securityBrake": "securityBrake", "leftDoorClose": "leftDoorClose", "leftDoorOpen": "leftDoorOpen", "leftDoorEnable": "leftDoorEnable", "rightDoorEnable": "rightDoorEnable", "rightDoorOpen": "rightDoorOpen", "rightDoorClose": "rightDoorClose", "pa": "pa", "passengerCall": "passengerCall", "batteryOn": "batteryOn", "batteryOff": "batteryOff", "headLight": "headLight", "tailLight": "tailLight", "electricBrake": "electricBrake"};
+export const CAB_PARTS=Object.freeze(LEGACY_PARTS.filter(p=>Object.hasOwn(catalogIds,p.id)).map(p=>{const entry=CAB_COMPONENT_BY_ID[catalogIds[p.id]];return Object.freeze({...p,label:p.id==='securityBrake'?'Security Brake Pushbutton (simulated input)':entry.title,description:p.id==='securityBrake'?'The manuscript designates this input to initiate emergency braking. The component table lists a separate display-only security brake; identification of EBB1/EBB2 is unresolved.':entry.description});}));
 export const PART_BY_ID=Object.freeze(Object.fromEntries(CAB_PARTS.map(p=>[p.id,p])));
 export const CAB_GROUPS=Object.freeze([...new Set(CAB_PARTS.map(p=>p.group))]);

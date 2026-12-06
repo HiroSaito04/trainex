@@ -21,42 +21,48 @@ export function createCabinEffects({makeAudio=src=>new Audio(src),warn=(...args)
   function track(key){
     if(tracks.has(key))return tracks.get(key);
     const spec=specs[key],audio=makeAudio(base+'audio/'+spec.file);
-    audio.preload='auto';audio.loop=!!spec.loop;audio.volume=0;
+    audio.preload='auto';audio.loop=!!spec.loop;audio.volume=0;audio.muted=true;
     if(key==='running'&&'preservesPitch' in audio)audio.preservesPitch=true;
-    const t={key,audio,loop:!!spec.loop,wanted:false,primed:false,pending:false,blocked:false,seq:0,finish:null,error:null};
+    const t={key,audio,file:spec.file,job:0,loop:!!spec.loop,wanted:false,primed:false,pending:false,blocked:false,seq:0,finish:null,error:null};
     audio.addEventListener('ended',()=>{if(!t.loop&&t.wanted)finish(t);});
     audio.addEventListener('error',()=>{
       t.error=audio.error?.message||'Media load error';
       t.blocked=true;t.pending=false;t.seq++;
       warn('TRAINEX media:',key,t.error);
-      if(!t.loop&&t.wanted)finish(t);
+      if(!t.loop&&t.wanted)finish(t,Error(t.error));
     });
     tracks.set(key,t);return t;
   }
   function rewind(t){try{t.audio.currentTime=0;}catch{}}
   function stop(t){
-    t.seq++;t.pending=false;t.wanted=false;t.finish=null;
-    t.audio.pause();rewind(t);
+    t.seq++;t.job++;t.pending=false;t.wanted=false;t.finish=null;
+    t.audio.muted=true;t.audio.pause();rewind(t);
   }
-  function finish(t){
-    const done=t.finish;stop(t);done?.();
+  function finish(t,error=null){
+    const done=t.finish;stop(t);done?.(error);
   }
   function request(t,prime=false){
     if(t.pending)return;
     const seq=++t.seq;t.pending=true;
-    if(prime)t.audio.volume=0;
+    // Muted is essential on mobile Safari, where element.volume can be ignored.
+    // A prime is never audible, even if the browser resolves play() late.
+    t.audio.muted=prime;
     const fail=error=>{
       if(seq!==t.seq)return;
       t.pending=false;t.blocked=true;t.error=String(error?.message??error);
       warn('TRAINEX media playback:',t.key,t.error);
-      if(!t.loop&&t.wanted)finish(t);
+      // Keep a blocked PA job pending for the next genuine user gesture.
+      // Other failures are reported to the announcement queue for fallback.
+      if(!t.loop&&t.wanted&&!(t.key==='voice'&&
+        ['NotAllowedError','AbortError'].includes(error?.name)))finish(t,error);
     };
     try{
       // play() must be invoked synchronously inside the user gesture when unlocking.
       Promise.resolve(t.audio.play()).then(()=>{
         if(seq!==t.seq)return;
         t.pending=false;t.primed=true;t.blocked=false;t.error=null;
-        if(!t.wanted){t.audio.pause();rewind(t);}
+        if(!t.wanted){t.audio.muted=true;t.audio.pause();rewind(t);}
+        else t.audio.muted=false;
       },fail);
     }catch(error){fail(error);}
   }
@@ -64,7 +70,7 @@ export function createCabinEffects({makeAudio=src=>new Audio(src),warn=(...args)
     for(const key of Object.keys(specs)){
       const t=track(key);
       if(t.pending)continue;
-      if(t.wanted&&t.audio.paused){t.blocked=false;request(t);}
+      if(t.wanted&&(t.audio.paused||t.blocked)){t.blocked=false;request(t);}
       else if(!t.wanted&&!t.primed){t.blocked=false;request(t,true);}
     }
   }
@@ -77,6 +83,7 @@ export function createCabinEffects({makeAudio=src=>new Audio(src),warn=(...args)
     }
     const t=track(key);
     t.wanted=true;t.audio.volume=volume;
+    if(!t.pending&&!t.audio.paused)t.audio.muted=false;
     if(t.audio.playbackRate!==rate)t.audio.playbackRate=rate;
     if(t.audio.paused&&!t.pending&&!t.blocked)request(t);
   }
@@ -108,8 +115,8 @@ export function createCabinEffects({makeAudio=src=>new Audio(src),warn=(...args)
     if(file&&t.file!==file){t.audio.src=base+'audio/'+file;t.file=file;}
     t.wanted=true;t.finish=done;t.audio.volume=volume;
     rewind(t);request(t);
-    const seq=t.seq;
-    return ()=>{if(t.seq===seq)stop(t);};
+    const job=t.job;
+    return ()=>{if(t.job===job)stop(t);};
   }
   // A small pool lets fast detents ring out without queuing stale clicks.
   function masterClick(){
@@ -122,7 +129,7 @@ export function createCabinEffects({makeAudio=src=>new Audio(src),warn=(...args)
   function diagnostics(){
     return Object.fromEntries([...tracks].map(([key,t])=>[key,{
       wanted:t.wanted,paused:t.audio.paused,primed:t.primed,blocked:t.blocked,
-      pending:t.pending,volume:t.audio.volume,readyState:t.audio.readyState,error:t.error,
+      pending:t.pending,muted:t.audio.muted,volume:t.audio.volume,readyState:t.audio.readyState,error:t.error,
     }]));
   }
   return {unlock,setLoop,setRunning,stopRunning,oneShot,masterClick,stopMaster,stopKey,stopAll,diagnostics};

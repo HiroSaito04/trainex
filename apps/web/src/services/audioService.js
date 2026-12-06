@@ -12,7 +12,7 @@ const cabinAudio=createCabinAudio({
   playVoiceClip:(key,done)=>effects.oneShot('voice',.7,done,'cab-voice-'+key+'.wav'),
 });
 function unlockOnGesture(){
-  if(enabled)effects.unlock();
+  if(enabled&&globalThis.navigator?.userActivation?.isActive!==false)effects.unlock();
 }
 function installGestureListeners(){
   if(gestureListeners)return;
@@ -66,7 +66,7 @@ export const audioService={
   async enable(){
     enabled=true;
     installGestureListeners();
-    effects.unlock();
+    unlockOnGesture();
     try{cabinAudio.preload();}catch(error){console.warn('TRAINEX PA preload:',error);}
     syncRailAudio(lastTrain,lastStatus);
     setVigilanceAlert(vigilanceActive);

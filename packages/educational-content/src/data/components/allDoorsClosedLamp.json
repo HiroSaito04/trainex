@@ -3,7 +3,7 @@
   "slug": "all-doors-closed-lamp",
   "title": "All Doors Closed Indicating Lamp",
   "category": "Safety indications",
-  "summary": "An indication that the monitored passenger-door system is confirmed closed.",
+  "summary": "Indicates that all modeled passenger doors have reached their closed condition. The traction interlock uses the same authoritative state.",
   "purpose": "Allow the driver to distinguish a completed door-closed state from the act of pressing a close button.",
   "observations": [
     "Lit when the monitored door system is confirmed closed.",

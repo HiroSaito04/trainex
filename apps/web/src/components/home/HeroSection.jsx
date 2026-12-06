@@ -23,7 +23,6 @@ export default function HeroSection() {
         </div>
         <a className="home-hero-learn" href="#home-explore">Explore learning and training <span aria-hidden="true">↓</span></a>
       </div>
-      <div className="home-hero-caption"><span aria-hidden="true" /> TRAINEX · 3D DRIVER CAB</div>
-    </section>
+       </section>
   );
 }

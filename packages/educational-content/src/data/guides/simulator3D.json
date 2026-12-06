@@ -31,7 +31,7 @@
   "notes": [
     "The 3D code should never reconstruct the artist cabin geometry.",
     "For missing controls or gauges, validate the exported node names, UV maps, and visibility; do not create substitute geometry.",
-    "Start, Stop, Reset and Full Screen are session controls outside the 3D cab."
+    "Start, Pause/Resume, Reset, End, Expand and Guide are available in the in-cab session menu."
   ],
   "relatedLessonIds": [
     "driverCabin",

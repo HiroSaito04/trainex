@@ -32,7 +32,7 @@
   "learningObjective": "Recognize which cab equipment requests motion and which equipment reports the response.",
   "operatingConditions": [
     "Begin at standstill with the monitored passenger doors closed.",
-    "This exercise uses the eight-position combined controller of the teaching cab."
+    "This exercise uses the thirteen-position combined controller of the teaching cab."
   ],
   "expectedObservations": [
     "N means no traction or service-braking request from the handle.",

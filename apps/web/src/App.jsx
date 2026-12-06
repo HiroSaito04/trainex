@@ -11,7 +11,6 @@ import GlossaryPage from './pages/GlossaryPage.jsx';
 import LessonDetailPage from './pages/LessonDetailPage.jsx';
 import ComponentDetailPage from './pages/ComponentDetailPage.jsx';
 import GuideDetailPage from './pages/GuideDetailPage.jsx';
-import GuidesPage from './pages/GuidesPage.jsx';
 import HardwarePage from './pages/HardwarePage.jsx';
 import AboutHelpPage from './pages/AboutHelpPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
@@ -29,7 +28,7 @@ const router=createBrowserRouter([{element:<Layout/>,children:[
  {path:'/train',element:<TrainingPage/>},
  {path:'/training',element:<Navigate to="/train" replace/>},
  {path:'/about',element:<AboutHelpPage/>},
- {path:'/about/guide',element:<GuidesPage/>},
+ {path:'/about/guide',element:<Navigate to='/about' replace/>},
  {path:'/about/guide/:guideId',element:<GuideDetailPage/>},
  {path:'/learn/guides/:guideId',element:<LegacyGuideRedirect/>},
  {path:'/hardware',element:<HardwarePage/>},

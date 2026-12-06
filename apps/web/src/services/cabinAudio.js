@@ -13,7 +13,7 @@ export function createCabinAudio({getContext,isEnabled,getReady,playVoiceClip, s
   makeUtterance=text=>new SpeechSynthesisUtterance(text),
   schedule=(fn,ms)=>setTimeout(fn,ms), unschedule=id=>clearTimeout(id)}){
   const buffers=new Map();
-  let state=null,armed=false,introTimer=null,epoch=0,active=null,voiceChoice=null;
+  let state=null,introTimer=null,epoch=0,active=null;
   const queue=[],clickNodes=new Set();
   function load(file){
     const context=getContext();
@@ -43,12 +43,12 @@ export function createCabinAudio({getContext,isEnabled,getReady,playVoiceClip, s
     return list.filter(english).sort((a,b)=>rank(b)-rank(a))[0]??null;
   }
   function clearIntro(){
-    armed=false;
     if(introTimer!==null){unschedule(introTimer);introTimer=null;}
   }
   function cancel(){
     clearIntro();epoch++;queue.length=0;
     const job=active;active=null;
+    if(job?.timer!=null)unschedule(job.timer);
     if(job?.utterance){try{speech()?.cancel();}catch{}}
     if(job?.node){try{job.node.stop();}catch{}}
     job?.stopVoice?.();
@@ -61,33 +61,68 @@ export function createCabinAudio({getContext,isEnabled,getReady,playVoiceClip, s
   }
   function pump(){
     if(active||!queue.length||!isEnabled())return;
-    const key=queue.shift(), job={key,epoch};active=job;
-    const done=()=>{if(active!==job)return;active=null;pump();};
-    const fallback=async()=>{
+    const key=queue.shift(),job={key,epoch,timer:null,stopVoice:null};active=job;
+    const live=()=>active===job&&isEnabled();
+    function clearWatchdog(){
+      if(job.timer!==null){unschedule(job.timer);job.timer=null;}
+    }
+    function done(){
+      if(active!==job)return;
+      clearWatchdog();active=null;pump();
+    }
+    function fallbackSpeech(error){
+      if(!live()||job.fallback)return;
+      job.fallback=true;clearWatchdog();
+      job.stopVoice?.();job.stopVoice=null;
+      if(job.node){try{job.node.stop();}catch{}job.node=null;}
+      console.warn('TRAINEX PA recording:',error);
+      const synth=speech();
+      if(!synth){done();return;}
       try{
-        if(playVoiceClip){job.stopVoice=playVoiceClip(key,done);return;}
+        const u=makeUtterance(phrases[key]);job.utterance=u;
+        const voice=pickVoice();
+        if(voice){u.voice=voice;u.lang=voice.lang;}else u.lang='en-US';
+        u.rate=1.02;u.pitch=1.12;u.volume=.85;
+        u.onend=done;u.onerror=done;
+        // Some mobile speech engines never emit end/error. Never stall the queue.
+        job.timer=schedule(()=>{
+          if(!live())return;
+          u.onend=null;u.onerror=null;
+          try{synth.cancel();}catch{}
+          done();
+        },7000);
+        synth.speak(u);
+      }catch{done();}
+    }
+    // Prefer the existing bundled recordings: no asynchronous voice discovery,
+    // no network TTS and one consistent voice on desktop and mobile.
+    // Allow time for a blocked media job to retry on the next user gesture.
+    job.timer=schedule(()=>fallbackSpeech(Error('PA playback timed out')),12000);
+    if(playVoiceClip){
+      try{
+        const stop=playVoiceClip(key,error=>{
+          if(!live()||job.fallback)return;
+          if(error)fallbackSpeech(error);else done();
+        });
+        if(live()&&!job.fallback)job.stopVoice=stop;
+        else stop?.();
+      }catch(error){fallbackSpeech(error);}
+      return;
+    }
+    // Compatibility for callers using the older decoded-buffer interface.
+    void (async()=>{
+      try{
         const [buffer]=await Promise.all([load('cab-voice-'+key+'.wav'),getReady()]);
+        if(!live()||job.fallback)return;
         const context=getContext();
-        if(active!==job||!isEnabled()||context?.state!=='running'){done();return;}
+        if(context?.state!=='running')throw Error('Cabin audio context not running');
         const node=context.createBufferSource(),gain=context.createGain();
         node.buffer=buffer;gain.gain.value=.7;node.connect(gain);gain.connect(context.destination);
         job.node=node;
-        node.onended=()=>{node.disconnect();gain.disconnect();done();};node.start();
-      }catch(error){console.warn('TRAINEX PA:',error);done();}
-    };
-    // Lock the voice for this page load. If none is available at the first greeting,
-    // use the same bundled voice for all subsequent announcements.
-    if(voiceChoice===null)voiceChoice=pickVoice()||false;
-    if(voiceChoice&&speech()){
-      try{
-        const u=makeUtterance(phrases[key]);job.utterance=u;
-        u.voice=voiceChoice;u.lang=voiceChoice.lang;u.rate=1.02;u.pitch=1.12;u.volume=.85;
-        u.onend=done;
-        u.onerror=()=>{if(active!==job)return;job.utterance=null;voiceChoice=false;void fallback();};
-        speech().speak(u);return;
-      }catch{voiceChoice=false;}
-    }
-    void fallback();
+        node.onended=()=>{node.disconnect();gain.disconnect();if(!job.fallback)done();};
+        node.start();
+      }catch(error){fallbackSpeech(error);}
+    })();
   }
   async function click(){
     if(!isEnabled()||!getContext())return;
@@ -112,15 +147,17 @@ export function createCabinAudio({getContext,isEnabled,getReady,playVoiceClip, s
     }
     const newSession=!previous||previous.sessionId!==sessionId||previous.status==='IDLE'||previous.status==='ENDED';
     if(newSession){
-      const delay=armed;clearIntro();
+      // The shared runtime has accepted Start. Unity reaches this point only
+      // after its scene-ready event; 2D uses the same session transition.
+      cancel();
+      if(!isEnabled())return;
+      enqueue('welcome');
       if(next.left==='OPEN'||next.right==='OPEN'){
-        if(delay&&isEnabled()){
-          introTimer=schedule(()=>{
-            introTimer=null;
-            if(state?.status==='RUNNING'&&state.sessionId===sessionId&&
-              (state.left==='OPEN'||state.right==='OPEN'))enqueue('doors-open');
-          },2000);
-        }else if(!delay)enqueue('doors-open');
+        introTimer=schedule(()=>{
+          introTimer=null;
+          if(state?.status==='RUNNING'&&state.sessionId===sessionId&&
+            (state.left==='OPEN'||state.right==='OPEN'))enqueue('doors-open');
+        },2000);
       }
       return;
     }
@@ -135,5 +172,5 @@ export function createCabinAudio({getContext,isEnabled,getReady,playVoiceClip, s
   }
   try{speech()?.getVoices?.();}catch{}
   return {preload,click,welcome:()=>enqueue('welcome'),sync,cancel,
-    armIntro:()=>{clearIntro();armed=true;},cancelIntro:clearIntro};
+    armIntro:clearIntro,cancelIntro:clearIntro};
 }

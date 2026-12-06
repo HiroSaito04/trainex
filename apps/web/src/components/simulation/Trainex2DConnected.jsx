@@ -1,3 +1,4 @@
+import SimulatorOverlay from './SimulatorOverlay.jsx';
 import { audioService } from "../../services/audioService.js";
 import "../../assets/styles/components/Trainex2DConnected.css";
 import { useEffect, useSyncExternalStore } from "react";
@@ -49,6 +50,7 @@ export default function Trainex2DConnected({ svgUrl }) {
         sessionActions={sessionActions}
         svgUrl={svgUrl}
         sendInput={sendTrainexInput}
+        SessionOverlay={SimulatorOverlay}
       />
     </div>
   );
