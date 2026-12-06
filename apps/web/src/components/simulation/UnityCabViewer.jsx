@@ -5,6 +5,7 @@ import {audioService} from '../../services/audioService.js';
 
 /** Embedded TRAINEX Unity Web build. Browser simulation-engine is authoritative. */
 import '../../assets/styles/components/UnityCabViewer.css';
+import MobileCameraLookPad from './MobileCameraLookPad.jsx';
 
 
 function MobileCameraControls({loaded, unityRef}) {
@@ -474,6 +475,7 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
       {error&&(!loaded||viewport.expanded)&&<div className="t3d-stage-error" role="alert">{error}</div>}
 
       <MobileCameraControls loaded={loaded&&['RUNNING','PAUSED'].includes(sessionStatus)} unityRef={unityRef}/>
+      <MobileCameraLookPad loaded={loaded&&sceneReady&&['RUNNING','PAUSED'].includes(sessionStatus)} unityRef={unityRef}/>
       {booting&&!loaded&&<div role="status" style={{position:'absolute',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',background:'rgba(7,12,19,.94)',padding:20,textAlign:'center'}}>
         <strong>{phase}</strong><div style={{width:'min(380px,90%)',height:9,background:'#2d3542',marginTop:14,borderRadius:12,overflow:'hidden'}}>
           <div style={{width:`${progress}%`,height:'100%',background:'#f5c911'}}/></div>
