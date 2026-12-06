@@ -25,9 +25,12 @@ function syncRailAudio(state,status){
   lastTrain=state;lastStatus=status;
   const running=enabled&&status==='RUNNING';
   const speed=Math.max(0,Number(state?.speed)||0);
-  const motion=running?Math.min(1,Math.max(0,(speed-.15)/4)):0;
-  const ratio=Math.min(1,speed/80);
-  effects.setLoop('running',motion*(.12+.32*ratio),.65+.55*ratio);
+  // Smooth low-speed onset, no playback-rate warping of the recorded train.
+  const t=Math.min(1,Math.max(0,speed/5));
+  const motion=t*t*(3-2*t);
+  const ratio=Math.sqrt(Math.min(1,speed/100));
+  if(running)effects.setRunning(speed<=.05?0:motion*(.18+.32*ratio));
+  else effects.stopRunning();
   effects.setLoop('horn',running&&state?.hornActive===true ? .72 : 0);
 }
 function setVigilanceAlert(active){
@@ -51,7 +54,7 @@ export const audioService={
   armCabinIntroV3:()=>cabinAudio.armIntro(),
   cancelCabinIntroV3:()=>cabinAudio.cancelIntro(),
   cancelCabinAudioV3:()=>{cabinAudio.cancel();effects.stopKey('click');effects.stopMaster();},
-  playCabinButtonClick:()=>{if(enabled)effects.oneShot('click',1);},
+  playCabinButtonClick:(type)=>{if(enabled&&type!=='HORN_SET')effects.oneShot('click',1);},
   async playCabinWelcomeVoice(){
     const ready=audioService.enable();
     if(enabled)cabinAudio.welcome();

@@ -12,15 +12,17 @@ const specs={
   test:{file:'cab-test-tone.wav'},
   voice:{file:'cab-voice-welcome.wav'},
 };
-export function createCabinEffects({makeAudio=src=>new Audio(src),warn=(...args)=>console.warn(...args)}={}){
+export function createCabinEffects({makeAudio=src=>new Audio(src),warn=(...args)=>console.warn(...args),
+  now=()=>performance.now(),schedule=(fn,ms)=>setInterval(fn,ms),unschedule=id=>clearInterval(id)}={}){
   const tracks=new Map();
   const masterKeys=['master0','master1','master2','master3'];
   let nextMaster=0;
+  let runningTarget=0,runningLevel=0,runningTimer=null,runningAt=0;
   function track(key){
     if(tracks.has(key))return tracks.get(key);
     const spec=specs[key],audio=makeAudio(base+'audio/'+spec.file);
     audio.preload='auto';audio.loop=!!spec.loop;audio.volume=0;
-    if(key==='running'&&'preservesPitch' in audio)audio.preservesPitch=false;
+    if(key==='running'&&'preservesPitch' in audio)audio.preservesPitch=true;
     const t={key,audio,loop:!!spec.loop,wanted:false,primed:false,pending:false,blocked:false,seq:0,finish:null,error:null};
     audio.addEventListener('ended',()=>{if(!t.loop&&t.wanted)finish(t);});
     audio.addEventListener('error',()=>{
@@ -75,8 +77,29 @@ export function createCabinEffects({makeAudio=src=>new Audio(src),warn=(...args)
     }
     const t=track(key);
     t.wanted=true;t.audio.volume=volume;
-    t.audio.playbackRate=rate;
+    if(t.audio.playbackRate!==rate)t.audio.playbackRate=rate;
     if(t.audio.paused&&!t.pending&&!t.blocked)request(t);
+  }
+  // Keep the original recording at 1x speed. Smooth gain independently of
+  // engine ticks, so near-zero speed cannot restart or abruptly pitch-shift it.
+  function advanceRunning(){
+    const time=now(),dt=Math.max(0,Math.min(.15,(time-runningAt)/1000));
+    runningAt=time;
+    const tau=runningTarget>runningLevel ? .22 : .28;
+    runningLevel+=(runningTarget-runningLevel)*(1-Math.exp(-dt/tau));
+    if(runningTarget===0&&runningLevel<.001){stopRunning();return;}
+    if(runningLevel>0)setLoop('running',runningLevel,1);
+  }
+  function setRunning(level){
+    runningTarget=Math.max(0,Math.min(1,Number(level)||0));
+    if(runningTimer===null&&runningTarget>0){
+      runningAt=now();runningTimer=schedule(advanceRunning,25);
+    }
+  }
+  function stopRunning(){
+    if(runningTimer!==null){unschedule(runningTimer);runningTimer=null;}
+    runningTarget=0;runningLevel=0;
+    if(tracks.get('running')?.wanted)stopKey('running');
   }
   function oneShot(key,volume,done=null,file=null){
     const t=track(key);
@@ -95,12 +118,12 @@ export function createCabinEffects({makeAudio=src=>new Audio(src),warn=(...args)
   }
   function stopMaster(){for(const key of masterKeys)stopKey(key);}
   function stopKey(key){const t=tracks.get(key);if(t)stop(t);}
-  function stopAll(){for(const t of tracks.values())stop(t);}
+  function stopAll(){stopRunning();for(const t of tracks.values())stop(t);}
   function diagnostics(){
     return Object.fromEntries([...tracks].map(([key,t])=>[key,{
       wanted:t.wanted,paused:t.audio.paused,primed:t.primed,blocked:t.blocked,
       pending:t.pending,volume:t.audio.volume,readyState:t.audio.readyState,error:t.error,
     }]));
   }
-  return {unlock,setLoop,oneShot,masterClick,stopMaster,stopKey,stopAll,diagnostics};
+  return {unlock,setLoop,setRunning,stopRunning,oneShot,masterClick,stopMaster,stopKey,stopAll,diagnostics};
 }
