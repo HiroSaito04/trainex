@@ -1,8 +1,11 @@
 const BRAKE_TARGETS=Object.freeze({B1:0.166667,B2:0.333333,B3:0.5,B4:0.666667,B5:0.833333,B6:1,B7:1.166667});
+export function serviceNotchDemand(handle,dynamics){
+ const target=BRAKE_TARGETS[handle];
+ return target==null?0:-Math.min(target,dynamics.serviceBrakeDecelerationMps2);
+}
 export function serviceBrakeAcceleration(state,dynamics){
- const target=BRAKE_TARGETS[state.masterHandle];
- if(target==null || state.speed<=0)return 0;
- return -Math.min(target,dynamics.serviceBrakeDecelerationMps2);
+ if(state.speed<=0)return 0;
+ return serviceNotchDemand(state.masterHandle,dynamics);
 }
 
 /** Pressure indication is illustrative, not a verified NSCR pneumatic calibration.

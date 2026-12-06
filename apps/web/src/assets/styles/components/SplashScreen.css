@@ -1,388 +1,75 @@
-/* TRAINEX launch splash — crisp background and bottom-anchored train.
-   Only the portrait-phone top safe-area receives a subtle backdrop blur. */
+/* Cinematic silver logo reveal, with the existing moving train and stationary rail. */
 .trainex-splash {
-  --splash-maroon: #800000;
-  --splash-gold: #ffd700;
-  /* Light appearance; overridden by html[data-theme="dark"] below. */
-  --splash-background: linear-gradient(165deg, #fffdf8, #e9edf3);
-  --splash-ink: #1a2739;
-  --splash-muted: #4f5e70;
-  --splash-kicker: #8e1826;
-  --splash-highlight: #9a6500;
-  --splash-grid: rgba(48, 65, 85, .12); /* Soft grid in light mode */
-  --splash-horizon: rgba(128, 0, 0, .28);
-  --splash-stage: rgba(128, 0, 0, .030);
-  --splash-progress-bg: #cad2dd;
-  --splash-caption: #6e7685;
-
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
-  display: grid;
-  /* The railway scene is always the LAST grid row and touches the bottom edge. */
-  grid-template-rows: minmax(0, 1fr) auto;
-  align-items: stretch;
-  width: 100%;
-  height: 100vh;
-  height: 100dvh;
-  min-height: 0;
-  padding-top: env(safe-area-inset-top, 0px);
-  overflow: hidden;
-  isolation: isolate;
-  background: var(--splash-background);
-  color: var(--splash-ink);
-  font-family: inherit;
-  text-align: center;
+  --logo-top:var(--brand-white);--logo-middle:var(--palette-hex-8c929b);--logo-bottom:var(--palette-hex-dce1e6);--logo-edge:var(--palette-hex-c9cfd7);
+  position:fixed;inset:0;z-index:10000;display:grid;
+  grid-template-rows:minmax(0,1fr) auto;
+  width:100%;height:100vh;height:100dvh;overflow:hidden;isolation:isolate;
+  padding-top:env(safe-area-inset-top,0px);
+  color:var(--palette-hex-e0e4e9);text-align:center;
+  background:radial-gradient(ellipse at 50% 35%,var(--palette-hex-353a41) 0%,var(--palette-hex-171a1f) 42%,var(--palette-hex-0c0e11) 82%);
+  animation:tx-splash-exit .35s 4.95s ease-in both;
 }
-
-:root[data-theme="dark"] .trainex-splash {
-  --splash-background: radial-gradient(ellipse 100% 75% at 50% 105%, rgba(128, 0, 0, 0.055) 0%, rgba(128, 0, 0, 0.018) 38%, transparent 73%), #0a0c10;
-  --splash-ink: #f8f8fa;
-  --splash-muted: #c4cdd8;
-  --splash-kicker: #e8bd79;
-  --splash-highlight: #ffd700;
-  --splash-grid: rgba(205, 218, 237, .10); /* Soft grid in dark mode */
-  --splash-horizon: rgba(255, 215, 0, .22);
-  --splash-stage: rgba(255, 215, 0, .016);
-  --splash-progress-bg: #353c48;
-  --splash-caption: #a3adbb;
-}
-
-/* CSS fallback before JavaScript sets data-theme. The running app uses the
-   stored TRAINEX choice first, then the device's system appearance. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .trainex-splash {
-    --splash-background: radial-gradient(ellipse 100% 75% at 50% 105%, rgba(128, 0, 0, 0.055) 0%, rgba(128, 0, 0, 0.018) 38%, transparent 73%), #0a0c10;
-    --splash-ink: #f8f8fa;
-    --splash-muted: #c4cdd8;
-    --splash-kicker: #e8bd79;
-    --splash-highlight: #ffd700;
-    --splash-grid: rgba(205, 218, 237, .10); /* Soft grid in dark mode */
-    --splash-horizon: rgba(255, 215, 0, .22);
-    --splash-stage: rgba(255, 215, 0, .016);
-    --splash-progress-bg: #353c48;
-    --splash-caption: #a3adbb;
-  }
-}
-
-.trainex-splash *,
-.trainex-splash *::before,
-.trainex-splash *::after { box-sizing: border-box; }
-
-/* Subtle, widely spaced grid — static, sharp, never animated or blurred. */
 .trainex-splash::before {
-  content: "";
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  pointer-events: none;
-  background-image:
-    linear-gradient(to right, var(--splash-grid) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--splash-grid) 1px, transparent 1px);
-  background-size: 180px 180px;
-  background-position: center top;
-  opacity: .45; /* Visible, but understated. */
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:linear-gradient(90deg,var(--palette-hex-ffffff09) 1px,transparent 1px),linear-gradient(var(--palette-hex-ffffff09) 1px,transparent 1px);
+  background-size:88px 88px;background-position:center;
+  mask-image:radial-gradient(ellipse at 50% 35%,var(--palette-hex-000000),transparent 75%);
 }
-
-/* No upper-right decoration: the background grid stays clean. */
-
 .trainex-splash__branding {
-  position: relative;
-  z-index: 2;
-  align-self: center;
-  justify-self: center;
-  width: min(750px, 100%);
-  padding: .8rem max(1rem, env(safe-area-inset-right)) .8rem max(1rem, env(safe-area-inset-left));
+  position:relative;z-index:2;align-self:center;justify-self:center;
+  width:min(740px,100%);padding:16px max(24px,env(safe-area-inset-right)) 16px max(24px,env(safe-area-inset-left));
+  animation:tx-logo-settle 3.7s cubic-bezier(.18,.65,.2,1) both;
 }
-.trainex-splash__app-icon {
-  display: block;
-  width: clamp(44px, 5.3vw, 64px);
-  height: auto;
-  margin: 0 auto .8rem;
-  border-radius: 15px;
+.trainex-splash__wordmark{margin:0;line-height:1}
+.trainex-splash__wordmark .brand-wordmark{width:min(620px,100%);filter:drop-shadow(0 6px 14px var(--palette-hex-00000077))}
+.trainex-splash__progress-track{height:2px;width:min(180px,42%);margin:clamp(16px,4vh,32px) auto 0;background:var(--palette-hex-ffffff20);overflow:hidden}
+.trainex-splash__progress-fill{width:100%;height:100%;transform-origin:left;background:linear-gradient(90deg,var(--palette-hex-a6acb5) 0 94%,var(--palette-hex-e7bc45) 94%);animation:tx-progress 4.8s linear both}
+@keyframes tx-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes tx-logo-settle{0%{transform:scale(.92)}65%{transform:scale(1.025)}100%{transform:scale(1)}}
+@keyframes tx-splash-exit{to{opacity:0}}
+.trainex-splash__rail-scene{
+  --train-height:clamp(185px,29dvh,270px);
+  --track-height:clamp(76px,11dvh,110px);
+  --wheel-offset:calc(var(--train-height)*.111);
+  position:relative;z-index:1;align-self:end;width:100%;
+  height:clamp(258px,42dvh,385px);overflow:hidden;
 }
-.trainex-splash__eyebrow {
-  margin: 0 0 .35rem;
-  letter-spacing: .24em;
-  font-size: clamp(.60rem, 1vw, .78rem);
-  font-weight: 750;
-  color: var(--splash-kicker);
+.trainex-splash__rail-scene::before{content:"";position:absolute;inset:0 0 var(--track-height);background:linear-gradient(transparent,var(--palette-hex-b9c0c70b));pointer-events:none}
+.trainex-splash__train{
+  position:absolute;z-index:3;left:50%;bottom:calc(var(--track-height)*.75 - var(--wheel-offset));
+  display:block;width:auto;height:var(--train-height);max-width:none;pointer-events:none;user-select:none;
+  will-change:transform;animation:trainex-splash-ride 4.8s linear both;
 }
-/* Reuse BrandWordmark, while scaling it appropriately for the splash.
-   Target each word separately; a generic span rule would override TRAIN and EX. */
-.trainex-splash__wordmark {
-  display: flex;
-  justify-content: center;
-  margin: 0;
-  padding: 0 0 .6rem; /* space for the wordmark's built-in underline */
+@keyframes trainex-splash-ride{
+  0%{transform:translate3d(calc(-100% - 50vw),0,0)}
+  50%{transform:translate3d(-50%,0,0)}
+  100%{transform:translate3d(50vw,0,0)}
 }
-.trainex-splash__wordmark .brand-wordmark {
-  font-size: clamp(2.5rem, 7.8vw, 5.5rem);
-  line-height: 1;
-  letter-spacing: -.055em;
+.trainex-splash__track{
+  position:absolute;z-index:2;inset:auto -1px 0;height:var(--track-height);
+  pointer-events:none;
+  /* Continuous rail across the full viewport, independent of the sleeper tile. */
+  background-image:
+    linear-gradient(to bottom,
+      transparent 0 25%,var(--palette-hex-e0e5e9) 25% 26.5%,var(--palette-hex-9da6af) 26.5% 30%,
+      var(--palette-hex-626d77) 30% 32%,var(--palette-hex-303840) 32% 43%,var(--palette-hex-525c66) 43% 45%,
+      var(--palette-hex-9ba4ac) 45% 47%,var(--palette-hex-424b54) 47% 50%,transparent 50%),
+    url('/images/splash-track-tile.svg'),
+    linear-gradient(to bottom,transparent 0 64%,var(--palette-hex-272c32) 64% 100%);
+  background-size:100% 100%,auto 100%,100% 100%;
+  background-position:center,left bottom,center;
+  background-repeat:no-repeat,repeat-x,no-repeat;
 }
-.trainex-splash__wordmark .brand-wordmark-train {
-  color: var(--splash-ink);
+@media(max-width:650px) and (orientation:portrait){
+  .trainex-splash__rail-scene{--train-height:clamp(135px,20dvh,178px);--track-height:clamp(60px,9dvh,83px);height:clamp(180px,36dvh,330px)}
 }
-.trainex-splash__wordmark .brand-wordmark-ex {
-  color: var(--splash-gold);
-  background: var(--splash-maroon);
+@media(max-height:560px) and (orientation:landscape){
+  .trainex-splash__branding{padding-block:5px}
+  .trainex-splash__wordmark .brand-wordmark{width:min(390px,70vw)}
+  .trainex-splash__progress-track{margin-top:8px}
+  .trainex-splash__rail-scene{--train-height:clamp(72px,29dvh,145px);--track-height:clamp(36px,10dvh,54px);height:clamp(90px,44dvh,185px)}
 }
-.trainex-splash__tagline {
-  max-width: 38rem;
-  margin: .65rem auto 0;
-  color: var(--splash-muted);
-  font-size: clamp(.78rem, 1.4vw, 1rem);
-}
-
-/* The train sits over a single coherent, STATIONARY side-profile railway track. */
-.trainex-splash__rail-scene {
-  --train-height: clamp(185px, 30vh, 268px);
-  --track-height: clamp(78px, 12vh, 112px);
-  --wheel-offset: calc(var(--train-height) * .116);
-  position: relative;
-  z-index: 1;
-  align-self: end;
-  width: 100%;
-  height: clamp(265px, 43dvh, 410px);
-  overflow: hidden;
-}
-/* The stage keeps a soft fade only; no extra vertical guide lines. */
-.trainex-splash__rail-scene::before {
-  content: "";
-  position: absolute;
-  z-index: 0;
-  inset: 0 0 var(--track-height);
-  background: linear-gradient(to bottom, transparent, var(--splash-stage));
-  pointer-events: none;
-}
-.trainex-splash__rail-scene::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  right: 0;
-  bottom: var(--track-height);
-  left: 0;
-  height: 1px;
-  background: var(--splash-horizon);
-  pointer-events: none;
-}
-.trainex-splash__train {
-  position: absolute;
-  z-index: 3;
-  left: 50%;
-  bottom: calc(var(--track-height) * .75 - var(--wheel-offset));
-  display: block;
-  width: auto;
-  height: var(--train-height);
-  max-width: none;
-  pointer-events: none;
-  user-select: none;
-  will-change: transform;
-  animation: trainex-splash-ride 4.8s linear both;
-}
-@keyframes trainex-splash-ride {
-  0% { transform: translate3d(calc(-100% - 50vw), 0, 0); }
-  50% { transform: translate3d(-50%, 0, 0); }
-  100% { transform: translate3d(50vw, 0, 0); }
-}
-.trainex-splash__track {
-  position: absolute;
-  z-index: 2;
-  inset: auto 0 0;
-  height: var(--track-height);
-  background-image: url('/images/splash-track-tile.svg');
-  background-repeat: repeat-x;
-  background-position: left bottom;
-  background-size: auto 100%;
-  pointer-events: none;
-  /* Sleepers, ballast and rail remain still. */
-}
-
-.trainex-splash__footer {
-  position: relative;
-  z-index: 2;
-  align-self: start;
-  width: min(440px, calc(100% - 3rem));
-  margin: 0 auto;
-  padding: clamp(.5rem, 2vh, 1.4rem) 0 2rem;
-}
-.trainex-splash__progress-heading {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  color: var(--splash-kicker);
-  font-weight: 800;
-  letter-spacing: .11em;
-  font-size: .69rem;
-}
-.trainex-splash__progress-count { color: var(--splash-muted); font-weight: 700; }
-.trainex-splash__progress-track {
-  height: 5px;
-  margin-top: .7rem;
-  overflow: hidden;
-  border-radius: 99px;
-  background: var(--splash-progress-bg);
-}
-.trainex-splash__progress-fill {
-  width: 0;
-  height: 100%;
-  background: linear-gradient(90deg, #9d0b23, #ffd700);
-  border-radius: inherit;
-  animation: trainex-splash-progress 5s linear forwards;
-}
-@keyframes trainex-splash-progress { to { width: 100%; } }
-.trainex-splash__footer p {
-  margin: .85rem 0 0;
-  color: var(--splash-caption);
-  font-size: .79rem;
-}
-
-/* Portrait phone safe-area ONLY: lightly frosted area behind the status bar.
-   No blur on the sides, bottom, train, or landscape / desktop layouts.
-   If the browser provides no top safe-area inset, this overlay is 0px tall. */
-@media (orientation: portrait) and (max-width: 650px) {
-  .trainex-splash::after {
-    content: "";
-    position: absolute;
-    z-index: 5;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: env(safe-area-inset-top, 0px);
-    pointer-events: none;
-    background: rgba(255, 253, 248, 0.10);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 70%, transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 70%, transparent 100%);
-  }
-
-  :root[data-theme="dark"] .trainex-splash::after {
-    background: rgba(10, 12, 16, 0.12);
-  }
-}
-
-/* Match the OS dark preference before TRAINEX applies data-theme. */
-@media (orientation: portrait) and (max-width: 650px) and (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .trainex-splash::after {
-    background: rgba(10, 12, 16, 0.12);
-  }
-}
-
-/* Portrait phones: branding floats above the train, which stays at bottom. */
-@media (max-width: 650px) and (orientation: portrait) {
-  .trainex-splash::before { background-size: 112px 112px; }
-  .trainex-splash__branding {
-    padding-block: .6rem;
-    padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right));
-  }
-  .trainex-splash__app-icon { width: clamp(38px, 10vw, 54px); }
-  .trainex-splash__wordmark .brand-wordmark {
-    font-size: clamp(2.4rem, 11vw, 4rem);
-  }
-  .trainex-splash__eyebrow { letter-spacing: .12em; }
-  .trainex-splash__progress-heading {
-    font-size: .59rem;
-    letter-spacing: .04em;
-  }
-  .trainex-splash__rail-scene {
-    --train-height: clamp(135px, 20dvh, 178px);
-    --track-height: clamp(60px, 9dvh, 83px);
-    height: clamp(180px, 36dvh, 330px);
-  }
-}
-
-/* Desktop/tablet landscape: remove old spacer and keep rails at viewport bottom. */
-@media (orientation: landscape) and (min-height: 561px) {
-  .trainex-splash { grid-template-rows: minmax(0, 1fr) auto; }
-  .trainex-splash__rail-scene {
-    --train-height: clamp(185px, 29dvh, 270px);
-    --track-height: clamp(76px, 11dvh, 110px);
-    height: clamp(258px, 42dvh, 385px);
-  }
-}
-
-/* Landscape mobile PWA: safe-area padding applies to TEXT, not to rails.
-   Tracks stay full-bleed along the bottom even when the device has a notch. */
-@media (orientation: landscape) and (max-height: 560px) and (max-width: 1100px) {
-  .trainex-splash {
-    grid-template-rows: minmax(0, 1fr) auto;
-    padding-top: max(7px, env(safe-area-inset-top));
-    padding-bottom: 0;
-  }
-  .trainex-splash__branding {
-    align-self: center;
-    width: min(680px, 100%);
-    margin: 0 auto;
-    padding: 2px max(20px, env(safe-area-inset-right))
-             4px max(20px, env(safe-area-inset-left));
-    transform: none;
-  }
-  .trainex-splash__app-icon {
-    display: block;
-    width: clamp(23px, 7dvh, 32px);
-    height: auto;
-    margin: 0 auto 3px;
-    border-radius: 7px;
-  }
-  .trainex-splash__eyebrow {
-    margin: 0 0 3px;
-    font-size: clamp(.50rem, 2dvh, .65rem);
-    line-height: 1.2;
-    letter-spacing: .12em;
-  }
-  .trainex-splash__wordmark { margin: 0; padding: 0 0 8px; }
-  .trainex-splash__wordmark .brand-wordmark {
-    font-size: clamp(1.8rem, 8.5dvh, 2.35rem);
-    line-height: 1;
-  }
-  .trainex-splash__wordmark .brand-wordmark::after { bottom: -6px; height: 2px; }
-  .trainex-splash__tagline {
-    display: block;
-    margin: 3px auto 6px;
-    font-size: clamp(.56rem, 2dvh, .68rem);
-    line-height: 1.25;
-  }
-  .trainex-splash__progress-heading {
-    display: flex;
-    justify-content: space-between;
-    gap: .7rem;
-    width: min(620px, 100%);
-    margin-inline: auto;
-    font-size: clamp(.54rem, 1.95dvh, .64rem);
-    line-height: 1.3;
-    letter-spacing: .06em;
-  }
-  .trainex-splash__progress-heading span { white-space: nowrap; }
-  .trainex-splash__progress-track {
-    width: min(620px, 100%);
-    margin: 5px auto 0;
-    height: 4px;
-  }
-  .trainex-splash__rail-scene {
-    --train-height: clamp(90px, 29dvh, 145px);
-    --track-height: clamp(42px, 10dvh, 54px);
-    align-self: end;
-    height: clamp(115px, 44dvh, 185px);
-    transform: none;
-  }
-}
-
-/* Extra-short landscape devices: prevent the branding from clipping. */
-@media (orientation: landscape) and (max-height: 330px) and (max-width: 1100px) {
-  .trainex-splash__app-icon { width: 22px; margin-bottom: 2px; }
-  .trainex-splash__eyebrow { font-size: .49rem; }
-  .trainex-splash__wordmark .brand-wordmark { font-size: 1.65rem; }
-  .trainex-splash__tagline { display: none; }
-  .trainex-splash__rail-scene {
-    --train-height: clamp(72px, 27dvh, 100px);
-    --track-height: 42px;
-    height: clamp(94px, 43dvh, 130px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .trainex-splash__train { animation: none; transform: translateX(-50%); }
-  .trainex-splash__progress-fill { animation: none; width: 100%; }
+@media(prefers-reduced-motion:reduce){
+  .trainex-splash,.trainex-splash__branding,.trainex-splash__progress-fill{animation:none}
+  .trainex-splash__train{animation:none;transform:translateX(-50%)}
 }

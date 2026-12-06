@@ -182,3 +182,9 @@ body {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* Subtle architectural silver surface, not a texture over the simulator. */
+body{background:radial-gradient(ellipse at 50% 0%,var(--hero-start),transparent 680px),var(--bg)}
+h1,h2,h3{font-weight:760}
+:focus-visible{outline-color:var(--trainex-focus)}
+::selection{background:var(--brand-gold);color:var(--brand-black)}

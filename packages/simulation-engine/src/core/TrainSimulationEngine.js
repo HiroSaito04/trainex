@@ -39,7 +39,7 @@ export class TrainSimulationEngine {
     this.#doors = numericConfig(DOOR_CONFIGURATION, doors, 'doors');
     this.#rules = Object.freeze({ ...OPERATING_RULES, ...rules });
     this.#openDoorsAtStart = startDoorsOpen===true;
-    this.#store = createStateStore(createInitialState());
+    this.#store = createStateStore(createInitialState(),this.#dynamics);
     this.#events = createSimulationEventPublisher();
     this.#sessions = new SessionManager();
     this.#scheduler = autoTick ? createTickScheduler((dt) => this.step(dt)) : null;

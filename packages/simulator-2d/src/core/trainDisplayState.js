@@ -19,6 +19,7 @@ export function getCabDisplayState(trainState){
   return Object.freeze({
     speed:numberOrNull(read('speed')),
     accelerationMps2:numberOrNull(read('accelerationMps2')),
+    accelerationDemandMps2:numberOrNull(read('accelerationDemandMps2')),
     masterHandle:MASTER_POSITIONS.includes(master)?master:null,
     doorState:typeof doorState==='string'?doorState:null,
     allDoorsClosed:typeof doors==='boolean'?doors:null,

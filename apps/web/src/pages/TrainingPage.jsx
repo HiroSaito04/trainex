@@ -159,10 +159,10 @@ export default function TrainingPage() {
                 </details>
               )}
               <div className="train-action-row">
-                <Link className="edu-primary-link" to="/simulators/2d">
+                <Link className="edu-primary-link" to="/simulators?view=2d">
                   Open 2D simulator →
                 </Link>
-                <Link className="edu-secondary-link" to="/simulators/3d">
+                <Link className="edu-secondary-link" to="/simulators?view=3d">
                   Open 3D simulator ↗
                 </Link>
               </div>

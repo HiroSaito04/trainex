@@ -31,7 +31,8 @@ export default function Simulator2D({trainState=null,sendInput,ready=false,sessi
    </div>
    <div className="t2d-instruments" aria-label="Authoritative live simulation readings">
      {data('SPEED',displayNumber(state.speed,1),'km/h')}
-     {data('ACCELERATION',displayAcceleration(state.accelerationMps2),'m/s²')}
+     {data('ACCEL. DEMAND',displayAcceleration(state.accelerationDemandMps2),'m/s²')}
+     {data('ACTUAL ACCEL.',displayAcceleration(state.accelerationMps2),'m/s²')}
      {data('MASTER HANDLE',state.masterHandle??'—')}
      {data('BRAKE CYLINDER',displayNumber(state.brakeCylinderPressureKpa),'kPa')}
      {data('BRAKE PIPE',displayNumber(state.brakePipePressureKpa),'kPa')}

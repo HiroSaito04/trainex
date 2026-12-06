@@ -36,3 +36,6 @@
 .status-panel .eyebrow {
   color: var(--accent-text);
 }
+
+/* Hardware panels share the same brushed silver surface and semantic statuses. */
+.hardware-page .panel{background:var(--metal-panel)}

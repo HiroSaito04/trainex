@@ -7,6 +7,7 @@
  * Always use getElementById rather than a CSS selector.
  */
 import {DISPLAY_DETENTS} from '../config/consoleParts.js';
+import {CAB_INSTRUMENT_COLORS} from '../config/cabInstrumentColors.js';
 
 export const CAB_LAYER_IDS = Object.freeze({
   lever:'LEVER_MASTER-CONTROL',
@@ -123,7 +124,7 @@ function setHandle(doc,position){
  const active=DISPLAY_DETENTS.includes(position)?position:'N';
  for(const notch of DISPLAY_DETENTS){
   const text=get(doc,`TEXT_${notch}`);
-  if(text)text.setAttribute('fill',notch===active?'#FFDB3D':'#6B6E70');
+  if(text)text.setAttribute('fill',notch===active?CAB_INSTRUMENT_COLORS.hexffdb3d:CAB_INSTRUMENT_COLORS.hex6b6e70);
  }
  const lever=get(doc,CAB_LAYER_IDS.lever);
  const activeLabel=get(doc,`TEXT_${active}`);

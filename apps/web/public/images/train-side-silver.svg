@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="7700" height="500" viewBox="0 0 7700 500" role="img" aria-label="TRAINEX five connected silver railway cars with graphite window surrounds, side view">
+<title>TRAINEX — five-car modern Philippine commuter train</title>
+<desc>Five-car original vector art: four connected passenger coaches and one forward driver cab. The train is drawn without any tracks so the splash rails remain a separate fixed CSS element. PNR-inspired artwork, not an official train diagram.</desc>
+<defs>
+  <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2F4F6"/><stop offset=".17" stop-color="#DCE1E5"/><stop offset=".48" stop-color="#BCC3CA"/><stop offset=".65" stop-color="#D4D9DE"/><stop offset=".89" stop-color="#B1B9C1"/><stop offset="1" stop-color="#8B949D"/></linearGradient>
+  <linearGradient id="glass" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#192E44"/><stop offset=".56" stop-color="#162130"/><stop offset="1" stop-color="#0A111A"/></linearGradient>
+  <linearGradient id="metal" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F4F5F6"/><stop offset=".36" stop-color="#BCC2CB"/><stop offset=".65" stop-color="#F4F5F6"/><stop offset="1" stop-color="#8F98A2"/></linearGradient>
+  <linearGradient id="skirt" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#424953"/><stop offset="1" stop-color="#21252C"/></linearGradient>
+  <g id="wheel"><circle r="32" fill="#343A40" stroke="#171B21" stroke-width="5"/><circle r="24" fill="#73808A" stroke="#272D33" stroke-width="5"/><circle r="13" fill="#C1C8CE" stroke="#343B42" stroke-width="4"/><circle r="5" fill="#495056"/></g>
+  <g id="passenger-window"><rect width="106" height="74" rx="11" fill="#10151D" stroke="#CFD2D7" stroke-width="4"/><rect x="6" y="6" width="94" height="62" rx="7" fill="url(#glass)"/><path d="M18 7H51L16 68H7Z" fill="#FFFFFF" opacity=".13"/><path d="M70 7H83L45 68H31Z" fill="#FFFFFF" opacity=".07"/></g>
+  <g id="pair-door"><rect width="124" height="166" rx="10" fill="#15191F" stroke="#E1E3E7" stroke-width="4"/><rect x="5" y="5" width="114" height="156" rx="7" fill="url(#metal)"/><path d="M62 6V161" stroke="#666E77" stroke-width="3"/><rect x="12" y="19" width="42" height="69" rx="7" fill="url(#glass)" stroke="#4D5763" stroke-width="2"/><rect x="70" y="19" width="42" height="69" rx="7" fill="url(#glass)" stroke="#4D5763" stroke-width="2"/><rect x="51" y="100" width="5" height="23" rx="2" fill="#5B6069"/><rect x="68" y="100" width="5" height="23" rx="2" fill="#5B6069"/><path d="M62 143V161" stroke="#D5DBE0" stroke-width="2"/></g>
+</defs>
+<g id="trainex-car-1" data-splash-car="1" transform="translate(0 0)">
+
+  <!-- Underbody / stiffener -->
+  <rect x="20" y="340" width="1460" height="43" rx="6" fill="url(#skirt)" stroke="#24292f" stroke-width="4" />
+  <!-- Coach A-body, no cab nose -->
+  <path d="M31 162 Q31 141 54 141 H1453 Q1477 141 1477 162 V346 Q1477 364 1453 364 H55 Q31 364 31 345Z" fill="url(#body)" stroke="#535A63" stroke-width="6" />
+  <!-- Roof trim and central HVAC unit -->
+  <path d="M50 140 Q60 126 92 124 H1414 Q1447 124 1457 140 Z" fill="url(#metal)" stroke="#606973" stroke-width="3" />
+  <path d="M77 150 H1432" stroke="#f0f1f2" stroke-width="4" opacity=".42" />
+  <path d="M490 124 V100 Q490 84 506 84 H1002 Q1018 84 1018 100 V124 Z" fill="url(#metal)" stroke="#666e76" stroke-width="4" />
+  <path d="M535 95V116 M554 95V116 M573 95V116 M592 95V116 M611 95V116 M630 95V116 M649 95V116 M668 95V116 M687 95V116 M706 95V116 M725 95V116 M744 95V116 M763 95V116 M782 95V116 M801 95V116 M820 95V116 M839 95V116 M858 95V116 M877 95V116 M896 95V116 M915 95V116 M934 95V116 M953 95V116" stroke="#707980" stroke-width="3" />
+  <path d="M52 185 H1459 V271 H52 Z" fill="#353D46" opacity=".86" />
+  <use href="#passenger-window" x="91" y="191" />
+  <use href="#passenger-window" x="208" y="191" />
+  <use href="#passenger-window" x="550" y="191" />
+  <use href="#passenger-window" x="667" y="191" />
+  <use href="#passenger-window" x="784" y="191" />
+  <use href="#passenger-window" x="1150" y="191" />
+  <use href="#passenger-window" x="1267" y="191" />
+  <!-- Subtle stainless-steel panel seams, no colored livery stripes -->
+  <path d="M35 298H1473" stroke="#F2F4F6" stroke-width="2.5" opacity=".6"/>
+  <path d="M35 341H1473" stroke="#707A84" stroke-width="2" opacity=".5"/>
+  <path d="M36 346H1472" stroke="#E4E8EB" stroke-width="2" opacity=".5"/>
+  <use href="#pair-door" x="366" y="188" />
+  <use href="#pair-door" x="1002" y="188" />
+  <!-- Two independent bogies on every coach -->
+  <g fill="#373e47" stroke="#1f252b" stroke-width="4"><path d="M185 373H443L418 410H213Z"/><path d="M1082 373H1362L1334 410H1110Z"/></g>
+  <use href="#wheel" x="245" y="410" /><use href="#wheel" x="368" y="410" />
+  <use href="#wheel" x="1138" y="410" /><use href="#wheel" x="1292" y="410" />
+  <g fill="none" stroke="#1d232b" stroke-linecap="round" stroke-width="9"><path d="M245 388H368"/><path d="M1138 388H1292"/></g>
+  <!-- Equipment boxes -->
+  <g fill="#414b55" stroke="#252b34" stroke-width="4"><rect x="508" y="377" width="148" height="48" rx="6"/><rect x="674" y="377" width="141" height="47" rx="6"/><rect x="828" y="377" width="152" height="48" rx="6"/></g>
+  <!-- Accordion connections, visible gaps between cars -->
+  <rect x="1472" y="192" width="42" height="159" rx="7" fill="#2c3038" stroke="#131720" stroke-width="5" />
+  <path d="M1481 195V349M1492 195V349M1503 195V349" stroke="#656e77" stroke-width="4" />
+
+</g>
+<g id="trainex-car-2" data-splash-car="2" transform="translate(1510 0)">
+
+  <!-- Underbody / stiffener -->
+  <rect x="20" y="340" width="1460" height="43" rx="6" fill="url(#skirt)" stroke="#24292f" stroke-width="4" />
+  <!-- Coach A-body, no cab nose -->
+  <path d="M31 162 Q31 141 54 141 H1453 Q1477 141 1477 162 V346 Q1477 364 1453 364 H55 Q31 364 31 345Z" fill="url(#body)" stroke="#535A63" stroke-width="6" />
+  <!-- Roof trim and central HVAC unit -->
+  <path d="M50 140 Q60 126 92 124 H1414 Q1447 124 1457 140 Z" fill="url(#metal)" stroke="#606973" stroke-width="3" />
+  <path d="M77 150 H1432" stroke="#f0f1f2" stroke-width="4" opacity=".42" />
+  <path d="M490 124 V100 Q490 84 506 84 H1002 Q1018 84 1018 100 V124 Z" fill="url(#metal)" stroke="#666e76" stroke-width="4" />
+  <path d="M535 95V116 M554 95V116 M573 95V116 M592 95V116 M611 95V116 M630 95V116 M649 95V116 M668 95V116 M687 95V116 M706 95V116 M725 95V116 M744 95V116 M763 95V116 M782 95V116 M801 95V116 M820 95V116 M839 95V116 M858 95V116 M877 95V116 M896 95V116 M915 95V116 M934 95V116 M953 95V116" stroke="#707980" stroke-width="3" />
+  <path d="M52 185 H1459 V271 H52 Z" fill="#353D46" opacity=".86" />
+  <use href="#passenger-window" x="91" y="191" />
+  <use href="#passenger-window" x="208" y="191" />
+  <use href="#passenger-window" x="550" y="191" />
+  <use href="#passenger-window" x="667" y="191" />
+  <use href="#passenger-window" x="784" y="191" />
+  <use href="#passenger-window" x="1150" y="191" />
+  <use href="#passenger-window" x="1267" y="191" />
+  <!-- Subtle stainless-steel panel seams, no colored livery stripes -->
+  <path d="M35 298H1473" stroke="#F2F4F6" stroke-width="2.5" opacity=".6"/>
+  <path d="M35 341H1473" stroke="#707A84" stroke-width="2" opacity=".5"/>
+  <path d="M36 346H1472" stroke="#E4E8EB" stroke-width="2" opacity=".5"/>
+  <use href="#pair-door" x="366" y="188" />
+  <use href="#pair-door" x="1002" y="188" />
+  <!-- Two independent bogies on every coach -->
+  <g fill="#373e47" stroke="#1f252b" stroke-width="4"><path d="M185 373H443L418 410H213Z"/><path d="M1082 373H1362L1334 410H1110Z"/></g>
+  <use href="#wheel" x="245" y="410" /><use href="#wheel" x="368" y="410" />
+  <use href="#wheel" x="1138" y="410" /><use href="#wheel" x="1292" y="410" />
+  <g fill="none" stroke="#1d232b" stroke-linecap="round" stroke-width="9"><path d="M245 388H368"/><path d="M1138 388H1292"/></g>
+  <!-- Equipment boxes -->
+  <g fill="#414b55" stroke="#252b34" stroke-width="4"><rect x="508" y="377" width="148" height="48" rx="6"/><rect x="674" y="377" width="141" height="47" rx="6"/><rect x="828" y="377" width="152" height="48" rx="6"/></g>
+  <!-- Accordion connections, visible gaps between cars -->
+  <rect x="1472" y="192" width="42" height="159" rx="7" fill="#2c3038" stroke="#131720" stroke-width="5" />
+  <path d="M1481 195V349M1492 195V349M1503 195V349" stroke="#656e77" stroke-width="4" />
+
+</g>
+<g id="trainex-car-3" data-splash-car="3" transform="translate(3020 0)">
+
+  <!-- Underbody / stiffener -->
+  <rect x="20" y="340" width="1460" height="43" rx="6" fill="url(#skirt)" stroke="#24292f" stroke-width="4" />
+  <!-- Coach A-body, no cab nose -->
+  <path d="M31 162 Q31 141 54 141 H1453 Q1477 141 1477 162 V346 Q1477 364 1453 364 H55 Q31 364 31 345Z" fill="url(#body)" stroke="#535A63" stroke-width="6" />
+  <!-- Roof trim and central HVAC unit -->
+  <path d="M50 140 Q60 126 92 124 H1414 Q1447 124 1457 140 Z" fill="url(#metal)" stroke="#606973" stroke-width="3" />
+  <path d="M77 150 H1432" stroke="#f0f1f2" stroke-width="4" opacity=".42" />
+  <path d="M490 124 V100 Q490 84 506 84 H1002 Q1018 84 1018 100 V124 Z" fill="url(#metal)" stroke="#666e76" stroke-width="4" />
+  <path d="M535 95V116 M554 95V116 M573 95V116 M592 95V116 M611 95V116 M630 95V116 M649 95V116 M668 95V116 M687 95V116 M706 95V116 M725 95V116 M744 95V116 M763 95V116 M782 95V116 M801 95V116 M820 95V116 M839 95V116 M858 95V116 M877 95V116 M896 95V116 M915 95V116 M934 95V116 M953 95V116" stroke="#707980" stroke-width="3" />
+  <path d="M52 185 H1459 V271 H52 Z" fill="#353D46" opacity=".86" />
+  <use href="#passenger-window" x="91" y="191" />
+  <use href="#passenger-window" x="208" y="191" />
+  <use href="#passenger-window" x="550" y="191" />
+  <use href="#passenger-window" x="667" y="191" />
+  <use href="#passenger-window" x="784" y="191" />
+  <use href="#passenger-window" x="1150" y="191" />
+  <use href="#passenger-window" x="1267" y="191" />
+  <!-- Subtle stainless-steel panel seams, no colored livery stripes -->
+  <path d="M35 298H1473" stroke="#F2F4F6" stroke-width="2.5" opacity=".6"/>
+  <path d="M35 341H1473" stroke="#707A84" stroke-width="2" opacity=".5"/>
+  <path d="M36 346H1472" stroke="#E4E8EB" stroke-width="2" opacity=".5"/>
+  <use href="#pair-door" x="366" y="188" />
+  <use href="#pair-door" x="1002" y="188" />
+  <!-- Two independent bogies on every coach -->
+  <g fill="#373e47" stroke="#1f252b" stroke-width="4"><path d="M185 373H443L418 410H213Z"/><path d="M1082 373H1362L1334 410H1110Z"/></g>
+  <use href="#wheel" x="245" y="410" /><use href="#wheel" x="368" y="410" />
+  <use href="#wheel" x="1138" y="410" /><use href="#wheel" x="1292" y="410" />
+  <g fill="none" stroke="#1d232b" stroke-linecap="round" stroke-width="9"><path d="M245 388H368"/><path d="M1138 388H1292"/></g>
+  <!-- Equipment boxes -->
+  <g fill="#414b55" stroke="#252b34" stroke-width="4"><rect x="508" y="377" width="148" height="48" rx="6"/><rect x="674" y="377" width="141" height="47" rx="6"/><rect x="828" y="377" width="152" height="48" rx="6"/></g>
+  <!-- Accordion connections, visible gaps between cars -->
+  <rect x="1472" y="192" width="42" height="159" rx="7" fill="#2c3038" stroke="#131720" stroke-width="5" />
+  <path d="M1481 195V349M1492 195V349M1503 195V349" stroke="#656e77" stroke-width="4" />
+
+</g>
+<g id="trainex-car-4" data-splash-car="4" transform="translate(4530 0)">
+
+  <!-- Underbody / stiffener -->
+  <rect x="20" y="340" width="1460" height="43" rx="6" fill="url(#skirt)" stroke="#24292f" stroke-width="4" />
+  <!-- Coach A-body, no cab nose -->
+  <path d="M31 162 Q31 141 54 141 H1453 Q1477 141 1477 162 V346 Q1477 364 1453 364 H55 Q31 364 31 345Z" fill="url(#body)" stroke="#535A63" stroke-width="6" />
+  <!-- Roof trim and central HVAC unit -->
+  <path d="M50 140 Q60 126 92 124 H1414 Q1447 124 1457 140 Z" fill="url(#metal)" stroke="#606973" stroke-width="3" />
+  <path d="M77 150 H1432" stroke="#f0f1f2" stroke-width="4" opacity=".42" />
+  <path d="M490 124 V100 Q490 84 506 84 H1002 Q1018 84 1018 100 V124 Z" fill="url(#metal)" stroke="#666e76" stroke-width="4" />
+  <path d="M535 95V116 M554 95V116 M573 95V116 M592 95V116 M611 95V116 M630 95V116 M649 95V116 M668 95V116 M687 95V116 M706 95V116 M725 95V116 M744 95V116 M763 95V116 M782 95V116 M801 95V116 M820 95V116 M839 95V116 M858 95V116 M877 95V116 M896 95V116 M915 95V116 M934 95V116 M953 95V116" stroke="#707980" stroke-width="3" />
+  <path d="M52 185 H1459 V271 H52 Z" fill="#353D46" opacity=".86" />
+  <use href="#passenger-window" x="91" y="191" />
+  <use href="#passenger-window" x="208" y="191" />
+  <use href="#passenger-window" x="550" y="191" />
+  <use href="#passenger-window" x="667" y="191" />
+  <use href="#passenger-window" x="784" y="191" />
+  <use href="#passenger-window" x="1150" y="191" />
+  <use href="#passenger-window" x="1267" y="191" />
+  <!-- Subtle stainless-steel panel seams, no colored livery stripes -->
+  <path d="M35 298H1473" stroke="#F2F4F6" stroke-width="2.5" opacity=".6"/>
+  <path d="M35 341H1473" stroke="#707A84" stroke-width="2" opacity=".5"/>
+  <path d="M36 346H1472" stroke="#E4E8EB" stroke-width="2" opacity=".5"/>
+  <use href="#pair-door" x="366" y="188" />
+  <use href="#pair-door" x="1002" y="188" />
+  <!-- Two independent bogies on every coach -->
+  <g fill="#373e47" stroke="#1f252b" stroke-width="4"><path d="M185 373H443L418 410H213Z"/><path d="M1082 373H1362L1334 410H1110Z"/></g>
+  <use href="#wheel" x="245" y="410" /><use href="#wheel" x="368" y="410" />
+  <use href="#wheel" x="1138" y="410" /><use href="#wheel" x="1292" y="410" />
+  <g fill="none" stroke="#1d232b" stroke-linecap="round" stroke-width="9"><path d="M245 388H368"/><path d="M1138 388H1292"/></g>
+  <!-- Equipment boxes -->
+  <g fill="#414b55" stroke="#252b34" stroke-width="4"><rect x="508" y="377" width="148" height="48" rx="6"/><rect x="674" y="377" width="141" height="47" rx="6"/><rect x="828" y="377" width="152" height="48" rx="6"/></g>
+  <!-- Accordion connections, visible gaps between cars -->
+  <rect x="1472" y="192" width="42" height="159" rx="7" fill="#2c3038" stroke="#131720" stroke-width="5" />
+  <path d="M1481 195V349M1492 195V349M1503 195V349" stroke="#656e77" stroke-width="4" />
+
+</g>
+<g id="trainex-car-5" data-splash-car="5" transform="translate(6060 0)">
+
+
+<!-- coupling and lower running equipment -->
+<path d="M56 343H1530V390H56Z" fill="url(#skirt)" stroke="#22262D" stroke-width="4"/>
+<path d="M65 375h-28l-13 6v13h44M1532 376h30l14 8v13h-44" fill="#2B3037" stroke="#181C21" stroke-width="5"/>
+<!-- roof and base cabin silhouette, right end round-nosed -->
+<path d="M72 161Q72 139 101 139H1359Q1432 139 1472 162L1507 193Q1533 217 1534 269V347Q1534 365 1514 365H75Q61 365 61 352V177Q61 166 72 161Z" fill="url(#body)" stroke="#535A63" stroke-width="6"/>
+<!-- Roof band -->
+<path d="M100 139Q119 122 164 122H1378Q1448 122 1478 159L1495 177Q1462 150 1396 149H102Z" fill="url(#metal)" stroke="#59616B" stroke-width="3"/>
+<path d="M126 151H1391" stroke="#FFFFFF" stroke-width="5" opacity=".5"/>
+<!-- roof air conditioner housings -->
+<g fill="url(#metal)" stroke="#626B75" stroke-width="3"><path d="M282 123V97Q282 83 298 83H548Q563 83 563 97V123Z"/><path d="M1012 123V97Q1012 83 1028 83H1271Q1288 83 1288 97V123Z"/></g>
+<g stroke="#65717A" stroke-width="3">
+<path d="M334 93v23"/>
+<path d="M349 93v23"/>
+<path d="M364 93v23"/>
+<path d="M379 93v23"/>
+<path d="M394 93v23"/>
+<path d="M409 93v23"/>
+<path d="M424 93v23"/>
+<path d="M439 93v23"/>
+<path d="M454 93v23"/>
+<path d="M469 93v23"/>
+<path d="M484 93v23"/>
+<path d="M499 93v23"/>
+<path d="M514 93v23"/>
+<path d="M1057 93v23"/>
+<path d="M1072 93v23"/>
+<path d="M1087 93v23"/>
+<path d="M1102 93v23"/>
+<path d="M1117 93v23"/>
+<path d="M1132 93v23"/>
+<path d="M1147 93v23"/>
+<path d="M1162 93v23"/>
+<path d="M1177 93v23"/>
+<path d="M1192 93v23"/>
+<path d="M1207 93v23"/>
+<path d="M1222 93v23"/>
+<path d="M1237 93v23"/>
+</g>
+<!-- upper glazing waistband -->
+<path d="M80 185H1394Q1425 185 1442 204L1477 262H80Z" fill="#353D46" opacity=".86"/>
+<!-- front cab glass / side driver's window -->
+<path d="M1382 187H1454Q1473 202 1485 228L1505 276H1430Q1410 276 1403 255Z" fill="#141B25" stroke="#D2D7DB" stroke-width="5"/>
+<path d="M1392 193H1449Q1461 204 1469 219L1435 269H1411Z" fill="url(#glass)"/>
+<path d="M1446 196L1471 225L1435 266H1419Z" fill="#E4F5FF" opacity=".12"/>
+<path d="M1506 276L1515 293L1483 293" fill="#29282D" stroke="#B9C0C5" stroke-width="3"/>
+<!-- cabin left side end door -->
+<rect x="82" y="190" width="56" height="153" rx="8" fill="#9098A1" stroke="#C6C5C6" stroke-width="4"/>
+<rect x="89" y="201" width="42" height="75" rx="7" fill="url(#glass)" stroke="#D0D0D3" stroke-width="2"/>
+<!-- window modules -->
+<use href="#passenger-window" x="151" y="191"/>
+<use href="#passenger-window" x="268" y="191"/>
+<use href="#passenger-window" x="524" y="191"/>
+<use href="#passenger-window" x="643" y="191"/>
+<use href="#passenger-window" x="762" y="191"/>
+<use href="#passenger-window" x="881" y="191"/>
+<use href="#passenger-window" x="1120" y="191"/>
+<use href="#passenger-window" x="1240" y="191"/>
+<!-- Continuous stainless body with fine panel seams following the cab contour -->
+<path d="M65 298H1390Q1460 298 1517 317" fill="none" stroke="#F2F4F6" stroke-width="2.5" opacity=".6"/>
+<path d="M65 341H1504Q1521 341 1529 334" fill="none" stroke="#707A84" stroke-width="2" opacity=".5"/>
+<path d="M65 346H1504Q1521 346 1529 339" fill="none" stroke="#E4E8EB" stroke-width="2" opacity=".5"/>
+<!-- stainless doors overlay silver livery -->
+<use href="#pair-door" x="385" y="188"/>
+<use href="#pair-door" x="1004" y="188"/>
+<!-- car separations and rivet details -->
+<path d="M113 284V350M1356 284V350" stroke="#535A63" opacity=".45" stroke-width="3"/>
+<g fill="#AAB1B9" opacity=".6"><circle cx="151" cy="355" r="2"/><circle cx="232" cy="355" r="2"/><circle cx="599" cy="355" r="2"/><circle cx="889" cy="355" r="2"/><circle cx="1376" cy="355" r="2"/></g>
+<!-- front headlights and nose details -->
+<path d="M1518 295Q1530 298 1532 310L1532 323H1494Z" fill="#171C24" stroke="#8B9298" stroke-width="3"/>
+<ellipse cx="1514" cy="310" rx="12" ry="5" fill="#F3F7FA"/>
+<path d="M1511 351q5 6 17 5" stroke="#535A63" stroke-width="4" fill="none"/>
+<!-- bogie frames and suspension -->
+<g stroke="#20272E" stroke-width="4" fill="#383F47">
+ <path d="M192 373H450L424 410H221Z"/>
+ <path d="M1096 373H1360L1331 410H1126Z"/>
+</g>
+<!-- wheels -->
+<use href="#wheel" x="263" y="410"/><use href="#wheel" x="385" y="410"/>
+<use href="#wheel" x="1154" y="410"/><use href="#wheel" x="1285" y="410"/>
+<!-- bogie top crossbeam and axle bars -->
+<g fill="none" stroke="#1F252D" stroke-width="10" stroke-linecap="round"><path d="M260 388H388"/><path d="M1150 388H1287"/></g>
+<g fill="none" stroke="#82909C" stroke-width="4"><path d="M310 380v24m18-24v24m880-24v24m18-24v24"/></g>
+<!-- lower equipment housings -->
+<g fill="#424B55" stroke="#242B33" stroke-width="4"><rect x="520" y="377" width="155" height="48" rx="7"/><rect x="690" y="377" width="125" height="47" rx="7"/><rect x="837" y="376" width="154" height="48" rx="7"/></g>
+<g stroke="#8D98A3" stroke-width="2"><path d="M538 390h60M538 398h60M707 390h45M707 399h45M857 392h83M857 402h83"/></g>
+<!-- coupler caps -->
+<path d="M53 384h-35v13h35M1538 384h38v13h-38" fill="#343D46" stroke="#20252A" stroke-width="4"/>
+
+</g></svg>

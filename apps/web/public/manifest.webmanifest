@@ -1,13 +1,13 @@
 {
   "id": "/",
-  "name": "TRAINEX Railway Driver Training",
+  "name": "TRAINEX",
   "short_name": "TRAINEX",
   "description": "Interactive railway driver training and learning platform",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0a0c10",
-  "theme_color": "#0a0c10",
+  "background_color": "#111317",
+  "theme_color": "#111317",
   "categories": [
     "education",
     "simulation"

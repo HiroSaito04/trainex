@@ -8,6 +8,7 @@ namespace Trainex {
         public float distanceMeters;
         public float acceleration;
         public float accelerationMps2;
+        public float accelerationDemandMps2;
         public string masterHandle = "N";
         public string leftDoorState = "CLOSED";
         public string rightDoorState = "CLOSED";

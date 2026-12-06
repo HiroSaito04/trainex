@@ -25,7 +25,7 @@ export default function Footer() {
 
         <div className="trainex-footer-bottom">
           <span>© {year} TRAINEX | Developed by REM GROUP 4 | All rights reserved.</span>
-          <span>LEARN <b aria-hidden="true">•</b> PRACTICE <b aria-hidden="true">•</b> EXPLORE</span>
+
         </div>
       </div>
     </footer>
