@@ -1,7 +1,7 @@
 {
   "id": "emergencyBraking",
   "title": "Emergency Brake Response",
-  "description": "Apply emergency braking while moving, observe deceleration, then request release after stopping.",
+  "description": "Apply EB while moving, stop completely in EB, then return the handle to N and observe release.",
   "category": "simulation",
   "steps": [
     {
@@ -32,22 +32,18 @@
       "id": "stop",
       "instruction": "Monitor the speedometer while emergency braking reduces train speed to standstill.",
       "expect": {
-        "speedAtMost": 0.1
+        "speedAtMost": 0
       }
     },
     {
       "id": "neutral",
-      "instruction": "At standstill, select N as required by this teaching configuration.",
+      "instruction": "After stopping in EB and acknowledging any vigilance penalty, return the handle to N.",
       "expect": {
         "commandType": "MASTER_HANDLE_SET",
-        "value": "N"
-      }
-    },
-    {
-      "id": "release",
-      "instruction": "With train stopped and master handle at N, request EMERGENCY BRAKE RELEASE; observe the three-second release interval.",
-      "expect": {
-        "commandType": "EMERGENCY_BRAKE_RELEASE"
+        "value": "N",
+        "speedAtMost": 0,
+        "emergencyBrake": true,
+        "emergencyBrakeReleasing": true
       }
     },
     {
@@ -61,12 +57,12 @@
   "learningObjective": "Differentiate emergency from service braking and observe the emergency state through standstill.",
   "operatingConditions": [
     "Begin at low simulated speed.",
-    "Emergency release is simulated at standstill with the master handle at N; this is a TRAINEX training rule, not a universal railway operating instruction."
+    "Select EB at standstill and then N; release takes three simulated seconds. This is a TRAINEX training rule."
   ],
   "expectedObservations": [
     "The emergency indicator becomes active.",
     "Speed decreases over time; emergency activation does not produce instantaneous standstill.",
-    "Emergency remains active until the separate release command is accepted and the modeled three-second release completes."
+    "Emergency braking remains active until the stopped EB-to-N sequence and three-second release complete."
   ],
   "debriefQuestions": [
     "Why is emergency braking different from B1–B3 service braking?",

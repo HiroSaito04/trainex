@@ -12,6 +12,7 @@ export function validateTrainingState(step,trainState,{hasAction=false}={}){
  if(!trainState)return {matched:false,reason:'Train state unavailable'};
  if(expect.doorsClosed!==undefined && trainState.allDoorsClosed!==expect.doorsClosed)return {matched:false,reason:'Door indication does not match'};
  if(expect.emergencyBrake!==undefined && trainState.emergencyBrake!==expect.emergencyBrake)return {matched:false,reason:'Emergency state does not match'};
+ if(expect.emergencyBrakeReleasing!==undefined && trainState.emergencyBrakeReleasing!==expect.emergencyBrakeReleasing)return {matched:false,reason:'Emergency release has not started'};
  if(expect.speedAtMost!==undefined && !(trainState.speed<=expect.speedAtMost))return {matched:false,reason:'Speed too high'};
  if(expect.speedAtLeast!==undefined && !(trainState.speed>=expect.speedAtLeast))return {matched:false,reason:'Speed too low'};
  if(expect.doorState && trainState.doorState!==expect.doorState)return {matched:false,reason:'Door transition in progress'};

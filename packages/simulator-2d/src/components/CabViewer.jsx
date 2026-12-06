@@ -71,7 +71,7 @@ export default function CabViewer({state,ready,controls,selection,onInspect,onDi
   const [guideOverride,setGuideOverride]=useState(null);
   const [dismissedContextKey,setDismissedContextKey]=useState(null);
   const contextGuide=useMemo(()=>contextualDriverGuide({state,sessionStatus,ready}),
-    [state.speed,state.masterHandle,state.emergencyBrake,state.doorState,state.allDoorsClosed,state.leftDoorState,state.rightDoorState,state.leftDoorEnabled,state.rightDoorEnabled,sessionStatus,ready]);
+    [state.speed,state.masterHandle,state.emergencyBrake,state.emergencyBrakeReleasing,state.vigilanceTrip,state.doorState,state.allDoorsClosed,state.leftDoorState,state.rightDoorState,state.leftDoorEnabled,state.rightDoorEnabled,sessionStatus,ready]);
   const guide=guideOverride || (contextGuide.key===dismissedContextKey?null:contextGuide);
   const url=loadError?bundledCabSvg:svgUrl;
   const orderedParts=useMemo(()=>[...CAB_PARTS].sort((a,b)=>{
@@ -135,7 +135,6 @@ export default function CabViewer({state,ready,controls,selection,onInspect,onDi
     else if(type==='DOOR_OPEN_REQUEST')result=await controls.openDoors(value);
     else if(type==='DOOR_CLOSE_REQUEST')result=await controls.closeDoors(value);
     else if(type==='EMERGENCY_BRAKE_ACTIVATE')result=await controls.activateEmergency();
-    else if(type==='EMERGENCY_BRAKE_RELEASE')result=await controls.releaseEmergency();
     else if(type==='VIGILANCE_ACKNOWLEDGE')result=await controls.acknowledgeVigilance();
     const rejected=guideFromRejection(result);
     if(rejected)showGuide(rejected);

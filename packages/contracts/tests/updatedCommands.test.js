@@ -6,7 +6,7 @@ test('13 positions and door side validation',()=>{
  assert.equal(validateCommand(c('DOOR_ENABLE_SET','LEFT')).valid,true);
  assert.equal(validateCommand(c('DOOR_ENABLE_SET','RIGHT')).valid,true);
  assert.equal(validateCommand(c('DOOR_ENABLE_SET','UP')).valid,false);
- assert.equal(validateCommand(c('EMERGENCY_BRAKE_RELEASE',null)).valid,true);
+ assert.equal(validateCommand(c('EMERGENCY_BRAKE_RELEASE',null)).valid,false);
  assert.equal(validateCommand(c('EMERGENCY_BRAKE_RESET',null)).valid,false);
- assert.equal(validateCommand(c('VIGILANCE_ACKNOWLEDGE',null)).valid,false);
+ assert.equal(validateCommand(c('VIGILANCE_ACKNOWLEDGE',null)).valid,true);
 });

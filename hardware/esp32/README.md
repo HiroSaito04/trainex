@@ -59,3 +59,7 @@ Reserved: SDA GPIO21, SCL GPIO22, ESP32 3V3, GND. Set `TRAINEX_ENABLE_AS5600=1`,
 - This package intentionally excludes all private `Secrets.h`, old `firmware.bin`, and obsolete eight-contact Arduino sketches. Rebuild from source rather than flashing archived binaries.
 - If real Wi-Fi credentials or relay tokens were shared in a previous ZIP, rotate them.
 - The connected build and live physical pairing must be tested on your computer/hardware before deployment. This educational console must never be used to control an actual train.
+
+## Emergency brake recovery
+
+The seven-button bench has no reset pushbutton. With `TRAINEX_ENABLE_AS5600=0`, use the on-screen master handle to demonstrate EB recovery. Once the AS5600 is fitted and calibrated, the existing `MASTER_HANDLE` messages carry EB and N selections. Stop completely while EB is selected, acknowledge any vigilance penalty, then select N. The shared browser engine owns the three-second release. Do not wire GPIO25/33 as reset or horn inputs; they remain right-door open/close.

@@ -1,7 +1,7 @@
 import {useCallback,useState} from 'react';
 import CabViewer from './CabViewer.jsx';
 import {PART_BY_ID} from '../config/consoleParts.js';
-import {getCabDisplayState,displayNumber} from '../core/trainDisplayState.js';
+import {getCabDisplayState,displayNumber,displayAcceleration} from '../core/trainDisplayState.js';
 import {useCabControls} from '../hooks/useCabControls.js';
 
 const data=(title,value,unit=null,variant='')=><div className={`t2d-value ${variant}`} key={title}>
@@ -31,6 +31,7 @@ export default function Simulator2D({trainState=null,sendInput,ready=false,sessi
    </div>
    <div className="t2d-instruments" aria-label="Authoritative live simulation readings">
      {data('SPEED',displayNumber(state.speed,1),'km/h')}
+     {data('ACCELERATION',displayAcceleration(state.accelerationMps2),'m/s²')}
      {data('MASTER HANDLE',state.masterHandle??'—')}
      {data('BRAKE CYLINDER',displayNumber(state.brakeCylinderPressureKpa),'kPa')}
      {data('BRAKE PIPE',displayNumber(state.brakePipePressureKpa),'kPa')}

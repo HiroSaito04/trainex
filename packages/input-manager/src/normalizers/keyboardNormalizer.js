@@ -15,7 +15,6 @@ export const KEYBOARD_COMMANDS = Object.freeze({
   c: { type: 'MASTER_HANDLE_SET', value: 'N' },
   b: { type: 'MASTER_HANDLE_SET', value: 'B2' },
   e: { type: 'EMERGENCY_BRAKE_ACTIVATE', value: null },
-  r: { type: 'EMERGENCY_BRAKE_RELEASE', value: null },
   o: { type: 'DOOR_OPEN_REQUEST', value: null },
   p: { type: 'DOOR_CLOSE_REQUEST', value: null },
 });

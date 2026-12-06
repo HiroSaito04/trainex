@@ -26,3 +26,5 @@ The website updates these display layers from its **authoritative** train state.
 **Critical website compatibility:** Hardware packets for `DOORS_OPEN` / `DOORS_CLOSE` use `"LEFT"` or `"RIGHT"`, not boolean `true`. Apply the included website validator patch before deploying; the existing mapper/engine already accepts these side values. The two `DOOR_ENABLE_*` and `VIGILANCE_ACKNOWLEDGE` controls use boolean `true` as before.
 
 **Excluded from the physical firmware:** horn, emergency-brake-release pushbutton, separate security-brake pushbutton, radio, bypass switches, electrical switches, physical lamps, display hardware, and buzzer. `MASTER_HANDLE=EB` remains functional.
+
+**Emergency recovery:** when the reserved AS5600 is installed and calibrated, stop completely with the handle at EB, acknowledge any vigilance penalty, then select N. The engine accepts intermediate B detents traversed after stopping and completes release in three simulated seconds. No physical reset button is required. With the sensor disabled, use the on-screen master handle.

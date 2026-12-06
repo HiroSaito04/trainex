@@ -1376,7 +1376,7 @@ Light:
     m_Strength: 1
     m_Bias: 0.025
     m_NormalBias: 0.06
-    m_NearPlane: 0.099999994
+    m_NearPlane: 0.05
     m_CullingMatrixOverride:
       e00: 1
       e01: 0
@@ -1513,7 +1513,7 @@ Camera:
   m_TargetEye: 3
   m_HDR: 1
   m_AllowMSAA: 1
-  m_AllowDynamicResolution: 1
+  m_AllowDynamicResolution: 0
   m_ForceIntoRT: 0
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
@@ -1708,6 +1708,7 @@ MonoBehaviour:
   m_Script: {fileID: 1714518106}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Trainex.TrainexCabinClicker
+  driverCamera: {fileID: 0}
 --- !u!114 &917800594
 MonoBehaviour:
   m_ObjectHideFlags: 0

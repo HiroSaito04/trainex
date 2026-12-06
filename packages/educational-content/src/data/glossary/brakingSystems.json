@@ -21,7 +21,7 @@
     "term": "Emergency Brake Release",
     "slug": "emergency-brake-release",
     "category": "Braking",
-    "definition": "A separate TRAINEX simulation command issued after standstill with master handle N; the modeled emergency release lasts three seconds.",
+    "definition": "A TRAINEX recovery sequence initiated by returning the handle from EB to N after standstill; the modeled release lasts three seconds.",
     "relatedComponentIds": [
       "EMERGENCY_BRAKE_SWITCH"
     ]
