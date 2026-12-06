@@ -1,3 +1,4 @@
+import {createCabinAudio} from './cabinAudio.js';
 let context;
 let enabled = false;
 let vigilanceOscillator = null;
@@ -54,21 +55,7 @@ async function playDoorAnnouncement(name) {
   } catch (error) { console.warn('TRAINEX door announcement:', error); }
 }
 function syncDoorAnnouncements(state, status, sessionId) {
-  const next = {status, sessionId, left:state?.leftDoorState, right:state?.rightDoorState,
-    closed:state?.allDoorsClosed === true};
-  const previous = doorState;
-  doorState = next;
-  if (status !== 'RUNNING') { if (previous?.status === 'RUNNING') stopDoorAnnouncement(); return; }
-  const newSession = !previous || previous.sessionId !== sessionId ||
-    previous.status === 'IDLE' || previous.status === 'ENDED';
-  if (newSession) {
-    if (next.left === 'OPEN' || next.right === 'OPEN') void playDoorAnnouncement('open');
-    return;
-  }
-  if (previous.status !== 'RUNNING') return; // Resume/reset is not a door operation.
-  if (!previous.closed && next.closed) void playDoorAnnouncement('closed');
-  else if ((previous.left === 'OPENING' && next.left === 'OPEN') ||
-           (previous.right === 'OPENING' && next.right === 'OPEN')) void playDoorAnnouncement('open');
+  cabinAudio.sync(state,status,sessionId);
 }
 
 // TRAINEX recorded rail and horn loops; one authoritative audio owner.
@@ -157,7 +144,21 @@ async function playCabinWelcome() {
   catch (error) { if (cabinWelcomeAudio === clip) cabinWelcomeAudio = null; console.warn('TRAINEX cabin greeting:', error); }
 }
 // TRAINEX cabin welcome END
+// TRAINEX cabin PA v3
+const cabinAudio=createCabinAudio({getContext:()=>context,isEnabled:()=>enabled,getReady:()=>audioReady});
 export const audioService = {
+  armCabinIntroV3:()=>cabinAudio.armIntro(),
+  cancelCabinIntroV3:()=>cabinAudio.cancelIntro(),
+  cancelCabinAudioV3:()=>cabinAudio.cancel(),
+  playCabinButtonClick:()=>cabinAudio.click(),
+  async playCabinWelcomeVoice(){
+    try {
+      const ready=audioService.enable();
+      if(enabled)cabinAudio.welcome();
+      else {await ready;cabinAudio.welcome();}
+      await ready;
+    }catch(error){console.warn('TRAINEX welcome:',error);}
+  },
   playCabinWelcome,
   syncRailAudio,
   syncDoorAnnouncements,
@@ -171,6 +172,7 @@ export const audioService = {
     // Start/resume is called inside the user's click. Set intent before the synchronous engine start.
     enabled = true;
     audioReady = context.resume();
+    cabinAudio.preload();
     for (const name of ['open','closed']) void loadDoorClip(name).catch(()=>{});
     for (const loop of Object.values(railLoops)) void loadRailClip(loop).catch(()=>{});
     try { await audioReady; for(const loop of Object.values(railLoops))applyRailLoop(loop); }
@@ -178,6 +180,7 @@ export const audioService = {
   },
 
   mute() {
+    cabinAudio.cancel();
     stopCabinWelcome();
     enabled = false;
     stopVigilance();

@@ -152,7 +152,7 @@ function SimulationOverlay({loaded,busy,booting,status,onAction,viewport}){
     {(!loaded||idle)&&!booting&&<div className="t3d-start-overlay">
       <div className="t3d-launch-panel">
         <button type="button" className="t3d-start-button" disabled={busy}
-          onClick={()=>{void audioService.playCabinWelcome();action('start');}}><SimulationMenuIcon name="play"/><span>START SIMULATION</span><span className="t3d-launch-chevron" aria-hidden="true">›</span></button>
+          onClick={()=>{void audioService.playCabinWelcomeVoice();action('start');}}><SimulationMenuIcon name="play"/><span>START SIMULATION</span><span className="t3d-launch-chevron" aria-hidden="true"></span></button>
         <span className="t3d-launch-hint">{busy?'Starting Session…':''}</span>
       </div>
     </div>}
@@ -298,6 +298,8 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
   const [progress,setProgress]=useState(0);
   const [error,setError]=useState('');
   const [loaded,setLoaded]=useState(false);
+  // TRAINEX cabin PA v3: Unity emits ready only after its splash and first frame.
+  const [sceneReady,setSceneReady]=useState(false);
   const [busy,setBusy]=useState(false);
   const state=useMemo(()=>serializeCabState(trainState,sessionStatus),[trainState,sessionStatus]);
   const stateRef=useRef(state);stateRef.current=state;
@@ -340,12 +342,14 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
         detail.value==='true'?true:detail.value==='false'?false:detail.value;
       // The dedicated red control is reset; emergency application remains on EB.
       const type=detail.type==='EMERGENCY_BRAKE_ACTIVATE'?'EMERGENCY_BRAKE_RELEASE':detail.type;
+      if(['DOOR_ENABLE_SET','DOOR_OPEN_REQUEST','DOOR_CLOSE_REQUEST','EMERGENCY_BRAKE_RELEASE','VIGILANCE_ACKNOWLEDGE'].includes(type)||(type==='HORN_SET'&&value===true))void audioService.playCabinButtonClick();
       if(type==='HORN_SET')hornHeld.current=value===true;
       Promise.resolve(sendRef.current({type,value,source:'3d',sessionId:getTrainexSnapshot().sessionId}))
         .then(result=>{if(result?.accepted===false)setError(result.reason??'TRAINEX rejected the command.');})
         .catch(err=>setError(String(err?.message??err)));
     };
     const onUnityReady=()=>{
+      if(canceled)return;setSceneReady(true);
       if(!instance) return;
       instance.SendMessage('TRAINEX_Bridge','ApplyTrainStateJson',JSON.stringify({...stateRef.current,...localCabClock()}));
     };
@@ -390,6 +394,7 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
       window.removeEventListener('blur',release);document.removeEventListener('visibilitychange',visibility);
       window.removeEventListener('trainex-unity-command',onCommand);
       window.removeEventListener('trainex-unity-ready',onUnityReady);
+      audioService.cancelCabinAudioV3();
       unityRef.current=null;
       void instance?.Quit?.();
     };
@@ -424,10 +429,12 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
   },[loaded]);
   useEffect(()=>{if(!ready)pointerRef.current?.cancel();},[ready]);
   useEffect(()=>{
-    if(!loaded||!pendingStart.current)return;
+    if(!loaded||!sceneReady||!pendingStart.current)return;
     pendingStart.current=false;bootLock.current=false;setBooting(false);
-    if(!['RUNNING','PAUSED'].includes(sessionStatus))void invoke('start');
-  },[loaded]);
+    if(!['RUNNING','PAUSED'].includes(sessionStatus)){
+      audioService.armCabinIntroV3();void invoke('start');
+    }
+  },[loaded,sceneReady]);
   async function invoke(action){
     if(action==='start'&&!loaded){
       if(bootLock.current)return;
@@ -435,17 +442,18 @@ export default function UnityCabViewer({trainState,ready,sessionStatus,sendInput
       // Unlock audio on the actual user gesture, not after the download.
       void audioService.enable().catch(()=>{});
       setError('');setProgress(0);setPhase('Preparing driver cabin…');setBooting(true);
-      setBootAttempt(n=>n+1);return;
+      setSceneReady(false);setBootAttempt(n=>n+1);return;
     }
     const callback=sessionActions?.[action];if(typeof callback!=='function')return;
     setBusy(true);setError('');
-    try{if(['pause','reset','end'].includes(action)){await pointerRef.current?.cancel();await releaseHorn();}
-      const result=await callback();if(result?.accepted===false)setError(result.reason??'Session rejected.');}
-    catch(err){setError(String(err?.message??err));}
+    try{if(['pause','reset','end'].includes(action)){audioService.cancelCabinAudioV3();await pointerRef.current?.cancel();await releaseHorn();}
+      const result=await callback();if(result?.accepted===false){if(action==='start')audioService.cancelCabinIntroV3();setError(result.reason??'Session rejected.');}}
+    catch(err){if(action==='start')audioService.cancelCabinIntroV3();setError(String(err?.message??err));}
     finally{setBusy(false);}
   }
   const trigger=(type,value)=>{
     if(!ready)return;
+    if(['DOOR_ENABLE_SET','DOOR_OPEN_REQUEST','DOOR_CLOSE_REQUEST','EMERGENCY_BRAKE_RELEASE','VIGILANCE_ACKNOWLEDGE'].includes(type)||(type==='HORN_SET'&&value===true))void audioService.playCabinButtonClick();
     if(type==='HORN_SET')hornHeld.current=value===true;
     Promise.resolve(sendInput?.({type,value,source:'3d'}))
       .then(result=>{if(result?.accepted===false)setError(result.reason??'Command rejected.');})

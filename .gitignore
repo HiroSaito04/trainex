@@ -21,3 +21,11 @@ unity/**/[Mm]emoryCaptures/
 *.blend2
 .DS_Store
 Thumbs.db
+
+# Local project archives
+/trainex*.zip
+/unity/TRAINEX-Unity-Web/Assets.zip
+
+# Unity recovery files
+/unity/TRAINEX-Unity-Web/Assets/_Recovery/
+/unity/TRAINEX-Unity-Web/Assets/_Recovery.meta

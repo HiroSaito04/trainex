@@ -53,6 +53,8 @@ namespace Trainex {
         Quaternion previousTrackRotation = Quaternion.identity;
         Quaternion trackRotation = Quaternion.identity;
         bool trackReady;
+        // World-space forward follows the cab, including the Track 1 curves.
+        public Vector3 CabinForward => trackRotation * (trainDirection.sqrMagnitude>.01f ? trainDirection.normalized : Vector3.right);
         float lastAppliedTravel = float.NaN;
 
 
@@ -256,6 +258,9 @@ namespace Trainex {
             if (masterReferenceParent == null || masterPoses.Count == 0) return;
             Vector3 pivotWorld = masterReferenceParent.TransformPoint(masterReferenceOriginalLocalPosition);
             Vector3 rotationAxis = masterRotationAxis.sqrMagnitude > .01f ? masterRotationAxis.normalized : Vector3.forward;
+            // Positive notch must move the raised grip toward the front window.
+            Vector3 forward=trainDirection.sqrMagnitude>.01f ? trainDirection.normalized : Vector3.right;
+            if(Vector3.Dot(Vector3.Cross(rotationAxis,Vector3.up),forward)<0f) rotationAxis=-rotationAxis;
             Quaternion turn = Quaternion.AngleAxis(currentMasterAngle, trackRotation * rotationAxis);
             // Rotate ONLY the nine original handle meshes IN PLACE at runtime.
             // Mesh assets and original parent/child hierarchy are never changed.

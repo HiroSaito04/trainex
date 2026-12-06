@@ -4,7 +4,8 @@ namespace Trainex {
     public class TrainexMasterHandleDrag : MonoBehaviour {
         public TrainexBridge bridge;
         public float pixelsPerNotch = 28f;
-        float mouseDownY;
+        Vector2 pointerStart;
+        Vector2 powerDirection = Vector2.up;
         int startingNotch;
         int lastSentNotch;
         bool dragging;
@@ -18,16 +19,23 @@ namespace Trainex {
             return 0;
         }
         static string Encode(int n)=> n==0?"N":n==-8?"EB":n<0?"B"+(-n):"P"+n;
-        public void Begin(float screenY) {
-            mouseDownY=screenY;
+        public void Begin(Vector2 pointer, Camera camera, Vector2 viewportPixels) {
+            pointerStart=pointer;
             startingNotch=Decode(bridge?.CurrentState?.masterHandle);
             lastSentNotch=startingNotch;
+            powerDirection=Vector2.up;
+            if(camera!=null && bridge!=null && bridge.cabin!=null) {
+                Vector3 a=camera.WorldToViewportPoint(transform.position);
+                Vector3 b=camera.WorldToViewportPoint(transform.position+bridge.cabin.CabinForward*.25f);
+                Vector2 axis=Vector2.Scale(new Vector2(b.x-a.x,b.y-a.y),viewportPixels);
+                if(a.z>0f && b.z>0f && axis.sqrMagnitude>16f) powerDirection=axis.normalized;
+            }
             dragging=true;
         }
-        public void Drag(float screenY) {
+        public void Drag(Vector2 pointer) {
             if(!dragging||bridge==null)return;
-            // TRAINEX CSS-pixel drag: shorter throw, independent of render resolution.
-            int n=Mathf.Clamp(startingNotch+Mathf.RoundToInt((screenY-mouseDownY)/Mathf.Max(8,pixelsPerNotch*.65f)),-8,4);
+            float travel=Vector2.Dot(pointer-pointerStart,powerDirection);
+            int n=Mathf.Clamp(startingNotch+Mathf.RoundToInt(travel/Mathf.Max(8,pixelsPerNotch*.65f)),-8,4);
             if(n==lastSentNotch)return;
             lastSentNotch=n;
             bridge.Submit("MASTER_HANDLE_SET",Encode(n));

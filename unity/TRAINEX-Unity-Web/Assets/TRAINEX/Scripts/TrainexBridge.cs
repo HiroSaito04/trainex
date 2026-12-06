@@ -17,10 +17,19 @@ namespace Trainex {
         private void Start() {
             if (cabin == null) cabin = GetComponent<TrainexCabinRuntime>();
 #if UNITY_WEBGL && !UNITY_EDITOR
-            TrainexSignalReady();
+            StartCoroutine(SignalAfterSplash());
 #endif
             cabin?.ApplyState(state);
         }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        System.Collections.IEnumerator SignalAfterSplash() {
+            // Do not signal while Unity is still drawing its built-in splash logos.
+            while(!UnityEngine.Rendering.SplashScreen.isFinished) yield return null;
+            yield return new WaitForEndOfFrame();
+            TrainexSignalReady();
+        }
+#endif
 
         /// <summary>Called from React: unityInstance.SendMessage("TRAINEX_Bridge", "ApplyTrainStateJson", json).</summary>
         public void ApplyTrainStateJson(string json) {
