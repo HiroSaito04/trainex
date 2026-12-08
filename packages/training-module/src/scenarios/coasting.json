@@ -5,6 +5,13 @@
   "category": "simulation",
   "steps": [
     {
+      "id": "prepare-doors",
+      "instruction": "At standstill, close both passenger door banks if open. Wait for All Doors Closed before continuing.",
+      "expect": {
+        "doorsClosed": true
+      }
+    },
+    {
       "id": "traction",
       "instruction": "Set P1 to request traction and begin moving the train.",
       "expect": {

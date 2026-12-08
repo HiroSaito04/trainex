@@ -2,9 +2,10 @@ import { useSyncExternalStore } from "react";
 
 const STORAGE_KEY = "trainex-theme";
 const listeners = new Set();
-const systemThemeQuery = typeof window === "undefined" || !window.matchMedia
-  ? null
-  : window.matchMedia("(prefers-color-scheme: dark)");
+const systemThemeQuery =
+  typeof window === "undefined" || !window.matchMedia
+    ? null
+    : window.matchMedia("(prefers-color-scheme: dark)");
 
 function getSavedTheme() {
   try {
@@ -29,7 +30,10 @@ function updateDocumentTheme() {
 
     // Sync the mobile browser/PWA edge color with the selected TRAINEX theme.
     // Both media-specific meta tags use the same resolved user choice.
-    const browserThemeColor = document.defaultView?.getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+    const browserThemeColor = document.defaultView
+      ?.getComputedStyle(document.documentElement)
+      .getPropertyValue("--bg")
+      .trim();
     if (!browserThemeColor) return;
     document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
       meta.setAttribute("content", browserThemeColor);
@@ -82,7 +86,11 @@ export function setTheme(nextTheme) {
 }
 
 export function useTheme() {
-  const current = useSyncExternalStore(subscribe, () => theme, () => theme);
+  const current = useSyncExternalStore(
+    subscribe,
+    () => theme,
+    () => theme,
+  );
   return {
     theme: current,
     setTheme,

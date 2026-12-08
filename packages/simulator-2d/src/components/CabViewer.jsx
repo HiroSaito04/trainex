@@ -1,13 +1,16 @@
+import '../styles/organizedCab.css';
 import {CabSessionHUD,GameHUDButton} from './CabSessionHUD.jsx';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import bundledCabSvg from '../assets/TRAINEX-Driver-Cab-2D.svg?url';
-import {CAB_PARTS,DISPLAY_DETENTS,CAB_VIEWBOX} from '../config/consoleParts.js';
+import {CAB_PARTS,DISPLAY_DETENTS,CAB_VIEWBOX,DETENT_LABEL_X,DETENT_ROW_HEIGHT} from '../config/consoleParts.js';
 import {getSvgPoint,masterDetentFromY,detentBaselineForArt,partBounds} from '../core/cabGeometry.js';
-import {applyCabSvgLayers,findCabLayerBounds} from '../core/cabSvgLayers.js';
+import {applyCabSvgLayers,findCabLayerBounds,isOrganizedCab} from '../core/cabSvgLayers.js';
 import {contextualDriverGuide,driverControlWarning,guideFromRejection} from '../core/driverGuide.js';
 import {useCabViewport} from '../hooks/useCabViewport.js';
+import DisplaysOnly from './DisplaysOnly.jsx';
+import CabLiveOverlay from './CabLiveOverlay.jsx';
 
-export const DEFAULT_CAB_SVG_URL='/models/2d/trainex-driver-cab.svg';
+export const DEFAULT_CAB_SVG_URL=bundledCabSvg;
 
 function HitGeometry({shape,...rest}){
   if(shape.kind==='circle')return <circle cx={shape.cx} cy={shape.cy} r={shape.r} {...rest}/>;
@@ -52,47 +55,70 @@ function CabGuideNotice({guide,onDismiss}){
 export default function CabViewer({state,ready,controls,selection,onInspect:inspectPart,onDismiss,
   svgUrl=DEFAULT_CAB_SVG_URL,sessionStatus='IDLE',sessionActions=null,sessionId=null,SessionOverlay=null}){
   const viewport=useCabViewport();
+  const displayScrollRef=useRef(null);
+  const activeScroll=()=>displaysOnly?displayScrollRef.current:viewport.scrollRef.current;
+  const centerScroll=el=>{if(el)el.scrollTo({left:Math.max(0,(el.scrollWidth-el.clientWidth)/2),top:Math.max(0,(el.scrollHeight-el.clientHeight)/2),behavior:"instant"});};
+  const resetZoom=()=>{viewport.fit();requestAnimationFrame(()=>centerScroll(activeScroll()));};
+  const autoCenterRef=useRef(false);
   const svgRef=useRef(null);
   const artRef=useRef(null);
+  const artDocumentRef=useRef(null);
   const [artLoaded,setArtLoaded]=useState(false);
+  const hornHeld=useRef(false);
+  const hornRelease=useRef(null);
   const [layerBindingUnavailable,setLayerBindingUnavailable]=useState(false);
   const [layerBounds,setLayerBounds]=useState({});
   const [clock,setClock]=useState(()=>new Date());
   const dragRef=useRef(null);
-  const hornRef=useRef(false);
-  const hornRelease=useRef(()=>{});
-  hornRelease.current=()=>{if(hornRef.current){hornRef.current=false;void controls.setHorn(false);}};
-  useEffect(()=>{
-    const release=()=>hornRelease.current();
-    window.addEventListener('blur',release);
-    const visibility=()=>{if(document.hidden)release();};
-    document.addEventListener('visibilitychange',visibility);
-    return()=>{release();window.removeEventListener('blur',release);document.removeEventListener('visibilitychange',visibility);};
-  },[]);
-  useEffect(()=>{if(!ready)hornRelease.current();},[ready]);
-  function startHorn(){if(ready&&!hornRef.current){hornRef.current=true;void controls.setHorn(true);onInspect('horn');}}
   const suppressClickRef=useRef(false);
   const pressTimeoutRef=useRef(null);
   const [loadError,setLoadError]=useState(false);
   const [previewDetent,setPreviewDetent]=useState(null);
   const [pressed,setPressed]=useState(null);
-  const [keyboardFocus,setKeyboardFocus]=useState(null);
+  const [displaysOnly,setDisplaysOnly]=useState(false);
+  // Choose a larger initial view only when the actual cab frame is taller than wide.
+  // Do not override manual zoom or panning on ordinary resize events.
+  useEffect(()=>{
+    if(displaysOnly)return;
+    const el=viewport.scrollRef.current;
+    if(!el)return;
+    let portrait=null;
+    const update=()=>{
+      if(!el.clientWidth||!el.clientHeight)return;
+      const next=el.clientHeight>el.clientWidth;
+      if(next===portrait)return;
+      portrait=next;
+      autoCenterRef.current=true;
+      viewport.setZoomIndex(next?2:0);
+      requestAnimationFrame(()=>centerScroll(el));
+    };
+    update();
+    const observer=new ResizeObserver(update);
+    observer.observe(el);
+    return()=>observer.disconnect();
+  },[displaysOnly,viewport.setZoomIndex]);
+  useEffect(()=>{
+    if(!autoCenterRef.current)return;
+    autoCenterRef.current=false;
+    const frame=requestAnimationFrame(()=>centerScroll(activeScroll()));
+    return()=>cancelAnimationFrame(frame);
+  },[viewport.zoom,displaysOnly]);
+  useEffect(()=>{
+    const el=displaysOnly?displayScrollRef.current:viewport.scrollRef.current;
+    if(!el)return;
+    const wheel=e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();viewport.setZoom(e.deltaY<0?1:-1);};
+    el.addEventListener('wheel',wheel,{passive:false});
+    return()=>el.removeEventListener('wheel',wheel);
+  },[displaysOnly,viewport.setZoom]);
+
   const [sessionBusy,setSessionBusy]=useState(false);
   const [guideEnabled,setGuideEnabled]=useState(true);
   const [explanationsEnabled,setExplanationsEnabled]=useState(true);
-  const changeExplanations=enabled=>{
-    setExplanationsEnabled(enabled);
-    if(!enabled)onDismiss();
-  };
-  const onInspect=useCallback((...args)=>{
-    if(explanationsEnabled)inspectPart(...args);
-  },[explanationsEnabled,inspectPart]);
+  const onInspect=useCallback((...args)=>{if(explanationsEnabled)inspectPart(...args);},[explanationsEnabled,inspectPart]);
+  const changeExplanations=enabled=>{setExplanationsEnabled(enabled);if(!enabled)onDismiss();};
   const [guideOverride,setGuideOverride]=useState(null);
+  const changeGuides=enabled=>{setGuideEnabled(enabled);if(!enabled)setGuideOverride(null);};
   const [dismissedContextKey,setDismissedContextKey]=useState(null);
-  const changeGuides=enabled=>{
-    setGuideEnabled(enabled);
-    if(!enabled)setGuideOverride(null);
-  };
   const contextGuide=useMemo(()=>contextualDriverGuide({state,sessionStatus,ready}),
     [state.speed,state.masterHandle,state.emergencyBrake,state.emergencyBrakeReleasing,state.vigilanceTrip,state.doorState,state.allDoorsClosed,state.leftDoorState,state.rightDoorState,state.leftDoorEnabled,state.rightDoorEnabled,sessionStatus,ready]);
   const guide=guideOverride || (contextGuide.key===dismissedContextKey?null:contextGuide);
@@ -101,12 +127,11 @@ export default function CabViewer({state,ready,controls,selection,onInspect:insp
     const area=part=>{const bounds=partBounds(layerBounds[part.id]??part.shape);return bounds.w*bounds.h;};
     return area(b)-area(a); // Larger panels below their individual buttons.
   }),[layerBounds]);
-  const visibleGuide=guideEnabled&&(guideOverride||sessionStatus==='RUNNING'||sessionStatus==='PAUSED')?guide:null;
-  const showNotices=!!visibleGuide||(explanationsEnabled&&!!selection)||layerBindingUnavailable;
+  const showNotices=layerBindingUnavailable||((sessionStatus==='RUNNING'||sessionStatus==='PAUSED')&&((guideEnabled&&!!guide)||(explanationsEnabled&&!!selection)));
   const renderNotices=(floating=false)=><>
     {explanationsEnabled&&<CabPartNotice selection={selection} onDismiss={onDismiss} autoDismiss={floating}/>}
-    {visibleGuide&&<CabGuideNotice guide={visibleGuide} onDismiss={dismissGuide}/>}
-    {layerBindingUnavailable&&<aside className="t2d-part-notice is-warning" role="alert"><div className="t2d-part-copy"><h3>SVG layer controls unavailable</h3><p>The SVG is visible, but this browser could not access its named layers. Use a same-origin SVG URL and allow SVG object loading.</p></div></aside>}
+    {guideEnabled&&<CabGuideNotice guide={guide} onDismiss={dismissGuide}/>}
+    {layerBindingUnavailable&&<aside className="t2d-part-notice is-warning" role="alert"><div className="t2d-part-copy"><h3>SVG layer controls unavailable</h3><p>The new cabin SVG could not be verified. Controls are disabled until the matching artwork loads.</p></div></aside>}
   </>;
 
   useEffect(()=>()=>{if(pressTimeoutRef.current)clearTimeout(pressTimeoutRef.current);},[]);
@@ -118,19 +143,55 @@ export default function CabViewer({state,ready,controls,selection,onInspect:insp
   },[]);
   useEffect(()=>{
     if(!artLoaded)return;
-    applyCabSvgLayers(artRef.current?.contentDocument,{
+    applyCabSvgLayers(artDocumentRef.current,{
       state,previewDetent,sessionId,sessionStatus,clock,
     });
   },[artLoaded,state,previewDetent,sessionId,sessionStatus,clock]);
   const onArtLoad=useCallback(()=>{
-    const doc=artRef.current?.contentDocument;
-    if(!doc?.getElementById){setLayerBindingUnavailable(true);setArtLoaded(true);return;}
+    const doc=artDocumentRef.current;
+    if(doc?.documentElement) {
+      // An SVG object is a separate document; parent CSS does not cascade into it.
+      doc.documentElement.style.setProperty("background", "transparent", "important");
+      doc.documentElement.style.setProperty("background-color", "transparent", "important");
+    }
+    if(!isOrganizedCab(doc)){
+      if(url!==bundledCabSvg){setLoadError(true);setArtLoaded(false);return;}
+      setLayerBindingUnavailable(true);setArtLoaded(true);return;
+    }
     setLayerBindingUnavailable(false);
     setLayerBounds(findCabLayerBounds(doc));
     // Bind all indicator visibility before revealing the source artwork.
     applyCabSvgLayers(doc,{state,previewDetent,sessionId,sessionStatus,clock});
     setArtLoaded(true);
-  },[state,previewDetent,sessionId,sessionStatus,clock]);
+  },[state,previewDetent,sessionId,sessionStatus,clock,url]);
+  const onArtLoadRef=useRef(onArtLoad);
+  onArtLoadRef.current=onArtLoad;
+  useEffect(()=>{
+    const host=artRef.current;
+    const controller=new AbortController();
+    artDocumentRef.current=null;
+    setArtLoaded(false);
+    if(!host)return;
+    host.replaceChildren();
+    fetch(url,{signal:controller.signal}).then(response=>{
+      if(!response.ok)throw new Error('Cab artwork unavailable');
+      return response.text();
+    }).then(source=>{
+      if(controller.signal.aborted)return;
+      const parsed=new DOMParser().parseFromString(source,'image/svg+xml');
+      if(!isOrganizedCab(parsed))throw new Error('Invalid cab artwork');
+      const root=document.importNode(parsed.documentElement,true);
+      root.style.setProperty('background','transparent','important');
+      host.replaceChildren(root);
+      artDocumentRef.current={documentElement:root,getElementById:id=>root.querySelector('#'+CSS.escape(id))};
+      onArtLoadRef.current();
+    }).catch(()=>{
+      if(controller.signal.aborted)return;
+      if(url!==bundledCabSvg){setLoadError(true);setArtLoaded(false);}
+      else{setLayerBindingUnavailable(true);setArtLoaded(true);}
+    });
+    return ()=>{controller.abort();artDocumentRef.current=null;host.replaceChildren();};
+  },[url]);
   useEffect(()=>{
     if(!guideOverride)return undefined;
     const timeout=setTimeout(()=>setGuideOverride(null),8500);
@@ -166,10 +227,11 @@ export default function CabViewer({state,ready,controls,selection,onInspect:insp
   },[state,ready,controls,showGuide]);
 
   const commitDetent=useCallback(position=>{
+    if(!ready||!artLoaded||layerBindingUnavailable)return;
     setPreviewDetent(null);pulse('masterHandle');
     onInspect('masterHandle',`Selected controller position ${position}.`);
     void sendWithGuide('MASTER_HANDLE_SET',position);
-  },[onInspect,pulse,sendWithGuide]);
+  },[onInspect,pulse,sendWithGuide,ready,artLoaded,layerBindingUnavailable]);
 
   const clickPart=useCallback(part=>{
     pulse(part.id);
@@ -178,18 +240,43 @@ export default function CabViewer({state,ready,controls,selection,onInspect:insp
       return;
     }
     onInspect(part.id);
-    if(part.command)void sendWithGuide(part.command,part.value);
+    if(part.command&&part.id!=='horn')void sendWithGuide(part.command,part.value);
   },[onInspect,pulse,sendWithGuide]);
 
+  const releaseHorn=useCallback(()=>{
+    if(!hornHeld.current)return;
+    hornHeld.current=false;
+    const release=hornRelease.current;hornRelease.current=null;
+    if(release)void release(false);
+  },[]);
+  const pressHorn=useCallback(()=>{
+    if(!ready||hornHeld.current)return;
+    hornHeld.current=true;hornRelease.current=controls.setHorn;
+    pulse('horn');void controls.setHorn(true);
+  },[ready,controls,pulse]);
+  useEffect(()=>{
+    if(!ready||sessionStatus!=='RUNNING')releaseHorn();
+  },[ready,sessionStatus,releaseHorn]);
+  useEffect(()=>{
+    const visibility=()=>{if(document.hidden)releaseHorn();};
+    window.addEventListener('blur',releaseHorn);document.addEventListener('visibilitychange',visibility);
+    return()=>{window.removeEventListener('blur',releaseHorn);document.removeEventListener('visibilitychange',visibility);releaseHorn();};
+  },[releaseHorn]);
+
+  const changeView=()=>{
+    releaseHorn();dragRef.current=null;setPreviewDetent(null);onDismiss();
+    setDisplaysOnly(v=>!v);
+  };
   const executeSession=useCallback(async action=>{
     if(typeof sessionActions?.[action]!=='function'){
       showGuide({key:'session-unavailable',tone:'warning',title:'Session action unavailable',
         description:'This cab is not connected to the website session controller.'});
       return;
     }
+    releaseHorn();
+    if(['pause','reset','end'].includes(action))onDismiss();
     setSessionBusy(true);
     try{
-      if(['pause','reset','end'].includes(action)){hornRelease.current();onDismiss();}
       const result=await sessionActions[action]();
       const rejected=guideFromRejection(result);
       if(rejected)showGuide(rejected);
@@ -198,10 +285,10 @@ export default function CabViewer({state,ready,controls,selection,onInspect:insp
       showGuide({key:'session-error',tone:'warning',title:'Session action failed',
         description:error?.message??'The session controller could not complete the operation.'});
     }finally{setSessionBusy(false);}
-  },[sessionActions,showGuide,onDismiss]);
+  },[sessionActions,showGuide,releaseHorn,onDismiss]);
 
   function startHandle(e){
-    if(e.button!==0)return;
+    if(e.button!==0||!ready)return;
     dragRef.current={pointer:e.pointerId,last:null};
     e.currentTarget.setPointerCapture?.(e.pointerId);
     trackHandle(e);
@@ -221,6 +308,7 @@ export default function CabViewer({state,ready,controls,selection,onInspect:insp
     if(e.currentTarget.hasPointerCapture?.(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);
     if(commit&&drag.last){
       suppressClickRef.current=true;
+      setTimeout(()=>{suppressClickRef.current=false;},0);
       commitDetent(drag.last);
     }else setPreviewDetent(null);
   }
@@ -232,7 +320,7 @@ export default function CabViewer({state,ready,controls,selection,onInspect:insp
         clickPart(part);
       },
       onKeyDown:e=>{
-        if(part.id==='horn'&&['Enter',' '].includes(e.key)){e.preventDefault();startHorn();}
+        if(part.id==='horn'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(!e.repeat){onInspect(part.id);pressHorn();}}
         else if(part.id==='masterHandle'&&['ArrowUp','ArrowDown'].includes(e.key)){
           e.preventDefault();
           const i=Math.max(0,DISPLAY_DETENTS.indexOf(previewDetent??state.masterHandle));
@@ -240,16 +328,15 @@ export default function CabViewer({state,ready,controls,selection,onInspect:insp
           commitDetent(next);
         }else if(e.key==='Enter'||e.key===' '){e.preventDefault();clickPart(part);}
       },
-      onFocus:()=>setKeyboardFocus(part.id),
-      onBlur:()=>{setKeyboardFocus(null);if(part.id==='horn')hornRelease.current();},
+      onBlur:()=>{if(part.id==='horn')releaseHorn();},
       ...(part.id==='horn'?{
-        onPointerDown:e=>{if(e.button===0){e.currentTarget.setPointerCapture?.(e.pointerId);startHorn();}},
-        onPointerUp:()=>hornRelease.current(),onPointerCancel:()=>hornRelease.current(),onLostPointerCapture:()=>hornRelease.current(),
-        onKeyUp:e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();hornRelease.current();}},
+        onPointerDown:e=>{if(e.button!==0)return;e.currentTarget.setPointerCapture?.(e.pointerId);pressHorn();},
+        onPointerUp:releaseHorn,onPointerCancel:releaseHorn,onLostPointerCapture:releaseHorn,
+        onKeyUp:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();releaseHorn();}},
       }:{}),
       ...(part.id==='masterHandle'?{
         onPointerDown:startHandle,onPointerMove:trackHandle,
-        onPointerUp:e=>endHandle(e,true),onPointerCancel:e=>endHandle(e,false),
+        onPointerUp:e=>endHandle(e,true),onPointerCancel:e=>endHandle(e,false),onLostPointerCapture:e=>endHandle(e,false),
       }:{}),
     };
   }
@@ -257,7 +344,7 @@ export default function CabViewer({state,ready,controls,selection,onInspect:insp
     <div className={`t2d-cab-viewer ${viewport.fallback?'t2d-fallback-fullscreen':''}`}
       ref={viewport.viewerRef} data-expanded={viewport.expanded}>
       {!SessionOverlay&&<div className="t2d-game-hud" role="toolbar" aria-label="In-cab session controls">
-        <CabSessionHUD status={sessionStatus} busy={sessionBusy} onAction={executeSession}/>
+        <CabSessionHUD status={sessionStatus} busy={sessionBusy||!artLoaded||layerBindingUnavailable} onAction={executeSession}/>
         <div className="t2d-notice-preferences" role="group" aria-label="Cab help display options">
           <button type="button" className="t2d-pref-toggle" aria-pressed={guideEnabled}
             onClick={()=>changeGuides(!guideEnabled)} title="Show or hide driver guide notifications">
@@ -268,44 +355,47 @@ export default function CabViewer({state,ready,controls,selection,onInspect:insp
             <span className="t2d-pref-indicator" aria-hidden="true"/>Explanations {explanationsEnabled?'On':'Off'}
           </button>
         </div>
+        <button type="button" className="t2d-pref-toggle" onClick={changeView}>{displaysOnly?'Full cab view':'Displays only view'}</button>
         <GameHUDButton icon={viewport.expanded?'collapse':'expand'}
           label={viewport.expanded?'Exit Fullscreen':'Expand'} variant="t2d-expand"
           onClick={()=>void viewport.toggleExpanded()}/>
       </div>}
-      <div className={`t2d-cab-stage ${SessionOverlay?"t2d-shared-stage":""}`}>
-        <div className="t2d-scroller" ref={viewport.scrollRef}
+      <div className="t2d-cab-stage t2d-shared-stage">
+        <div className={`t2d-scroller ${displaysOnly?'t2d-hidden-cab':''}`} hidden={displaysOnly} ref={viewport.scrollRef}
           aria-label="Interactive train cab. Touch or click a component to inspect it.">
-          <div className="t2d-scene">
-            <object ref={artRef} className="t2d-cab-art-object" data={url} type="image/svg+xml"
+          <div className="t2d-scene" style={{width:`min(${viewport.zoom*100}%, ${viewport.zoom*100*10160/5757}cqh)`}}>
+            <div ref={artRef} className="t2d-cab-art-object" role="img"
               aria-label="TRAINEX driver cab artwork with live named SVG layers"
-              style={{opacity:artLoaded?1:0}} onLoad={onArtLoad}
-              onError={()=>{if(!loadError){setLoadError(true);setArtLoaded(false);}}}/>
-            <svg className="t2d-integrated-svg" ref={svgRef} viewBox="0 0 1800 863.7295081967"
+              style={{opacity:artLoaded?1:0}}/>
+            {artLoaded&&!layerBindingUnavailable&&<CabLiveOverlay state={state} sessionStatus={sessionStatus} clock={clock}/>}
+            <svg className="t2d-integrated-svg" ref={svgRef} viewBox={`0 0 ${CAB_VIEWBOX.width} ${CAB_VIEWBOX.height}`}
               preserveAspectRatio="xMidYMid meet" role="group"
               aria-label="Interactive 2D train cab with precisely aligned SVG controls">
-              {orderedParts.map(part=><HitGeometry key={part.id} shape={layerBounds[part.id]??part.shape}
-                className={`t2d-svg-hit ${part.command?'t2d-svg-action':''} ${pressed===part.id?'is-pressed':''} ${keyboardFocus===part.id?'is-focused':''} ${part.group==='Cab Structure'?'t2d-svg-structure':''}`}
+              {artLoaded&&!layerBindingUnavailable&&orderedParts.map(part=><HitGeometry key={part.id} shape={layerBounds[part.id]??part.shape}
+                className={`t2d-svg-hit ${part.command?'t2d-svg-action':''} ${pressed===part.id?'is-pressed':''} ${part.group==='Cab Structure'?'t2d-svg-structure':''}`}
                 role="button" tabIndex="0" aria-label={part.label} data-part-id={part.id}
                 pointerEvents="all" {...shapeEvents(part)}/>)}
-              {DISPLAY_DETENTS.map((pos,i)=><rect key={pos} x="860" y={detentBaselineForArt(i)-8} width="41" height="12"
+              {artLoaded&&!layerBindingUnavailable&&DISPLAY_DETENTS.map((pos,i)=><rect key={pos} x={DETENT_LABEL_X-15} y={detentBaselineForArt(i)-DETENT_ROW_HEIGHT/2} width="30" height={DETENT_ROW_HEIGHT}
                 className="t2d-svg-hit t2d-svg-detent" role="button" tabIndex="0"
                 aria-label={`Master handle ${pos}`} aria-pressed={(previewDetent??state.masterHandle)===pos}
-                onClick={()=>commitDetent(pos)}
-                onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();commitDetent(pos);}}}/>)}
+                onClick={()=>{if(ready)commitDetent(pos);}}
+                onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(ready)commitDetent(pos);}}}/>)}
             </svg>
           </div>
         </div>
-        {SessionOverlay&&<SessionOverlay mode="2d" loaded={artLoaded} busy={sessionBusy} status={sessionStatus} onAction={executeSession} viewport={viewport}
-          guidesEnabled={guideEnabled} onGuidesChange={changeGuides}
-          explanationsEnabled={explanationsEnabled} onExplanationsChange={changeExplanations}/>}
-        {showNotices&&<div className="t2d-notification-stack t2d-notification-floating" aria-label="In-cab notifications">
+        {displaysOnly&&<div className="t2d-display-scroll" ref={displayScrollRef}><div style={{width:`${viewport.zoom*100}%`}}><DisplaysOnly state={state} sessionStatus={sessionStatus} clock={clock}/></div></div>}
+        <div className="t2d-zoom-controls" role="group" aria-label="Cab zoom">
+          <button type="button" aria-label="Zoom out" disabled={viewport.zoomIndex===0} onClick={()=>viewport.setZoom(-1)}>−</button>
+          <button type="button" aria-label="Reset zoom to fit" onClick={resetZoom}>{Math.round(viewport.zoom*100)}%</button>
+          <button type="button" aria-label="Zoom in" disabled={viewport.zoomIndex===viewport.maxZoomIndex} onClick={()=>viewport.setZoom(1)}>+</button>
+        </div>
+        {SessionOverlay&&<SessionOverlay displaysOnly={displaysOnly} onDisplaysOnlyChange={changeView} mode="2d" loaded={artLoaded&&!layerBindingUnavailable} busy={sessionBusy||!artLoaded||layerBindingUnavailable} status={sessionStatus} onAction={executeSession} viewport={viewport} guidesEnabled={guideEnabled} onGuidesChange={changeGuides} explanationsEnabled={explanationsEnabled} onExplanationsChange={changeExplanations}/>}
+        {showNotices&&<div className="t2d-notification-stack t2d-notification-floating" aria-label="Fullscreen cab notifications">
           {renderNotices(true)}
         </div>}
       </div>
+
     </div>
-    <details className="t2d-mobile-handle"><summary>Master handle · Thirteen positions</summary>
-      <div className="t2d-detent-buttons">{DISPLAY_DETENTS.map(pos=><button key={pos} type="button"
-        disabled={!ready} aria-pressed={state.masterHandle===pos} onClick={()=>commitDetent(pos)}>{pos}</button>)}</div>
-    </details>
+
   </div>;
 }

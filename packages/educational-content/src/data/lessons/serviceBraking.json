@@ -5,7 +5,7 @@
   "estimatedMinutes": 12,
   "summary": "Learn the difference between normal service braking, deceleration and pressure indications.",
   "objectives": [
-    "Compare B1, B2 and B3",
+    "Compare all seven service brake positions",
     "Identify the roles of brake cylinder and brake pipe",
     "Explain why pressure values are system-dependent"
   ],
@@ -25,6 +25,10 @@
     {
       "heading": "Reading the gauges",
       "body": "Read the gauge label and units first, then interpret the trend alongside speed. Pressure is not itself a measure of stopping distance: speed, gradient, adhesion, load and brake characteristics also matter. Any numeric pressures shown in this teaching simulator are illustrative, not certified rolling-stock values."
+    },
+    {
+      "heading": "Modeled brake response",
+      "body": "Maximum service deceleration is 1.166667 m/s². Full service application takes 1.5 seconds and release takes 2 seconds; the service jerk limit is 1.1 m/s³."
     }
   ],
   "componentIds": [
@@ -35,13 +39,13 @@
     {
       "question": "Which detent is the strongest configured service-brake request?",
       "choices": [
-        "B3",
+        "B7",
         "B1",
         "P3",
         "N"
       ],
       "answerIndex": 0,
-      "explanation": "B3 is the strongest of the three configured service-braking positions."
+      "explanation": "B7 is the strongest of seven service brake positions."
     },
     {
       "question": "What does brake cylinder pressure describe where pneumatic brakes are fitted?",

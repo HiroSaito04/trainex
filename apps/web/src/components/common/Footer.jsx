@@ -10,22 +10,26 @@ export default function Footer() {
       <div className="container trainex-footer-inner">
         <div className="trainex-footer-main">
           <div className="trainex-footer-brand">
-            <Link to="/" className="trainex-footer-logo" aria-label="TRAINEX home">
+            <Link
+              to="/"
+              className="trainex-footer-logo"
+              aria-label="TRAINEX home"
+            >
               <BrandWordmark />
             </Link>
           </div>
-
         </div>
 
         <p className="trainex-footer-disclaimer">
-          <strong>Educational use only.</strong> TRAINEX is a learning simulator,
-          not a substitute for certified railway operating procedures or
-          professional driver training.
+          <strong>Educational use only.</strong> TRAINEX is a learning
+          simulator, not a substitute for certified railway operating procedures
+          or professional driver training.
         </p>
 
         <div className="trainex-footer-bottom">
-          <span>© {year} TRAINEX | Developed by REM GROUP 4 | All rights reserved.</span>
-
+          <span>
+            © {year} TRAINEX | Developed by REM GROUP 4 | All rights reserved.
+          </span>
         </div>
       </div>
     </footer>

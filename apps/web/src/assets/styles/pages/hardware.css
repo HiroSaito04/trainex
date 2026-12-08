@@ -38,4 +38,6 @@
 }
 
 /* Hardware panels share the same brushed silver surface and semantic statuses. */
-.hardware-page .panel{background:var(--metal-panel)}
+.hardware-page .panel {
+  background: var(--metal-panel);
+}

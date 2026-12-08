@@ -1,75 +1,217 @@
 /* Cinematic silver logo reveal, with the existing moving train and stationary rail. */
 .trainex-splash {
-  --logo-top:var(--brand-white);--logo-middle:var(--palette-hex-8c929b);--logo-bottom:var(--palette-hex-dce1e6);--logo-edge:var(--palette-hex-c9cfd7);
-  position:fixed;inset:0;z-index:10000;display:grid;
-  grid-template-rows:minmax(0,1fr) auto;
-  width:100%;height:100vh;height:100dvh;overflow:hidden;isolation:isolate;
-  padding-top:env(safe-area-inset-top,0px);
-  color:var(--palette-hex-e0e4e9);text-align:center;
-  background:radial-gradient(ellipse at 50% 35%,var(--palette-hex-353a41) 0%,var(--palette-hex-171a1f) 42%,var(--palette-hex-0c0e11) 82%);
-  animation:tx-splash-exit .35s 4.95s ease-in both;
+  --logo-top: var(--brand-white);
+  --logo-middle: var(--palette-hex-8c929b);
+  --logo-bottom: var(--palette-hex-dce1e6);
+  --logo-edge: var(--palette-hex-c9cfd7);
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+  padding-top: env(safe-area-inset-top, 0px);
+  color: var(--palette-hex-e0e4e9);
+  text-align: center;
+  background: radial-gradient(
+    ellipse at 50% 35%,
+    var(--palette-hex-353a41) 0%,
+    var(--palette-hex-171a1f) 42%,
+    var(--palette-hex-0c0e11) 82%
+  );
+  animation: tx-splash-exit 0.35s 4.95s ease-in both;
 }
 .trainex-splash::before {
-  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
-  background:linear-gradient(90deg,var(--palette-hex-ffffff09) 1px,transparent 1px),linear-gradient(var(--palette-hex-ffffff09) 1px,transparent 1px);
-  background-size:88px 88px;background-position:center;
-  mask-image:radial-gradient(ellipse at 50% 35%,var(--palette-hex-000000),transparent 75%);
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    linear-gradient(90deg, var(--palette-hex-ffffff09) 1px, transparent 1px),
+    linear-gradient(var(--palette-hex-ffffff09) 1px, transparent 1px);
+  background-size: 88px 88px;
+  background-position: center;
+  mask-image: radial-gradient(
+    ellipse at 50% 35%,
+    var(--palette-hex-000000),
+    transparent 75%
+  );
 }
 .trainex-splash__branding {
-  position:relative;z-index:2;align-self:center;justify-self:center;
-  width:min(740px,100%);padding:16px max(24px,env(safe-area-inset-right)) 16px max(24px,env(safe-area-inset-left));
-  animation:tx-logo-settle 3.7s cubic-bezier(.18,.65,.2,1) both;
+  position: relative;
+  z-index: 2;
+  align-self: center;
+  justify-self: center;
+  width: min(740px, 100%);
+  padding: 16px max(24px, env(safe-area-inset-right)) 16px
+    max(24px, env(safe-area-inset-left));
+  animation: tx-logo-settle 3.7s cubic-bezier(0.18, 0.65, 0.2, 1) both;
 }
-.trainex-splash__wordmark{margin:0;line-height:1}
-.trainex-splash__wordmark .brand-wordmark{width:min(620px,100%);filter:drop-shadow(0 6px 14px var(--palette-hex-00000077))}
-.trainex-splash__progress-track{height:2px;width:min(180px,42%);margin:clamp(16px,4vh,32px) auto 0;background:var(--palette-hex-ffffff20);overflow:hidden}
-.trainex-splash__progress-fill{width:100%;height:100%;transform-origin:left;background:linear-gradient(90deg,var(--palette-hex-a6acb5) 0 94%,var(--palette-hex-e7bc45) 94%);animation:tx-progress 4.8s linear both}
-@keyframes tx-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes tx-logo-settle{0%{transform:scale(.92)}65%{transform:scale(1.025)}100%{transform:scale(1)}}
-@keyframes tx-splash-exit{to{opacity:0}}
-.trainex-splash__rail-scene{
-  --train-height:clamp(185px,29dvh,270px);
-  --track-height:clamp(76px,11dvh,110px);
-  --wheel-offset:calc(var(--train-height)*.111);
-  position:relative;z-index:1;align-self:end;width:100%;
-  height:clamp(258px,42dvh,385px);overflow:hidden;
+.trainex-splash__wordmark {
+  margin: 0;
+  line-height: 1;
 }
-.trainex-splash__rail-scene::before{content:"";position:absolute;inset:0 0 var(--track-height);background:linear-gradient(transparent,var(--palette-hex-b9c0c70b));pointer-events:none}
-.trainex-splash__train{
-  position:absolute;z-index:3;left:50%;bottom:calc(var(--track-height)*.75 - var(--wheel-offset));
-  display:block;width:auto;height:var(--train-height);max-width:none;pointer-events:none;user-select:none;
-  will-change:transform;animation:trainex-splash-ride 4.8s linear both;
+.trainex-splash__wordmark .brand-wordmark {
+  width: min(620px, 100%);
+  filter: drop-shadow(0 6px 14px var(--palette-hex-00000077));
 }
-@keyframes trainex-splash-ride{
-  0%{transform:translate3d(calc(-100% - 50vw),0,0)}
-  50%{transform:translate3d(-50%,0,0)}
-  100%{transform:translate3d(50vw,0,0)}
+.trainex-splash__progress-track {
+  height: 2px;
+  width: min(180px, 42%);
+  margin: clamp(16px, 4vh, 32px) auto 0;
+  background: var(--palette-hex-ffffff20);
+  overflow: hidden;
 }
-.trainex-splash__track{
-  position:absolute;z-index:2;inset:auto -1px 0;height:var(--track-height);
-  pointer-events:none;
+.trainex-splash__progress-fill {
+  width: 100%;
+  height: 100%;
+  transform-origin: left;
+  background: linear-gradient(
+    90deg,
+    var(--palette-hex-a6acb5) 0 94%,
+    var(--palette-hex-e7bc45) 94%
+  );
+  animation: tx-progress 4.8s linear both;
+}
+@keyframes tx-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes tx-logo-settle {
+  0% {
+    transform: scale(0.92);
+  }
+  65% {
+    transform: scale(1.025);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes tx-splash-exit {
+  to {
+    opacity: 0;
+  }
+}
+.trainex-splash__rail-scene {
+  --train-height: clamp(185px, 29dvh, 270px);
+  --track-height: clamp(76px, 11dvh, 110px);
+  --wheel-offset: calc(var(--train-height) * 0.111);
+  position: relative;
+  z-index: 1;
+  align-self: end;
+  width: 100%;
+  height: clamp(258px, 42dvh, 385px);
+  overflow: hidden;
+}
+.trainex-splash__rail-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 var(--track-height);
+  background: linear-gradient(transparent, var(--palette-hex-b9c0c70b));
+  pointer-events: none;
+}
+.trainex-splash__train {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: calc(var(--track-height) * 0.75 - var(--wheel-offset));
+  display: block;
+  width: auto;
+  height: var(--train-height);
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform;
+  animation: trainex-splash-ride 4.8s linear both;
+}
+@keyframes trainex-splash-ride {
+  0% {
+    transform: translate3d(calc(-100% - 50vw), 0, 0);
+  }
+  50% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(50vw, 0, 0);
+  }
+}
+.trainex-splash__track {
+  position: absolute;
+  z-index: 2;
+  inset: auto -1px 0;
+  height: var(--track-height);
+  pointer-events: none;
   /* Continuous rail across the full viewport, independent of the sleeper tile. */
   background-image:
-    linear-gradient(to bottom,
-      transparent 0 25%,var(--palette-hex-e0e5e9) 25% 26.5%,var(--palette-hex-9da6af) 26.5% 30%,
-      var(--palette-hex-626d77) 30% 32%,var(--palette-hex-303840) 32% 43%,var(--palette-hex-525c66) 43% 45%,
-      var(--palette-hex-9ba4ac) 45% 47%,var(--palette-hex-424b54) 47% 50%,transparent 50%),
-    url('/images/splash-track-tile.svg'),
-    linear-gradient(to bottom,transparent 0 64%,var(--palette-hex-272c32) 64% 100%);
-  background-size:100% 100%,auto 100%,100% 100%;
-  background-position:center,left bottom,center;
-  background-repeat:no-repeat,repeat-x,no-repeat;
+    linear-gradient(
+      to bottom,
+      transparent 0 25%,
+      var(--palette-hex-e0e5e9) 25% 26.5%,
+      var(--palette-hex-9da6af) 26.5% 30%,
+      var(--palette-hex-626d77) 30% 32%,
+      var(--palette-hex-303840) 32% 43%,
+      var(--palette-hex-525c66) 43% 45%,
+      var(--palette-hex-9ba4ac) 45% 47%,
+      var(--palette-hex-424b54) 47% 50%,
+      transparent 50%
+    ),
+    url("/images/splash-track-tile.svg"),
+    linear-gradient(
+      to bottom,
+      transparent 0 64%,
+      var(--palette-hex-272c32) 64% 100%
+    );
+  background-size:
+    100% 100%,
+    auto 100%,
+    100% 100%;
+  background-position:
+    center,
+    left bottom,
+    center;
+  background-repeat: no-repeat, repeat-x, no-repeat;
 }
-@media(max-width:650px) and (orientation:portrait){
-  .trainex-splash__rail-scene{--train-height:clamp(135px,20dvh,178px);--track-height:clamp(60px,9dvh,83px);height:clamp(180px,36dvh,330px)}
+@media (max-width: 650px) and (orientation: portrait) {
+  .trainex-splash__rail-scene {
+    --train-height: clamp(135px, 20dvh, 178px);
+    --track-height: clamp(60px, 9dvh, 83px);
+    height: clamp(180px, 36dvh, 330px);
+  }
 }
-@media(max-height:560px) and (orientation:landscape){
-  .trainex-splash__branding{padding-block:5px}
-  .trainex-splash__wordmark .brand-wordmark{width:min(390px,70vw)}
-  .trainex-splash__progress-track{margin-top:8px}
-  .trainex-splash__rail-scene{--train-height:clamp(72px,29dvh,145px);--track-height:clamp(36px,10dvh,54px);height:clamp(90px,44dvh,185px)}
+@media (max-height: 560px) and (orientation: landscape) {
+  .trainex-splash__branding {
+    padding-block: 5px;
+  }
+  .trainex-splash__wordmark .brand-wordmark {
+    width: min(390px, 70vw);
+  }
+  .trainex-splash__progress-track {
+    margin-top: 8px;
+  }
+  .trainex-splash__rail-scene {
+    --train-height: clamp(72px, 29dvh, 145px);
+    --track-height: clamp(36px, 10dvh, 54px);
+    height: clamp(90px, 44dvh, 185px);
+  }
 }
-@media(prefers-reduced-motion:reduce){
-  .trainex-splash,.trainex-splash__branding,.trainex-splash__progress-fill{animation:none}
-  .trainex-splash__train{animation:none;transform:translateX(-50%)}
+@media (prefers-reduced-motion: reduce) {
+  .trainex-splash,
+  .trainex-splash__branding,
+  .trainex-splash__progress-fill {
+    animation: none;
+  }
+  .trainex-splash__train {
+    animation: none;
+    transform: translateX(-50%);
+  }
 }

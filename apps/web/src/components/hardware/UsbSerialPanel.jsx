@@ -46,7 +46,8 @@ export default function UsbSerialPanel() {
         <h2>Connect using USB-C</h2>
       </div>
       <p>
-        Use the currently installed ESP32 firmware directly with TRAINEX on this computer.
+        Use the currently installed ESP32 firmware directly with TRAINEX on this
+        computer.
       </p>
       <p className="tiny-note">
         Start a simulation session, close PlatformIO Serial Monitor, then click

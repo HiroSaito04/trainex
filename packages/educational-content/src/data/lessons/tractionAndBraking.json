@@ -12,7 +12,7 @@
   "sections": [
     {
       "heading": "From a power request to movement",
-      "body": "A traction controller requests propulsive effort, often through electric traction motors. Acceleration depends on the available effort and opposing forces. The driver monitors actual speed rather than assuming a fixed speed at P1, P2 or P3."
+      "body": "A traction controller requests propulsive effort, often through electric traction motors. Acceleration depends on the available effort and opposing forces. The driver monitors actual speed rather than assuming a fixed speed at P1–P4."
     },
     {
       "heading": "Graded traction",
@@ -25,6 +25,10 @@
     {
       "heading": "Transition to coasting",
       "body": "Moving from a power detent to N removes the active traction request from the handle. The train can continue moving due to momentum; it slows only as resistive forces or other brake systems act."
+    },
+    {
+      "heading": "Performance limits",
+      "body": "Maximum simulated speed is 120 km/h. Maximum traction acceleration is 0.916667 m/s² from 0–30 km/h. Constant traction above 30 km/h is a provisional simulator approximation, not a verified NSCR traction curve."
     }
   ],
   "componentIds": [

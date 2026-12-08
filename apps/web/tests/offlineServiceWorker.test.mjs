@@ -120,7 +120,10 @@ test("2D web app route still falls back to index.html when offline", async () =>
 
 test("Unity build resource remains cache-first", async () => {
   const sw = makeOfflineServiceWorker();
-  const response = await sw.request("/unity/trainex/Build/trainex.data", "cors");
+  const response = await sw.request(
+    "/unity/trainex/Build/trainex.data",
+    "cors",
+  );
   assert.equal(await response.text(), "unity asset");
   assert.equal(sw.networkRequests(), 0);
 });

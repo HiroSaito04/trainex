@@ -34,5 +34,42 @@
     "relatedComponentIds": [
       "EMERGENCY_BRAKE_SWITCH"
     ]
+  },
+  {
+    "term": "Door–traction interlock",
+    "slug": "door-traction-interlock",
+    "category": "Railway safety",
+    "definition": "In TRAINEX, traction requests are rejected until both passenger door banks are confirmed closed. This illustrates a safety relationship, not a certified interlock.",
+    "relatedComponentIds": [
+      "MASTER_CONTROL_HANDLE",
+      "ALL_DOORS_CLOSED_LAMP"
+    ]
+  },
+  {
+    "term": "Vigilance acknowledgement",
+    "slug": "vigilance-acknowledgement",
+    "category": "Railway safety",
+    "definition": "A response that clears the simulated vigilance warning or trip; it does not itself release a latched emergency brake.",
+    "relatedComponentIds": [
+      "FRONT_DISPLAY_PANEL"
+    ]
+  },
+  {
+    "term": "Penalty braking",
+    "slug": "penalty-braking",
+    "category": "Railway safety",
+    "definition": "An automatic emergency brake response following an unacknowledged vigilance warning in TRAINEX.",
+    "relatedComponentIds": [
+      "EMERGENCY_BRAKE_SWITCH"
+    ]
+  },
+  {
+    "term": "Vigilance Warning",
+    "slug": "vigilance-warning",
+    "category": "Railway safety",
+    "definition": "At 10 km/h or above, 30 seconds without qualifying activity triggers a visual warning, 32.5 seconds triggers a buzzer and 35 seconds triggers penalty emergency braking.",
+    "relatedComponentIds": [
+      "FRONT_DISPLAY_PANEL"
+    ]
   }
 ]

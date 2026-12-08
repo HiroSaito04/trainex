@@ -1,19 +1,96 @@
 /* A single vector identity; no separate TRAIN / EX badge or tagline. */
-.nav-brand,.sidebar-brand,.footer-brand {display:inline-flex;align-items:center;width:fit-content;text-decoration:none}
-.brand-wordmark {display:block;width:clamp(136px,13vw,184px);height:auto;max-width:100%;overflow:visible;flex-shrink:0}
-.brand-wordmark--animated {width:min(620px,100%);margin:auto}
-.brand-wordmark--animated .brand-construction {animation:tx-construction 2.6s ease both;opacity:0}
-.brand-wordmark--animated .brand-outline path {stroke-dasharray:1;stroke-dashoffset:1;animation:tx-draw 1.15s cubic-bezier(.2,.7,.25,1) both;animation-delay:calc(.22s + var(--letter-index)*.075s)}
-.brand-wordmark--animated .brand-metal path {animation:tx-metal-fill .7s ease both;animation-delay:calc(1.15s + var(--letter-index)*.085s)}
-.brand-wordmark--animated .brand-outline {animation:tx-outline-away .6s 2s both}
-.brand-wordmark--animated .brand-shine {animation:tx-shine 1.05s 2.35s cubic-bezier(.3,.6,.4,1) both}
-.brand-wordmark--animated .brand-signal {animation:tx-metal-fill .45s 2.3s both}
-@keyframes tx-construction {0%,100%{opacity:0}15%,65%{opacity:.4}}
-@keyframes tx-draw {to{stroke-dashoffset:0}}
-@keyframes tx-metal-fill {from{opacity:0}to{opacity:1}}
-@keyframes tx-outline-away {to{opacity:0}}
-@keyframes tx-shine {from{translate:0 0;opacity:0}12%,75%{opacity:.8}to{translate:560px 0;opacity:0}}
-@media(prefers-reduced-motion:reduce){
-  .brand-wordmark--animated :is(.brand-metal path,.brand-signal){animation:none;opacity:1}
-  .brand-wordmark--animated :is(.brand-outline,.brand-construction,.brand-shine){display:none}
+.nav-brand,
+.sidebar-brand,
+.footer-brand {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  text-decoration: none;
+}
+.brand-wordmark {
+  display: block;
+  width: clamp(136px, 13vw, 184px);
+  height: auto;
+  max-width: 100%;
+  overflow: visible;
+  flex-shrink: 0;
+}
+.brand-wordmark--animated {
+  width: min(620px, 100%);
+  margin: auto;
+}
+.brand-wordmark--animated .brand-construction {
+  animation: tx-construction 2.6s ease both;
+  opacity: 0;
+}
+.brand-wordmark--animated .brand-outline path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: tx-draw 1.15s cubic-bezier(0.2, 0.7, 0.25, 1) both;
+  animation-delay: calc(0.22s + var(--letter-index) * 0.075s);
+}
+.brand-wordmark--animated .brand-metal path {
+  animation: tx-metal-fill 0.7s ease both;
+  animation-delay: calc(1.15s + var(--letter-index) * 0.085s);
+}
+.brand-wordmark--animated .brand-outline {
+  animation: tx-outline-away 0.6s 2s both;
+}
+.brand-wordmark--animated .brand-shine {
+  animation: tx-shine 1.05s 2.35s cubic-bezier(0.3, 0.6, 0.4, 1) both;
+}
+.brand-wordmark--animated .brand-signal {
+  animation: tx-metal-fill 0.45s 2.3s both;
+}
+@keyframes tx-construction {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  65% {
+    opacity: 0.4;
+  }
+}
+@keyframes tx-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes tx-metal-fill {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes tx-outline-away {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes tx-shine {
+  from {
+    translate: 0 0;
+    opacity: 0;
+  }
+  12%,
+  75% {
+    opacity: 0.8;
+  }
+  to {
+    translate: 560px 0;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-wordmark--animated :is(.brand-metal path, .brand-signal) {
+    animation: none;
+    opacity: 1;
+  }
+  .brand-wordmark--animated
+    :is(.brand-outline, .brand-construction, .brand-shine) {
+    display: none;
+  }
 }

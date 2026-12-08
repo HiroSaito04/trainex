@@ -1,31 +1,26 @@
 {
   "id": "masterControlHandle",
-  "title": "Master Control Handle and Eight Detents",
+  "title": "Master Control Handle and 13 Positions",
   "level": "Beginner",
   "estimatedMinutes": 11,
-  "summary": "Understand the configured EB, B3, B2, B1, N, P1, P2 and P3 control positions.",
+  "summary": "Learn P1–P4, N, B1–B7 and EB.",
   "objectives": [
-    "Name all eight detents",
+    "Name all 13 positions",
     "Explain traction, neutral and service braking",
     "Distinguish emergency braking from routine braking"
   ],
   "sections": [
     {
-      "heading": "Power positions: P1, P2, P3",
-      "body": "The three power positions request increasing levels of traction effort in this training configuration. Speed will change over time depending on traction, resistance, train load and operating conditions.",
-      "points": [
-        "P1 is a low power request.",
-        "P2 is a greater power request.",
-        "P3 is the highest configured power request."
-      ]
+      "heading": "Power positions: P1–P4",
+      "body": "P1, P2, P3 and P4 request 25%, 50%, 75% and 100% power respectively. Target acceleration from 0–30 km/h is 0.229167, 0.458333, 0.687500 and 0.916667 m/s² respectively."
     },
     {
       "heading": "Neutral: N",
       "body": "Neutral requests no powered traction and no active service-brake step from the combined controller. If a train is moving, it can continue rolling while resistive forces gradually affect speed; N does not mean an immediate stop."
     },
     {
-      "heading": "Service braking: B1, B2, B3",
-      "body": "The three service-braking detents request graduated braking. B1 is the lowest, B2 is intermediate and B3 is the greatest configured service-brake request. The actual relationship between controller position and braking force depends on rolling stock design."
+      "heading": "Service braking: B1–B7",
+      "body": "Seven graduated service brake positions request deceleration in increments of approximately 0.166667 m/s², from B1 to B7 at 1.166667 m/s²."
     },
     {
       "heading": "Emergency: EB",
@@ -58,11 +53,11 @@
       "choices": [
         "P3",
         "B1",
-        "B3",
+        "B7",
         "N"
       ],
       "answerIndex": 2,
-      "explanation": "B3 requests the greatest configured service braking of the three service detents."
+      "explanation": "B7 is the maximum service brake request; EB is separate."
     },
     {
       "question": "What does EB represent?",

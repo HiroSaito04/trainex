@@ -5,6 +5,13 @@
   "category": "simulation",
   "steps": [
     {
+      "id": "prepare-doors",
+      "instruction": "At standstill, close both passenger door banks if open. Wait for All Doors Closed before continuing.",
+      "expect": {
+        "doorsClosed": true
+      }
+    },
+    {
       "id": "neutral",
       "instruction": "Locate the master control handle (not the speedometer) and select N. Identify the neutral indication.",
       "expect": {

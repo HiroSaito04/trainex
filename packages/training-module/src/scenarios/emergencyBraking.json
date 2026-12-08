@@ -5,6 +5,13 @@
   "category": "simulation",
   "steps": [
     {
+      "id": "prepare-doors",
+      "instruction": "At standstill, close both passenger door banks if open. Wait for All Doors Closed before continuing.",
+      "expect": {
+        "doorsClosed": true
+      }
+    },
+    {
       "id": "move",
       "instruction": "At standstill with doors confirmed closed, select P1 to begin a low-speed exercise.",
       "expect": {
@@ -37,7 +44,7 @@
     },
     {
       "id": "neutral",
-      "instruction": "After stopping in EB and acknowledging any vigilance penalty, return the handle to N.",
+      "instruction": "At standstill, acknowledge any vigilance trip, ensure EB is selected, then return the handle to N to begin modeled release.",
       "expect": {
         "commandType": "MASTER_HANDLE_SET",
         "value": "N",

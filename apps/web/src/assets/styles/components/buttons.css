@@ -107,10 +107,20 @@
 }
 
 /* Silver action surfaces; yellow is reserved for selection and caution. */
-.btn-primary,.btn-primary:not(:disabled):hover {
-  color:var(--metal-action-text);border-color:var(--metal-action-border);
-  background:var(--metal-action);box-shadow:var(--metal-action-shadow);
+.btn-primary,
+.btn-primary:not(:disabled):hover {
+  color: var(--metal-action-text);
+  border-color: var(--metal-action-border);
+  background: var(--metal-action);
+  box-shadow: var(--metal-action-shadow);
 }
-.btn-primary:not(:disabled):hover {background:var(--metal-action-hover)}
-.btn-secondary{background:var(--metal-panel);box-shadow:inset 0 1px var(--metal-line)}
-.btn:not(:disabled):active{transform:translateY(1px)}
+.btn-primary:not(:disabled):hover {
+  background: var(--metal-action-hover);
+}
+.btn-secondary {
+  background: var(--metal-panel);
+  box-shadow: inset 0 1px var(--metal-line);
+}
+.btn:not(:disabled):active {
+  transform: translateY(1px);
+}

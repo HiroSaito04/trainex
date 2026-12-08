@@ -183,4 +183,7 @@
 }
 
 /* Consistent simulator selection surfaces. */
-.page .card-stack{background:var(--metal-panel);border-color:var(--border)}
+.page .card-stack {
+  background: var(--metal-panel);
+  border-color: var(--border);
+}
