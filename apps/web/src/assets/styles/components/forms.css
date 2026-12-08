@@ -110,5 +110,14 @@ input::placeholder {
   border-color: var(--trainex-line-strong);
 }
 
-.form-stack input,.search-input{border-radius:6px;background:var(--surface);box-shadow:inset 0 1px 3px var(--palette-hex-0000000a)}
-.form-stack input:focus,.search-input:focus{border-color:var(--trainex-focus);box-shadow:0 0 0 3px var(--gold-glow)}
+.form-stack input,
+.search-input {
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: inset 0 1px 3px var(--palette-hex-0000000a);
+}
+.form-stack input:focus,
+.search-input:focus {
+  border-color: var(--trainex-focus);
+  box-shadow: 0 0 0 3px var(--gold-glow);
+}

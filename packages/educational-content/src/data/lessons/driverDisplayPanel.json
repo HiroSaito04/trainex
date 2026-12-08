@@ -25,6 +25,10 @@
     {
       "heading": "Cross-checking instruments",
       "body": "If power is requested, monitor speed and other relevant indications; if braking is requested, monitor deceleration and the brake response. Do not infer a successful result from the control position alone."
+    },
+    {
+      "heading": "Train Management System (TMS)",
+      "body": "The TMS presents selected simulated speed, traction/braking, door, vigilance and emergency-brake information. Compare the displays with the speedometer and All Doors Closed lamp. The simulated TMS is not a complete operational NSCR system."
     }
   ],
   "componentIds": [

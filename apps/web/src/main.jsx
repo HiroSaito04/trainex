@@ -23,14 +23,27 @@ createRoot(rootElement).render(
 // A previously installed production PWA worker can silently return stale GLB
 // or JS to localhost even while Vite is running. Development must be live.
 if (import.meta.env.DEV && "serviceWorker" in navigator) {
-  navigator.serviceWorker.getRegistrations().then(registrations =>
-    Promise.all(registrations.filter(r => r.scope.startsWith(location.origin)).map(r => r.unregister()))
-  ).catch(error => console.warn("TRAINEX dev cache cleanup:", error));
+  navigator.serviceWorker
+    .getRegistrations()
+    .then((registrations) =>
+      Promise.all(
+        registrations
+          .filter((r) => r.scope.startsWith(location.origin))
+          .map((r) => r.unregister()),
+      ),
+    )
+    .catch((error) => console.warn("TRAINEX dev cache cleanup:", error));
   if ("caches" in window) {
-    caches.keys().then(keys => Promise.all(keys
-      .filter(key => key.startsWith("trainex-precache-"))
-      .map(key => caches.delete(key))))
-      .catch(error => console.warn("TRAINEX old PWA asset cleanup:", error));
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith("trainex-precache-"))
+            .map((key) => caches.delete(key)),
+        ),
+      )
+      .catch((error) => console.warn("TRAINEX old PWA asset cleanup:", error));
   }
 }
 

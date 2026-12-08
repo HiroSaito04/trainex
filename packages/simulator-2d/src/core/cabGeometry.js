@@ -1,4 +1,4 @@
-import {CAB_VIEWBOX,DISPLAY_DETENTS} from '../config/consoleParts.js';
+import {CAB_VIEWBOX,DISPLAY_DETENTS,DETENT_Y} from '../config/consoleParts.js';
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
 export function getSvgPoint(clientX,clientY,svg){
  if(!svg||!Number.isFinite(clientX)||!Number.isFinite(clientY))return null;
@@ -8,8 +8,8 @@ export function getSvgPoint(clientX,clientY,svg){
  const scale=Math.min(r.width/CAB_VIEWBOX.width,r.height/CAB_VIEWBOX.height);
  return {x:(clientX-r.left-(r.width-CAB_VIEWBOX.width*scale)/2)/scale,y:(clientY-r.top-(r.height-CAB_VIEWBOX.height*scale)/2)/scale};
 }
-// Exact SVG TEXT_P4 ... TEXT_EB baselines (alternating 48/54 source-unit gaps).
-const DETENT_BASELINES=[1671.57,1719.57,1773.57,1821.57,1875.57,1923.57,1977.57,2025.57,2079.57,2127.57,2181.57,2229.57,2283.57].map(y=>y*1800/8784);
+// Exact centers of the single-column notch legend.
+const DETENT_BASELINES=DETENT_Y;
 export function masterDetentFromY(y){
  let closest=0;
  for(let i=1;i<DETENT_BASELINES.length;i++)if(Math.abs(y-DETENT_BASELINES[i])<Math.abs(y-DETENT_BASELINES[closest]))closest=i;

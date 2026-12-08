@@ -1,36 +1,163 @@
-
-.t2d-shared-stage{position:relative;isolation:isolate}
-.t2d-shared-stage .t3d-start-overlay{background:var(--cab-loading-overlay)}
-.t2d-shared-stage .t3d-start-button,.t2d-shared-stage .t3d-game-menu button{background:var(--metal-action);color:var(--metal-action-text);border:1px solid var(--metal-action-border);box-shadow:var(--metal-action-shadow)}
-.t2d-shared-stage .t3d-session-drawer{background:var(--surface);border:1px solid var(--border-strong)}
-.t3d-session-drawer{max-height:calc(100dvh - 90px);overflow:auto}
-.trainex-guide-dialog{width:min(660px,calc(100% - 24px));max-height:calc(100dvh - 28px);margin:auto;padding:clamp(14px,3vw,28px);border:1px solid var(--border-strong);border-radius:var(--radius-lg);background:var(--surface);color:var(--text);box-shadow:var(--trainex-card-hover-shadow);overflow:auto;z-index:20}
-.trainex-guide-dialog::backdrop{background:var(--cab-loading-overlay)}
-.trainex-guide-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
-.trainex-guide-dialog header small{font-weight:750;letter-spacing:.12em;color:var(--muted)}
-.trainex-guide-dialog h2{font-size:1.5rem;font-weight:800}
-.trainex-guide-dialog h3{font-weight:750;margin-top:14px}
-.trainex-guide-dialog ul{list-style:disc;padding-left:1.3rem;display:grid;gap:9px}
-.trainex-guide-dialog p{margin-top:8px;line-height:1.55}
-.trainex-guide-dialog button{padding:10px 14px;border:1px solid var(--border-strong);border-radius:var(--radius-md);background:var(--metal-panel);color:var(--text);font-weight:700}
-.trainex-guide-dialog button[aria-pressed=true]{border-bottom:3px solid var(--brand-red)}
-.t2d-shared-stage .t3d-game-menu{z-index:30}
-.t2d-shared-stage .t2d-notification-floating{top:64px}
-@media(pointer:coarse),(any-pointer:coarse) and (max-width:900px){.trainex-simulator-3d .t3d-navigation{display:none!important}}
-
+.t2d-shared-stage {
+  position: relative;
+  isolation: isolate;
+}
+.t2d-shared-stage .t3d-start-overlay {
+  background: var(--cab-loading-overlay);
+}
+.t3d-session-drawer {
+  max-height: calc(100dvh - 90px);
+  overflow: auto;
+}
+.trainex-guide-dialog {
+  width: min(660px, calc(100% - 24px));
+  max-height: calc(100dvh - 28px);
+  margin: auto;
+  padding: clamp(14px, 3vw, 28px);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--trainex-card-hover-shadow);
+  overflow: auto;
+  z-index: 20;
+}
+.trainex-guide-dialog::backdrop {
+  background: var(--cab-loading-overlay);
+}
+.trainex-guide-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.trainex-guide-dialog header small {
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+.trainex-guide-dialog h2 {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.trainex-guide-dialog h3 {
+  font-weight: 750;
+  margin-top: 14px;
+}
+.trainex-guide-dialog ul {
+  list-style: disc;
+  padding-left: 1.3rem;
+  display: grid;
+  gap: 9px;
+}
+.trainex-guide-dialog p {
+  margin-top: 8px;
+  line-height: 1.55;
+}
+.trainex-guide-dialog button {
+  padding: 10px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--metal-panel);
+  color: var(--text);
+  font-weight: 700;
+}
+.trainex-guide-dialog button[aria-pressed="true"] {
+  border-bottom: 3px solid var(--brand-red);
+}
+.t2d-shared-stage .t3d-game-menu {
+  z-index: 30;
+}
+.t2d-shared-stage .t2d-notification-floating {
+  top: 64px;
+}
+@media (pointer: coarse), (any-pointer: coarse) and (max-width: 900px) {
+  .trainex-simulator-3d .t3d-navigation {
+    display: none !important;
+  }
+}
 
 /* Shared help switches: no new palette values. */
-.trainex-help-switches{display:grid;gap:7px;padding-top:8px;border-top:1px solid var(--border)}
-.t3d-session-drawer .trainex-help-switch{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
-.trainex-switch-value{min-width:3.4em;text-align:center;padding:3px 7px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--surface);color:var(--muted);font-size:.75rem;position:relative;z-index:1}
-.trainex-help-switch[aria-checked=true] .trainex-switch-value{background:var(--metal-action);color:var(--metal-action-text);border-color:var(--metal-action-border)}
-.t2d-connected .t2d-cab-viewer{border-radius:var(--radius-lg)}
-.t2d-shared-stage .t2d-notification-floating{max-height:calc(100% - 68px);overflow:auto}
-.t2d-shared-stage .t2d-notification-floating .t2d-part-notice{flex-shrink:0}
-.trainex-guide-devices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
-.trainex-guide-devices button[aria-pressed=true]{background:var(--metal-action);color:var(--metal-action-text);border-bottom:3px solid var(--brand-red)}
-.trainex-guide-controls{display:grid;gap:8px;margin:0}
-.trainex-guide-controls>div{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,2fr);gap:12px;align-items:center;padding:12px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--metal-panel)}
-.trainex-guide-controls dt{font-weight:800;color:var(--text)}
-.trainex-guide-controls dd{margin:0;color:var(--muted);line-height:1.45}
-@media(max-width:420px){.trainex-guide-controls>div{grid-template-columns:1fr;gap:4px;padding:10px}}
+.trainex-help-switches {
+  display: grid;
+  gap: 7px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.t3d-session-drawer .trainex-help-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+.trainex-switch-value {
+  min-width: 3.4em;
+  text-align: center;
+  padding: 3px 7px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.75rem;
+  position: relative;
+  z-index: 1;
+}
+.trainex-help-switch[aria-checked="true"] .trainex-switch-value {
+  background: var(--metal-action);
+  color: var(--metal-action-text);
+  border-color: var(--metal-action-border);
+}
+.t2d-connected .t2d-cab-viewer {
+  border-radius: var(--radius-lg);
+}
+.t2d-shared-stage .t2d-notification-floating {
+  max-height: calc(100% - 68px);
+  overflow: auto;
+}
+.t2d-shared-stage .t2d-notification-floating .t2d-part-notice {
+  flex-shrink: 0;
+}
+.trainex-guide-devices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.trainex-guide-devices button[aria-pressed="true"] {
+  background: var(--metal-action);
+  color: var(--metal-action-text);
+  border-bottom: 3px solid var(--brand-red);
+}
+.trainex-guide-controls {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.trainex-guide-controls > div {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) minmax(0, 2fr);
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--metal-panel);
+}
+.trainex-guide-controls dt {
+  font-weight: 800;
+  color: var(--text);
+}
+.trainex-guide-controls dd {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.45;
+}
+@media (max-width: 420px) {
+  .trainex-guide-controls > div {
+    grid-template-columns: 1fr;
+    gap: 4px;
+    padding: 10px;
+  }
+}

@@ -53,5 +53,14 @@
     "relatedComponentIds": [
       "PASSENGER_DOOR_CONTROLS"
     ]
+  },
+  {
+    "term": "Door Enable",
+    "slug": "door-enable",
+    "category": "Passenger doors",
+    "definition": "Side-specific permission required before requesting passenger door opening in TRAiNEX.",
+    "relatedComponentIds": [
+      "PASSENGER_DOOR_CONTROLS"
+    ]
   }
 ]

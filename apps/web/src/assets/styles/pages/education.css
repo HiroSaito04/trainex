@@ -1171,7 +1171,26 @@
   outline-offset: 2px;
 }
 
-.edu-page .edu-primary-link,.edu-page .edu-primary-link:hover{background:var(--metal-action);color:var(--metal-action-text);border:1px solid var(--metal-action-border);box-shadow:var(--metal-action-shadow)}
-.edu-page .edu-primary-link:hover{background:var(--metal-action-hover)}
-.edu-page :is(.edu-group,.train-catalog,.train-detail,.edu-search-bar){background:var(--metal-panel)}
-.edu-page :is(.edu-resource-card,.edu-reading-panel,.edu-review,.edu-glossary-item,.edu-collapsible){border-radius:var(--radius-md)}
+.edu-page .edu-primary-link,
+.edu-page .edu-primary-link:hover {
+  background: var(--metal-action);
+  color: var(--metal-action-text);
+  border: 1px solid var(--metal-action-border);
+  box-shadow: var(--metal-action-shadow);
+}
+.edu-page .edu-primary-link:hover {
+  background: var(--metal-action-hover);
+}
+.edu-page :is(.edu-group, .train-catalog, .train-detail, .edu-search-bar) {
+  background: var(--metal-panel);
+}
+.edu-page
+  :is(
+    .edu-resource-card,
+    .edu-reading-panel,
+    .edu-review,
+    .edu-glossary-item,
+    .edu-collapsible
+  ) {
+  border-radius: var(--radius-md);
+}

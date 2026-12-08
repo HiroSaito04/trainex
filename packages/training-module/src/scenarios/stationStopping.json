@@ -5,6 +5,13 @@
   "category": "simulation",
   "steps": [
     {
+      "id": "prepare-doors",
+      "instruction": "At standstill, close both passenger door banks if open. Wait for All Doors Closed before continuing.",
+      "expect": {
+        "doorsClosed": true
+      }
+    },
+    {
       "id": "depart",
       "instruction": "Apply P1 to begin a simulated approach under controlled conditions.",
       "expect": {

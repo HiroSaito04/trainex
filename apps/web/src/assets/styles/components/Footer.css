@@ -33,7 +33,11 @@
   right: 0;
   left: 0;
   height: 2px;
-  background: linear-gradient(90deg, var(--palette-hex-800000) 0 78%, var(--palette-hex-ffd700) 100%);
+  background: linear-gradient(
+    90deg,
+    var(--palette-hex-800000) 0 78%,
+    var(--palette-hex-ffd700) 100%
+  );
 }
 
 .trainex-footer-inner {
@@ -48,7 +52,9 @@
   gap: 1rem 1.5rem;
 }
 
-.trainex-footer-brand { min-width: 0; }
+.trainex-footer-brand {
+  min-width: 0;
+}
 
 .trainex-footer-logo {
   display: inline-flex;
@@ -60,8 +66,6 @@
 .trainex-footer-logo .brand-wordmark {
   font-size: clamp(1.4rem, 2vw, 1.7rem);
 }
-
-
 
 .trainex-footer-tagline {
   margin: 0.25rem 0 0;
@@ -88,7 +92,9 @@
   font-weight: 800;
   line-height: 1.2;
   text-decoration: none;
-  transition: background 160ms ease, transform 160ms ease;
+  transition:
+    background 160ms ease,
+    transform 160ms ease;
 }
 
 .trainex-footer-action:hover {
@@ -97,7 +103,9 @@
   transform: translateY(-1px);
 }
 
-.trainex-footer-action span { font-size: 1rem; }
+.trainex-footer-action span {
+  font-size: 1rem;
+}
 
 .trainex-footer-logo:focus-visible,
 .trainex-footer-action:focus-visible {
@@ -148,16 +156,40 @@
     gap: 0.8rem;
   }
 
-  .trainex-footer-action { min-height: 38px; }
-  .trainex-footer-disclaimer { margin-top: 0.8rem; }
-  .trainex-footer-bottom { margin-top: 0.65rem; }
+  .trainex-footer-action {
+    min-height: 38px;
+  }
+  .trainex-footer-disclaimer {
+    margin-top: 0.8rem;
+  }
+  .trainex-footer-bottom {
+    margin-top: 0.65rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .trainex-footer-action { transition: none; }
+  .trainex-footer-action {
+    transition: none;
+  }
 }
 
-.trainex-footer{--footer-bg:var(--surface-alt);--footer-text:var(--text);--footer-muted:var(--muted);--footer-border:var(--border);--footer-focus:var(--trainex-focus)}
-:root[data-theme="dark"] .trainex-footer{--footer-bg:var(--surface-alt);--footer-text:var(--text);--footer-muted:var(--muted);--footer-border:var(--border);--footer-focus:var(--trainex-focus)}
-.trainex-footer::before{background:var(--signal-stripe)}
-.trainex-footer-logo .brand-wordmark{width:156px}
+.trainex-footer {
+  --footer-bg: var(--surface-alt);
+  --footer-text: var(--text);
+  --footer-muted: var(--muted);
+  --footer-border: var(--border);
+  --footer-focus: var(--trainex-focus);
+}
+:root[data-theme="dark"] .trainex-footer {
+  --footer-bg: var(--surface-alt);
+  --footer-text: var(--text);
+  --footer-muted: var(--muted);
+  --footer-border: var(--border);
+  --footer-focus: var(--trainex-focus);
+}
+.trainex-footer::before {
+  background: var(--signal-stripe);
+}
+.trainex-footer-logo .brand-wordmark {
+  width: 156px;
+}

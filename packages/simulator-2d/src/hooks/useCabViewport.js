@@ -35,5 +35,5 @@ export function useCabViewport(){
    return()=>{document.body.style.overflow=before;};
  },[fallback]);
  return {viewerRef,scrollRef,zoom:CAB_ZOOM_LEVELS[zoomIndex],zoomIndex,maxZoomIndex:CAB_ZOOM_LEVELS.length-1,
-   expanded:expanded||fallback,fallback,setZoom,fit,toggleExpanded};
+   expanded:expanded||fallback,fallback,setZoom,setZoomIndex,fit,toggleExpanded};
 }

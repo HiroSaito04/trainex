@@ -22,19 +22,27 @@ export default function GlossaryPage({ embedded = false }) {
     else copy.delete("q");
     setParams(copy, { replace: true });
   }
-  const Wrapper=embedded?"section":"main";
+  const Wrapper = embedded ? "section" : "main";
   return (
-    <Wrapper className={embedded?"tx-railway-glossary":"container page edu-page edu-reading-page"}>
-      {!embedded&&<>
-      <Link to="/learn" className="edu-back">
-        ← Back to Learn
-      </Link>
-      <PageHeader
-        eyebrow="LEARN / REFERENCE"
-        title="Railway glossary"
-        description="Find a definition without reading an entire lesson. Open any term to see more."
-      />
-      </>}
+    <Wrapper
+      className={
+        embedded
+          ? "tx-railway-glossary"
+          : "container page edu-page edu-reading-page"
+      }
+    >
+      {!embedded && (
+        <>
+          <Link to="/learn" className="edu-back">
+            ← Back to Learn
+          </Link>
+          <PageHeader
+            eyebrow="LEARN / REFERENCE"
+            title="Railway glossary"
+            description="Find a definition without reading an entire lesson. Open any term to see more."
+          />
+        </>
+      )}
       <form
         className="edu-search-bar"
         role="search"

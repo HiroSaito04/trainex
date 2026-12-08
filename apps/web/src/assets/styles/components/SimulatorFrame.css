@@ -1,42 +1,74 @@
 /* Shared simulator bezel; all colors resolve to the centralized palette. */
-:root{
-  --sim-bezel-edge:var(--palette-hex-d0d4d9);
-  --sim-bezel-mid:var(--palette-hex-777e87);
-  --sim-bezel-dark:var(--palette-hex-3a3e44);
-  --sim-bezel-inner:var(--palette-hex-1c1f24);
+:root {
+  --sim-bezel-edge: var(--palette-hex-d0d4d9);
+  --sim-bezel-mid: var(--palette-hex-777e87);
+  --sim-bezel-dark: var(--palette-hex-3a3e44);
+  --sim-bezel-inner: var(--palette-hex-1c1f24);
 }
-.t3d-stage,.t2d-shared-stage{
-  box-sizing:border-box;
-  border:2px solid var(--sim-bezel-mid);
-  border-radius:var(--radius-lg);
-  box-shadow:0 0 0 1px var(--sim-bezel-dark),var(--trainex-card-shadow);
-  isolation:isolate;
+.t3d-stage,
+.t2d-shared-stage {
+  box-sizing: border-box;
+  border: 2px solid var(--sim-bezel-mid);
+  border-radius: var(--radius-lg);
+  box-shadow:
+    0 0 0 1px var(--sim-bezel-dark),
+    var(--trainex-card-shadow);
+  isolation: isolate;
 }
 /* The decorative layer never intercepts pointer, touch or scroll input. */
-.t3d-stage::after,.t2d-shared-stage::after{
-  content:"";
-  position:absolute;inset:0;z-index:8;pointer-events:none;
-  border-radius:inherit;
-  box-shadow:inset 0 0 0 1px var(--sim-bezel-edge),
+.t3d-stage::after,
+.t2d-shared-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px var(--sim-bezel-edge),
     inset 0 0 0 4px var(--sim-bezel-inner),
     inset 0 0 0 5px var(--sim-bezel-mid);
   background:
-    linear-gradient(135deg,var(--sim-bezel-edge) 0 47%,transparent 48%) top left/18px 18px no-repeat,
-    linear-gradient(225deg,var(--sim-bezel-edge) 0 47%,transparent 48%) top right/18px 18px no-repeat,
-    linear-gradient(45deg,var(--sim-bezel-edge) 0 47%,transparent 48%) bottom left/18px 18px no-repeat,
-    linear-gradient(315deg,var(--sim-bezel-edge) 0 47%,transparent 48%) bottom right/18px 18px no-repeat;
+    linear-gradient(135deg, var(--sim-bezel-edge) 0 47%, transparent 48%) top
+      left/18px 18px no-repeat,
+    linear-gradient(225deg, var(--sim-bezel-edge) 0 47%, transparent 48%) top
+      right/18px 18px no-repeat,
+    linear-gradient(45deg, var(--sim-bezel-edge) 0 47%, transparent 48%) bottom
+      left/18px 18px no-repeat,
+    linear-gradient(315deg, var(--sim-bezel-edge) 0 47%, transparent 48%) bottom
+      right/18px 18px no-repeat;
 }
-.t2d-shared-stage{overflow:hidden}
-.t2d-connected .t2d-cab-viewer:has(.t2d-shared-stage){border:0;box-shadow:none}
-.t3d-stage:fullscreen,.t3d-stage.t3d-viewport-fallback,
-.t2d-cab-viewer:fullscreen .t2d-shared-stage,.t2d-fallback-fullscreen .t2d-shared-stage{
-  border:0;border-radius:0;box-shadow:none;
+.t2d-shared-stage {
+  overflow: hidden;
 }
-.t3d-stage:fullscreen::after,.t3d-stage.t3d-viewport-fallback::after,
-.t2d-cab-viewer:fullscreen .t2d-shared-stage::after,.t2d-fallback-fullscreen .t2d-shared-stage::after{
-  display:none;
+.t2d-connected .t2d-cab-viewer:has(.t2d-shared-stage) {
+  border: 0;
+  box-shadow: none;
 }
-@media(max-width:600px){
-  .t3d-stage,.t2d-shared-stage{border-width:1px}
-  .t3d-stage::after,.t2d-shared-stage::after{background-size:11px 11px;box-shadow:inset 0 0 0 1px var(--sim-bezel-edge),inset 0 0 0 3px var(--sim-bezel-inner)}
+.t3d-stage:fullscreen,
+.t3d-stage.t3d-viewport-fallback,
+.t2d-cab-viewer:fullscreen .t2d-shared-stage,
+.t2d-fallback-fullscreen .t2d-shared-stage {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.t3d-stage:fullscreen::after,
+.t3d-stage.t3d-viewport-fallback::after,
+.t2d-cab-viewer:fullscreen .t2d-shared-stage::after,
+.t2d-fallback-fullscreen .t2d-shared-stage::after {
+  display: none;
+}
+@media (max-width: 600px) {
+  .t3d-stage,
+  .t2d-shared-stage {
+    border-width: 1px;
+  }
+  .t3d-stage::after,
+  .t2d-shared-stage::after {
+    background-size: 11px 11px;
+    box-shadow:
+      inset 0 0 0 1px var(--sim-bezel-edge),
+      inset 0 0 0 3px var(--sim-bezel-inner);
+  }
 }

@@ -160,8 +160,6 @@ export default function NavBar() {
             onClick={closeSidebar}
           >
             <BrandWordmark />
-
-
           </Link>
 
           {/* DESKTOP NAVIGATION */}
@@ -310,8 +308,6 @@ export default function NavBar() {
             <span>Appearance</span>
             <ThemeToggle />
           </div>
-
-
         </div>
       </aside>
     </>

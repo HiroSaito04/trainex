@@ -1,4 +1,4 @@
-import SimulatorOverlay from './SimulatorOverlay.jsx';
+import SimulatorOverlay from "./SimulatorOverlay.jsx";
 import { audioService } from "../../services/audioService.js";
 import "../../assets/styles/components/Trainex2DConnected.css";
 import { useEffect, useSyncExternalStore } from "react";
@@ -17,6 +17,7 @@ import {
 /** Web adapter: all actions use the existing shared TRAINEX runtime. */
 const sessionActions = Object.freeze({
   start: (...args) => {
+    audioService.setCabinWelcomeEnabled(false);
     void audioService.enable().catch(() => {});
     return startTrainexSession(...args);
   },

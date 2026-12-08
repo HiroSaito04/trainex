@@ -43,5 +43,23 @@
     "relatedComponentIds": [
       "FRONT_DISPLAY_PANEL"
     ]
+  },
+  {
+    "term": "TMS",
+    "slug": "tms",
+    "category": "Railway operations",
+    "definition": "Train Management System; the simulated displays report speed, driving and braking status, doors, vigilance and emergency braking.",
+    "relatedComponentIds": [
+      "FRONT_DISPLAY_PANEL"
+    ]
+  },
+  {
+    "term": "Maximum Operating Speed",
+    "slug": "maximum-operating-speed",
+    "category": "Railway operations",
+    "definition": "TRAiNEX caps simulated speed at 120 km/h; this is not a route-specific permitted speed.",
+    "relatedComponentIds": [
+      "FRONT_DISPLAY_PANEL"
+    ]
   }
 ]

@@ -57,9 +57,27 @@
     "term": "Vigilance Device",
     "slug": "vigilance-device",
     "category": "Train controls",
-    "definition": "A safety system intended to check that the driver remains responsive and to initiate a prescribed response if required acknowledgements are not made.",
+    "definition": "A system monitoring driver responsiveness. TRAINEX monitors qualifying movement at 10 km/h or above, warns visually at 30 seconds, sounds a buzzer at 32.5 seconds and applies penalty emergency braking at 35 seconds without qualifying activity.",
     "relatedComponentIds": [
       "FRONT_DISPLAY_PANEL"
+    ]
+  },
+  {
+    "term": "Train Management System (TMS)",
+    "slug": "train-management-system",
+    "category": "Train controls",
+    "definition": "A system presenting selected train operating and diagnostic information. In TRAINEX, use the displayed door status and warnings to interpret simulated conditions.",
+    "relatedComponentIds": [
+      "FRONT_DISPLAY_PANEL"
+    ]
+  },
+  {
+    "term": "Power Notches",
+    "slug": "power-notches",
+    "category": "Train controls",
+    "definition": "P1–P4 request 25%, 50%, 75% and 100% power in TRAiNEX.",
+    "relatedComponentIds": [
+      "MASTER_CONTROL_HANDLE"
     ]
   }
 ]

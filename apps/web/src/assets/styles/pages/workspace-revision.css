@@ -1,32 +1,197 @@
-
 /* Shared silver workspace patterns; all color roles resolve via tokens.css. */
-.tx-workspace-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:16px;border:1px solid var(--border);border-left:3px solid var(--brand-red);border-radius:var(--radius-lg);background:var(--metal-panel);box-shadow:var(--trainex-card-shadow)}
-.tx-workspace-toolbar label,.tx-workspace-toolbar strong{font-weight:750}
-.tx-workspace-toolbar select{min-width:min(220px,100%);padding:10px 14px;color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--radius-md)}
-.tx-workspace-toolbar a,.tx-workspace-toolbar button{margin-left:auto}
-.tx-railway-glossary{display:grid;gap:16px}
-.tx-component-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
-.tx-component-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:clamp(14px,2vw,22px);box-shadow:var(--trainex-card-shadow);min-width:0}
-.tx-component-card small{font-size:.68rem;letter-spacing:.05em;color:var(--muted);font-weight:700}
-.tx-component-card h3{font-size:1.08rem;font-weight:800;line-height:1.3;margin:7px 0}
-.tx-component-card p{font-size:.9rem;line-height:1.55;color:var(--muted)}
-.tx-source-note{font-size:.82rem;line-height:1.5;margin:16px 0;color:var(--muted)}
-.tx-training .train-detail,.tx-training .train-catalog{background:var(--metal-panel);border-radius:var(--radius-lg);box-shadow:var(--trainex-card-shadow)}
-.tx-training .train-step-list li{background:var(--surface);border-radius:var(--radius-md)}
-.tx-training .train-step-list input{accent-color:var(--brand-red)}
-.tx-training .train-progress-track{accent-color:var(--brand-red)}
-.tx-hardware{display:grid;gap:20px}
-.tx-hardware-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.tx-hardware-flow span{display:flex;align-items:center;gap:10px;background:var(--metal-panel);padding:14px;border:1px solid var(--border);border-radius:var(--radius-md);font-weight:700}
-.tx-hardware-flow b{color:var(--brand-red);font-size:1.25rem}
-.tx-hardware-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.tx-hardware .panel{margin:0;min-width:0;box-shadow:var(--trainex-card-shadow);border-radius:var(--radius-lg)}
-.tx-hardware h2{font-weight:800;margin-bottom:12px}
-.tx-about-hero{display:grid;grid-template-columns:112px 1fr;align-items:center;gap:24px;background:var(--metal-panel);padding:clamp(22px,4vw,48px);border:1px solid var(--border-strong);border-radius:var(--radius-xl);border-left:4px solid var(--brand-red)}
-.tx-about-hero img{width:100%;height:auto}
-.tx-about-hero h2{font-size:clamp(1.35rem,3vw,2.1rem);font-weight:800;line-height:1.2;margin-bottom:12px}
-.tx-team-lead{display:flex;gap:16px;align-items:center;padding:20px;border:1px solid var(--border-strong);border-radius:var(--radius-lg);background:var(--metal-panel);margin:16px 0}
-.tx-team-lead h3{font-size:1.2rem;font-weight:800}
-.tx-initials{display:grid;place-items:center;width:62px;height:62px;flex:none;background:var(--metal-action);color:var(--metal-action-text);border:1px solid var(--metal-action-border);border-radius:var(--radius-md);font-weight:850;font-size:1.5rem}
-@media(max-width:900px){.tx-component-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:640px){.tx-component-grid,.tx-hardware-grid,.tx-hardware-flow{grid-template-columns:minmax(0,1fr)}.tx-about-hero{grid-template-columns:64px 1fr;gap:14px}.tx-workspace-toolbar select{width:100%}.tx-workspace-toolbar a{margin-left:0}.tx-about-hero h2{font-size:1.3rem}}
+.tx-workspace-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--brand-red);
+  border-radius: var(--radius-lg);
+  background: var(--metal-panel);
+  box-shadow: var(--trainex-card-shadow);
+}
+.tx-workspace-toolbar label,
+.tx-workspace-toolbar strong {
+  font-weight: 750;
+}
+.tx-workspace-toolbar select {
+  min-width: min(220px, 100%);
+  padding: 10px 14px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+}
+.tx-workspace-toolbar a,
+.tx-workspace-toolbar button {
+  margin-left: auto;
+}
+.tx-railway-glossary {
+  display: grid;
+  gap: 16px;
+}
+.tx-component-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.tx-component-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: clamp(14px, 2vw, 22px);
+  box-shadow: var(--trainex-card-shadow);
+  min-width: 0;
+}
+.tx-component-card small {
+  font-size: 0.68rem;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  font-weight: 700;
+}
+.tx-component-card h3 {
+  font-size: 1.08rem;
+  font-weight: 800;
+  line-height: 1.3;
+  margin: 7px 0;
+}
+.tx-component-card p {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.tx-source-note {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  margin: 16px 0;
+  color: var(--muted);
+}
+.tx-training .train-detail,
+.tx-training .train-catalog {
+  background: var(--metal-panel);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--trainex-card-shadow);
+}
+.tx-training .train-step-list li {
+  background: var(--surface);
+  border-radius: var(--radius-md);
+}
+.tx-training .train-step-list input {
+  accent-color: var(--brand-red);
+}
+.tx-training .train-progress-track {
+  accent-color: var(--brand-red);
+}
+.tx-hardware {
+  display: grid;
+  gap: 20px;
+}
+.tx-hardware-flow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.tx-hardware-flow span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--metal-panel);
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-weight: 700;
+}
+.tx-hardware-flow b {
+  color: var(--brand-red);
+  font-size: 1.25rem;
+}
+.tx-hardware-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.tx-hardware .panel {
+  margin: 0;
+  min-width: 0;
+  box-shadow: var(--trainex-card-shadow);
+  border-radius: var(--radius-lg);
+}
+.tx-hardware h2 {
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+.tx-about-hero {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  align-items: center;
+  gap: 24px;
+  background: var(--metal-panel);
+  padding: clamp(22px, 4vw, 48px);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  border-left: 4px solid var(--brand-red);
+}
+.tx-about-hero img {
+  width: 100%;
+  height: auto;
+}
+.tx-about-hero h2 {
+  font-size: clamp(1.35rem, 3vw, 2.1rem);
+  font-weight: 800;
+  line-height: 1.2;
+  margin-bottom: 12px;
+}
+.tx-team-lead {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 20px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--metal-panel);
+  margin: 16px 0;
+}
+.tx-team-lead h3 {
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+.tx-initials {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  flex: none;
+  background: var(--metal-action);
+  color: var(--metal-action-text);
+  border: 1px solid var(--metal-action-border);
+  border-radius: var(--radius-md);
+  font-weight: 850;
+  font-size: 1.5rem;
+}
+@media (max-width: 900px) {
+  .tx-component-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .tx-component-grid,
+  .tx-hardware-grid,
+  .tx-hardware-flow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tx-about-hero {
+    grid-template-columns: 64px 1fr;
+    gap: 14px;
+  }
+  .tx-workspace-toolbar select {
+    width: 100%;
+  }
+  .tx-workspace-toolbar a {
+    margin-left: 0;
+  }
+  .tx-about-hero h2 {
+    font-size: 1.3rem;
+  }
+}

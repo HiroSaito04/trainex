@@ -14,8 +14,8 @@
       }
     },
     {
-      "id": "doors",
-      "instruction": "Read the All Doors Closed indication. Explain why a door-close command alone is not enough.",
+      "id": "close-left",
+      "instruction": "If the doors are open, request LEFT CLOSE and RIGHT CLOSE. Confirm both banks are closed before proceeding.",
       "expect": {
         "doorsClosed": true,
         "doorState": "CLOSED"
@@ -39,7 +39,8 @@
   "expectedObservations": [
     "Neutral is displayed before traction.",
     "All Doors Closed remains the required door-status confirmation.",
-    "P1 is a low power request and speed changes progressively after acceptance."
+    "P1 is a low power request and speed changes progressively after acceptance.",
+    "An open-door condition inhibits traction in the teaching model."
   ],
   "debriefQuestions": [
     "Why is selecting N not a complete train startup procedure?",

@@ -5,6 +5,13 @@
   "category": "simulation",
   "steps": [
     {
+      "id": "prepare-doors",
+      "instruction": "At standstill, close both passenger door banks if open. Wait for All Doors Closed before continuing.",
+      "expect": {
+        "doorsClosed": true
+      }
+    },
+    {
       "id": "neutral",
       "instruction": "At standstill, select N and check that the cab is in the required door-operation condition.",
       "expect": {

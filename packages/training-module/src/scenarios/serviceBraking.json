@@ -1,9 +1,16 @@
 {
   "id": "serviceBraking",
   "title": "Service Brake Application",
-  "description": "Observe graduated B1, B2 and B3 requests and compare speed and brake indications.",
+  "description": "Compare all seven service brake requests B1–B7.",
   "category": "simulation",
   "steps": [
+    {
+      "id": "prepare-doors",
+      "instruction": "At standstill, close both passenger door banks if open. Wait for All Doors Closed before continuing.",
+      "expect": {
+        "doorsClosed": true
+      }
+    },
     {
       "id": "move",
       "instruction": "Apply P2 to build speed before demonstrating service braking.",
@@ -17,6 +24,15 @@
       "instruction": "Confirm that the speedometer reads more than 2 km/h.",
       "expect": {
         "speedAtLeast": 2
+      }
+    },
+    {
+      "id": "coast",
+      "instruction": "Select N while moving to establish a coasting condition before service braking.",
+      "expect": {
+        "commandType": "MASTER_HANDLE_SET",
+        "value": "N",
+        "speedAtLeast": 1
       }
     },
     {
@@ -37,22 +53,55 @@
     },
     {
       "id": "brake3",
-      "instruction": "Select B3. Explain how service braking differs from an emergency brake request.",
+      "instruction": "Select B3 and observe the service brake indication.",
       "expect": {
         "commandType": "MASTER_HANDLE_SET",
         "value": "B3"
       }
+    },
+    {
+      "id": "brake4",
+      "instruction": "Select B4 and observe the requested braking level.",
+      "expect": {
+        "commandType": "MASTER_HANDLE_SET",
+        "value": "B4"
+      }
+    },
+    {
+      "id": "brake5",
+      "instruction": "Select B5 and observe the requested braking level.",
+      "expect": {
+        "commandType": "MASTER_HANDLE_SET",
+        "value": "B5"
+      }
+    },
+    {
+      "id": "brake6",
+      "instruction": "Select B6 and observe the requested braking level.",
+      "expect": {
+        "commandType": "MASTER_HANDLE_SET",
+        "value": "B6"
+      }
+    },
+    {
+      "id": "brake7",
+      "instruction": "Select B7 and observe the requested braking level. B7 is maximum service braking.",
+      "expect": {
+        "commandType": "MASTER_HANDLE_SET",
+        "value": "B7"
+      }
     }
   ],
-  "learningObjective": "Explain controlled service braking and the role of brake pipe and brake cylinder readings.",
+  "learningObjective": "Compare graduated service braking and distinguish B7 from EB.",
   "operatingConditions": [
-    "Begin with a moving train.",
+    "Begin at standstill with doors confirmed closed, then build speed and coast.",
     "Braking steps are illustrative and not representative of a particular vehicle’s stopping performance."
   ],
   "expectedObservations": [
     "The speedometer shows deceleration after service-braking requests.",
     "Brake cylinder and brake pipe displays have different labels and meanings.",
-    "The displayed pressures are illustrative values and must not be used as real rolling-stock specifications."
+    "The displayed pressures are illustrative values and must not be used as real rolling-stock specifications.",
+    "B7 requests maximum service deceleration of 1.166667 m/s²."
   ],
   "debriefQuestions": [
     "What is the difference between a service-brake request and emergency braking?",

@@ -1,0 +1,243 @@
+/* New 2D cabin coordinate space. The static artwork, TMS and hit layer share this scene. */
+.trainex-simulator-2d .t2d-scene{aspect-ratio:10160/5757;position:relative}
+.trainex-simulator-2d .t2d-cab-stage{position:relative;overflow:hidden}
+.trainex-simulator-2d .t2d-cab-art-object{z-index:0}
+.t2d-tms-screen{position:absolute;z-index:1;pointer-events:none;background:#000;overflow:hidden}
+.t2d-tms-screen img,.t2d-tms-screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.t2d-tms-error{position:absolute;inset:0;display:grid;place-items:center;color:white;font:10px system-ui;background:#16191e}
+.trainex-simulator-2d .t2d-integrated-svg{z-index:2;position:relative}
+.trainex-simulator-2d .t2d-svg-hit{fill:transparent;stroke:none}
+.trainex-simulator-2d .t2d-svg-hit:is(:focus-visible,.is-focused){fill:#ffffff12;stroke:#ffdb3d;stroke-width:1.5}
+.trainex-simulator-2d .t2d-svg-hit.is-pressed{fill:#ffffff24}
+.trainex-simulator-2d .t2d-svg-action[data-part-id="masterHandle"]{touch-action:none}
+.trainex-simulator-2d .t2d-svg-action[data-part-id="horn"]{touch-action:none}
+.trainex-simulator-2d .t2d-cab-viewer{border:1px solid #929aa4;border-radius:9px;box-shadow:0 0 0 2px #323840,inset 0 1px #e0e4e9;background:#171b20}
+.trainex-simulator-2d .t2d-cab-viewer:fullscreen,.trainex-simulator-2d .t2d-fallback-fullscreen{border:0;border-radius:0}
+.trainex-simulator-2d .t2d-cab-stage .t3d-game-menu{z-index:20}
+@media(max-width:700px){.trainex-simulator-2d .t2d-scene{min-width:1000px}.trainex-simulator-2d .t2d-scroller{overflow:auto;touch-action:pan-x pan-y}}
+
+.trainex-simulator-2d .t2d-notification-floating{top:64px;z-index:15;max-height:calc(100% - 68px)}
+
+/* The 2D HUD is a sibling of the scrollable scene, not a child of the 3D stage.
+   Define the safe-area variables locally and pin the shared menu above all artwork. */
+.trainex-simulator-2d .t2d-shared-stage{
+  --hud-top:max(8px,env(safe-area-inset-top,0px));
+  --hud-right:max(8px,env(safe-area-inset-right,0px));
+  --hud-bottom:max(8px,env(safe-area-inset-bottom,0px));
+  --hud-left:max(8px,env(safe-area-inset-left,0px));
+  isolation:isolate;
+}
+.trainex-simulator-2d .t2d-shared-stage>.t3d-game-menu{
+  position:absolute;top:var(--hud-top);right:var(--hud-right);bottom:var(--hud-bottom);left:auto;
+  z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:6px;
+  min-height:0;max-width:calc(100% - var(--hud-left) - var(--hud-right));pointer-events:none;
+}
+.trainex-simulator-2d .t2d-shared-stage .t3d-menu-toggle svg{display:block;width:20px;height:20px}
+.trainex-simulator-2d .t2d-shared-stage .t3d-session-drawer button svg{flex:none}
+.trainex-simulator-2d .t2d-shared-stage .t3d-session-drawer .trainex-help-switch{justify-content:space-between}
+.trainex-simulator-2d .t2d-shared-stage>.t3d-start-overlay{
+  position:absolute;inset:0;z-index:5;display:grid;place-items:center;
+  padding:var(--hud-top) var(--hud-right) var(--hud-bottom) var(--hud-left);
+  background:var(--cab-loading-overlay,#171b20aa);
+}
+
+/* Hardware-driven display mode; no virtual input targets. */
+.trainex-simulator-2d .t2d-hidden-cab{display:none!important}
+.t2d-displays-only{display:grid;place-items:center;width:100%;min-height:260px;padding:58px 12px 12px;box-sizing:border-box;background:#171b20}
+.t2d-display-panel{position:relative;width:100%;aspect-ratio:5503/1725;overflow:hidden}
+.t2d-display-art{display:block;width:100%;height:100%;pointer-events:none}
+.t2d-display-status{position:absolute;inset:4% 3% auto;display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(6px,2vw,24px);color:#e5e7eb;font:600 clamp(10px,1.5vw,18px) system-ui;line-height:1.3}
+.t2d-display-status span{display:flex;align-items:center;gap:6px}
+.t2d-display-status i{width:0.8em;height:0.8em;border-radius:50%;background:#343b3d;border:1px solid #777}
+.t2d-display-status i.lit{background:#45d95f}
+.trainex-simulator-2d .t2d-svg-hit:is(:hover,:active,.is-pressed,.is-focused){fill:transparent;stroke:none;outline:none}
+.trainex-simulator-2d .t2d-svg-hit:focus-visible{fill:transparent;stroke:none;outline:none}
+.trainex-simulator-2d .t2d-svg-hit:focus-visible:not(:active){stroke:#ffdb3d;stroke-width:1.5}
+
+/* Shared local zoom surface: artwork, live screens and hit geometry scale together. */
+.trainex-simulator-2d .t2d-cab-viewer,
+.trainex-simulator-2d .t2d-shared-stage {
+  background:var(--t2d-theme-backdrop,transparent);
+}
+.trainex-simulator-2d .t2d-scroller,
+.trainex-simulator-2d .t2d-display-scroll {
+  width:100%;min-width:0;max-height:78dvh;overflow:auto;overscroll-behavior:contain;
+  touch-action:pan-x pan-y;background:transparent;display:block;
+}
+.trainex-simulator-2d .t2d-scene {min-width:0;max-width:none;}
+.trainex-simulator-2d .t2d-displays-only {background:transparent;}
+.trainex-simulator-2d .t2d-cab-viewer:fullscreen :is(.t2d-scroller,.t2d-display-scroll),
+.trainex-simulator-2d .t2d-fallback-fullscreen :is(.t2d-scroller,.t2d-display-scroll) {
+  display:block;max-height:none;height:100%;flex:1;
+}
+.trainex-simulator-2d .t2d-zoom-controls {
+  position:absolute;bottom:12px;left:12px;z-index:35;display:flex;gap:4px;padding:4px;
+  border:1px solid #a0a6ad;border-radius:7px;background:#252a30;box-shadow:0 2px 8px #0005;
+}
+.trainex-simulator-2d .t2d-zoom-controls button {
+  min-width:44px;min-height:44px;padding:0 8px;border:1px solid #89919a;border-radius:4px;
+  color:#f1f3f5;background:linear-gradient(#50565e,#292e35);font:600 15px system-ui;cursor:pointer;
+}
+.trainex-simulator-2d .t2d-zoom-controls button:disabled {opacity:.45;cursor:default;}
+
+/* Metallic sci-fi notice frame, shared by guide and explanation. */
+.trainex-simulator-2d .t2d-part-notice{box-sizing:border-box;isolation:isolate;border:0;border-radius:0;clip-path:polygon(7% 0,93% 0,100% 18%,100% 82%,93% 100%,7% 100%,0 82%,0 18%);background:linear-gradient(145deg,#8a9eaa,#354e60 25%,#14232c 55%,#59717e);padding:15px 20px;color:#edf3f6;box-shadow:none;}
+.trainex-simulator-2d .t2d-part-notice::before{content:"";position:absolute;inset:5px;z-index:-1;clip-path:polygon(6% 0,94% 0,100% 16%,100% 84%,94% 100%,6% 100%,0 84%,0 16%);background:repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 4px),linear-gradient(#26343b,#172329);border:2px solid #80929a;}
+.trainex-simulator-2d .t2d-part-notice.is-warning::before{border-color:#e4a35c;}
+.trainex-simulator-2d .t2d-notice-dismiss{background:#263a46;border:1px solid #81939e;color:#fff;}
+
+/* Keep the metallic backdrop visible through the scene and both viewing modes. */
+.trainex-simulator-2d .t2d-cab-stage,
+.trainex-simulator-2d .t2d-shared-stage {background:transparent;}
+.trainex-simulator-2d .t2d-scene {background:transparent;}
+
+/* Theme-aware 2D backdrop, including fullscreen. */
+.trainex-simulator-2d .t2d-cab-viewer,
+.trainex-simulator-2d .t2d-cab-viewer:fullscreen,
+.trainex-simulator-2d .t2d-fallback-fullscreen {
+  background:var(--t2d-theme-backdrop,transparent) !important;
+}
+
+/* Responsive 2D session drawer: stay inside the HUD, independent of scene zoom. */
+@media (max-width: 800px), (max-height: 600px) and (pointer: coarse) {
+  .trainex-simulator-2d .t2d-shared-stage > .t3d-game-menu {
+    width: min(252px, calc(100% - var(--hud-left) - var(--hud-right)));
+    max-height: calc(100% - var(--hud-top) - var(--hud-bottom));
+    gap: 5px;
+  }
+  .trainex-simulator-2d .t2d-shared-stage .t3d-session-drawer {
+    width: 100%; max-width: 100%; min-height: 0;
+    max-height: calc(100% - 49px); flex: 0 1 auto;
+    overflow-y: auto; overflow-x: hidden;
+    overscroll-behavior: contain; touch-action: pan-y;
+    padding: 7px; gap: 5px;
+  }
+  .trainex-simulator-2d .t2d-shared-stage .t3d-session-drawer button {
+    min-height: 44px; min-width: 0; flex-shrink: 0;
+    white-space: normal; overflow-wrap: anywhere;
+    padding: 8px 12px; font-size: .85rem;
+  }
+  .trainex-simulator-2d .t2d-shared-stage .trainex-help-switches { min-width: 0; flex-shrink: 0; }
+  .trainex-simulator-2d .t2d-shared-stage .t3d-menu-toggle { flex: 0 0 44px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .trainex-simulator-2d .t2d-shared-stage .t3d-session-drawer { padding: 5px; gap: 4px; }
+}
+
+/* Follow the application theme, including explicit user overrides. */
+:root { --t2d-theme-backdrop: transparent; }
+:root[data-theme="dark"] { --t2d-theme-backdrop: linear-gradient(145deg,#777777,#999999 50%,#777777); }
+
+/* Explicit theme on the visible stage, not just its outer wrapper. */
+html[data-theme="light"] .trainex-simulator-2d { --t2d-theme-backdrop: transparent; }
+html[data-theme="dark"] .trainex-simulator-2d { --t2d-theme-backdrop: linear-gradient(145deg,#777777,#999999 50%,#777777); }
+html[data-theme] .trainex-simulator-2d :is(.t2d-cab-viewer,.t2d-shared-stage,.t2d-fallback-fullscreen) {
+  background: var(--t2d-theme-backdrop) !important;
+}
+html[data-theme] .trainex-simulator-2d :is(.t2d-scroller,.t2d-display-scroll,.t2d-scene,.t2d-displays-only,.t2d-cab-art-object,.t2d-integrated-svg) {
+  background: transparent !important;
+}
+
+/* Match the Unity viewport, without changing the SVG coordinate system. */
+:is(.trainex-simulator-2d,.t2d-connected) .t2d-cab-viewer {
+  --t2d-visible-backdrop: transparent;
+  background: var(--t2d-visible-backdrop) !important;
+}
+html[data-theme="dark"] :is(.trainex-simulator-2d,.t2d-connected) .t2d-cab-viewer {
+  --t2d-visible-backdrop: linear-gradient(145deg,#777777,#999999 50%,#777777);
+  background: var(--t2d-visible-backdrop) !important;
+}
+:is(.trainex-simulator-2d,.t2d-connected) .t2d-cab-viewer:not(:fullscreen):not(.t2d-fallback-fullscreen) .t2d-shared-stage {
+  width:100%; aspect-ratio:16/9; min-height:220px; flex:none;
+}
+@media (orientation:portrait) and (max-width:800px) {
+  :is(.trainex-simulator-2d,.t2d-connected) .t2d-cab-viewer:not(:fullscreen):not(.t2d-fallback-fullscreen) .t2d-shared-stage {
+    aspect-ratio:3/4; min-height:0; max-height:76vh; max-height:76dvh;
+  }
+}
+@media (orientation:landscape) and (max-height:600px) {
+  :is(.trainex-simulator-2d,.t2d-connected) .t2d-cab-viewer:not(:fullscreen):not(.t2d-fallback-fullscreen) .t2d-shared-stage {
+    aspect-ratio:16/9; min-height:0; max-height:76vh; max-height:76dvh;
+  }
+}
+html[data-theme] :is(.trainex-simulator-2d,.t2d-connected) .t2d-cab-viewer .t2d-shared-stage {
+  background:var(--t2d-visible-backdrop) !important;
+  display:grid; grid-template: minmax(0,1fr) / minmax(0,1fr); overflow:hidden;
+}
+html[data-theme] :is(.trainex-simulator-2d,.t2d-connected) .t2d-shared-stage :is(.t2d-scroller,.t2d-display-scroll) {
+  grid-area:1/1; width:100%; height:100%; min-height:0; max-height:none; overflow:auto;
+  background:transparent !important; align-content:safe center;
+}
+html[data-theme] :is(.trainex-simulator-2d,.t2d-connected) .t2d-shared-stage :is(.t2d-scene,.t2d-cab-art-object,.t2d-integrated-svg,.t2d-displays-only) {
+  background:transparent !important;
+}
+:is(.trainex-simulator-2d,.t2d-connected) .t2d-cab-viewer:is(:fullscreen,.t2d-fallback-fullscreen) .t2d-shared-stage {
+  flex:1; min-height:0; max-height:none; aspect-ratio:auto;
+}
+
+/* Fill the responsive frame at fit zoom without distorting the cab.
+   On narrow frames, the excess artwork remains reachable by horizontal scrolling. */
+:is(.trainex-simulator-2d,.t2d-connected) .t2d-shared-stage {container-type:size;}
+:is(.trainex-simulator-2d,.t2d-connected) .t2d-shared-stage .t2d-scroller {align-content:start;display:block;}
+:is(.trainex-simulator-2d,.t2d-connected) .t2d-shared-stage .t2d-scene {min-width:0;margin:0 auto;}
+:is(.trainex-simulator-2d,.t2d-connected) .t2d-cab-viewer-layout {margin-bottom:0;padding-bottom:0;}
+:is(.trainex-simulator-2d,.t2d-connected) .t2d-mobile-handle {display:none!important;}
+
+/* Transparent light-mode backdrop; preserve the dark metallic theme. */
+html:not([data-theme="dark"]) :is(.trainex-simulator-2d,.t2d-connected) :is(.t2d-cab-viewer,.t2d-shared-stage,.t2d-scroller,.t2d-display-scroll,.t2d-scene,.t2d-displays-only,.t2d-cab-art-object,.t2d-integrated-svg,.t2d-fallback-fullscreen) {
+  background: transparent !important;
+}
+
+/* Inline artwork has no embedded document canvas. */
+.t2d-cab-viewer .t2d-cab-art-object,
+.t2d-cab-viewer .t2d-cab-art-object > svg {background:transparent!important;display:block;width:100%;height:100%;}
+html[data-theme="dark"] .t2d-cab-viewer .t2d-shared-stage {background:linear-gradient(145deg,#777777,#999999 50%,#777777)!important;}
+
+/* Center fitted artwork without clipping the scrollable zoomed scene. */
+:is(.trainex-simulator-2d,.t2d-connected) .t2d-shared-stage :is(.t2d-scroller,.t2d-display-scroll) {display:block;align-content:safe center;}
+:is(.trainex-simulator-2d,.t2d-connected) .t2d-shared-stage :is(.t2d-scene,.t2d-display-scroll > div) {margin-inline:auto;min-width:0;max-width:none;}
+
+/* Keep native panning available at every zoom level. */
+.t2d-cab-viewer .t2d-scroller {overflow:auto;touch-action:pan-x pan-y;}
+
+/* Frame-relative HUD: independent of artwork zoom and page dimensions. */
+.trainex-simulator-2d .t2d-shared-stage {
+  --hud-top:clamp(5px,1.2cqw,12px);
+  --hud-right:clamp(5px,1.2cqw,12px);
+  --hud-bottom:clamp(5px,1.2cqw,12px);
+  --hud-left:clamp(5px,1.2cqw,12px);
+  --t2d-hud-button:clamp(44px,5.2cqw,56px);
+}
+.trainex-simulator-2d .t2d-shared-stage > .t3d-game-menu {
+  width:min(310px,calc(100% - var(--hud-left) - var(--hud-right)));
+  max-height:none; gap:clamp(4px,.7cqw,8px);
+}
+.trainex-simulator-2d .t2d-shared-stage .t3d-game-menu .t3d-menu-toggle {
+  box-sizing:border-box; width:var(--t2d-hud-button); height:var(--t2d-hud-button);
+  min-width:44px; min-height:44px; flex:0 0 var(--t2d-hud-button); pointer-events:auto;
+}
+.trainex-simulator-2d .t2d-shared-stage .t3d-game-menu .t3d-session-drawer {
+  box-sizing:border-box; width:100%; max-width:100%; max-height:none; min-height:0;
+  flex:0 1 auto; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain;
+  pointer-events:auto; touch-action:pan-y; scrollbar-width:thin;
+}
+.trainex-simulator-2d .t2d-shared-stage .t2d-zoom-controls {
+  bottom:var(--hud-bottom); left:var(--hud-left); box-sizing:border-box;
+  max-width:calc(100% - var(--hud-left) - var(--hud-right));
+  gap:3px; padding:3px;
+}
+.trainex-simulator-2d .t2d-shared-stage .t2d-zoom-controls button {
+  box-sizing:border-box; min-width:44px; min-height:44px; padding:0 6px;
+  font-size:clamp(12px,1.5cqw,16px); touch-action:manipulation;
+}
+.trainex-simulator-2d .t2d-shared-stage .t2d-zoom-controls button:nth-child(2) {min-width:52px;font-variant-numeric:tabular-nums;}
+/* Avoid overlapping active HUD controls while the drawer is open. */
+.trainex-simulator-2d .t2d-shared-stage:has(.t3d-session-drawer) .t2d-zoom-controls {visibility:hidden;}
+@container (max-width:600px) or (max-height:420px) {
+  .trainex-simulator-2d .t2d-shared-stage > .t3d-game-menu {width:min(248px,calc(100% - var(--hud-left) - var(--hud-right)));}
+  .trainex-simulator-2d .t2d-shared-stage .t3d-game-menu .t3d-session-drawer {padding:5px;gap:3px;}
+  .trainex-simulator-2d .t2d-shared-stage .t3d-session-drawer button {min-height:44px;padding:5px 9px;font-size:12px;line-height:1.2;gap:6px;flex-shrink:0;}
+  .trainex-simulator-2d .t2d-shared-stage .t3d-session-drawer button svg {width:16px;height:16px;flex:none;}
+  .trainex-simulator-2d .t2d-shared-stage .t3d-session-drawer .trainex-help-switches {gap:3px;margin:0;padding:0;}
+  .trainex-simulator-2d .t2d-shared-stage .t2d-zoom-controls {gap:2px;padding:2px;}
+}

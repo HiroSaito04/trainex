@@ -1,9 +1,16 @@
 {
   "id": "tractionOperation",
   "title": "Graded Traction and Acceleration",
-  "description": "Compare how P1, P2 and P3 request traction and how train speed responds.",
+  "description": "Compare all four power positions P1–P4 and observe speed response.",
   "category": "simulation",
   "steps": [
+    {
+      "id": "prepare-doors",
+      "instruction": "At standstill, close both passenger door banks if open. Wait for All Doors Closed before continuing.",
+      "expect": {
+        "doorsClosed": true
+      }
+    },
     {
       "id": "p1",
       "instruction": "Select P1 and observe the speedometer for the low traction request.",
@@ -29,6 +36,14 @@
       }
     },
     {
+      "id": "p4",
+      "instruction": "Select P4, the maximum power request, and observe the speedometer.",
+      "expect": {
+        "commandType": "MASTER_HANDLE_SET",
+        "value": "P4"
+      }
+    },
+    {
       "id": "speed",
       "instruction": "Observe the speedometer reaching at least 1 km/h; compare actual speed with the controller position.",
       "expect": {
@@ -47,7 +62,8 @@
   "learningObjective": "Distinguish a power detent’s requested effort from the speed actually achieved.",
   "operatingConditions": [
     "Passenger doors confirmed closed.",
-    "Emergency brake not active."
+    "Emergency brake not active.",
+    "Close both door banks before beginning; acknowledge vigilance if required."
   ],
   "expectedObservations": [
     "Traction detents request increasing power in this teaching configuration.",

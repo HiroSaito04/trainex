@@ -19,6 +19,10 @@
       "body": "Interlocks help prevent certain unsafe requests, such as traction with unconfirmed doors. They are supporting protections, not replacements for visual observation, operating discipline or the railway’s prescribed procedures."
     },
     {
+      "heading": "Vigilance and penalty braking",
+      "body": "In TRAINEX, vigilance monitoring runs at speeds of at least 10 km/h. Without qualifying activity, a visual warning appears at 30 seconds, a buzzer at 32.5 seconds and penalty emergency braking at 35 seconds. Acknowledge the vigilance trip separately; emergency braking remains latched until its modeled recovery sequence is completed. These timings describe the implemented teaching model."
+    },
+    {
       "heading": "Responding to unusual indications",
       "body": "If an indication is unexpected, the driver must apply the operator’s rules for that train and situation. Educational examples can show the consequences of commands but cannot prescribe a universal action for every fault."
     },
@@ -56,6 +60,17 @@
       ],
       "answerIndex": 1,
       "explanation": "Real-world emergency recovery is governed by the applicable operator and train-specific procedures."
+    },
+    {
+      "question": "When does the vigilance buzzer begin in TRAiNEX?",
+      "choices": [
+        "30 seconds",
+        "32.5 seconds",
+        "35 seconds",
+        "Immediately"
+      ],
+      "answerIndex": 1,
+      "explanation": "Visual warning starts at 30 seconds, buzzer at 32.5 seconds and penalty braking at 35 seconds of qualifying operation."
     }
   ]
 }

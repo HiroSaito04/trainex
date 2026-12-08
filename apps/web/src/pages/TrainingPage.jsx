@@ -1,5 +1,5 @@
-import {supplementaryPractice} from '../data/supplementaryPractice.js';
-import '../assets/styles/pages/workspace-revision.css';
+import { supplementaryPractice } from "../data/supplementaryPractice.js";
+import "../assets/styles/pages/workspace-revision.css";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { listScenarios } from "@trainex/training-module";
@@ -9,16 +9,37 @@ import "../assets/styles/pages/driver-cab-learning.css";
 
 /** Scenario previews are self-guided. Live assessment remains with TrainingManager. */
 export default function TrainingPage() {
-  const scenarios = useMemo(() => [...listScenarios(), ...supplementaryPractice], []);
+  const scenarios = useMemo(
+    () => [...listScenarios(), ...supplementaryPractice],
+    [],
+  );
   const [params, setParams] = useSearchParams();
   const chosen =
     scenarios.find((x) => x.id === params.get("scenario")) ?? scenarios[0];
-  const [completed, setCompleted] = useState(()=>{
-    try { const value=JSON.parse(localStorage.getItem("trainex.practiceChecklist.v3")||"{}");return value&&typeof value==="object"&&!Array.isArray(value)?value:{}; } catch{return {};}
+  const [completed, setCompleted] = useState(() => {
+    try {
+      const value = JSON.parse(
+        localStorage.getItem("trainex.practiceChecklist.v3") || "{}",
+      );
+      return value && typeof value === "object" && !Array.isArray(value)
+        ? value
+        : {};
+    } catch {
+      return {};
+    }
   });
-  useEffect(()=>{try{localStorage.setItem("trainex.practiceChecklist.v3",JSON.stringify(completed));}catch{}},[completed]);
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        "trainex.practiceChecklist.v3",
+        JSON.stringify(completed),
+      );
+    } catch {}
+  }, [completed]);
   const done = completed[chosen?.id] ?? {};
-  const completedCount = (chosen?.steps??[]).filter((step,index)=>done[index]===true).length;
+  const completedCount = (chosen?.steps ?? []).filter(
+    (step, index) => done[index] === true,
+  ).length;
   function choose(id) {
     setParams({ scenario: id });
   }
@@ -109,7 +130,8 @@ export default function TrainingPage() {
               )}
               <div className="train-progress">
                 <span>
-                  {completedCount} / {chosen.steps.length} practice steps completed (self-check)
+                  {completedCount} / {chosen.steps.length} practice steps
+                  completed (self-check)
                 </span>
                 <progress
                   className="train-progress-track"
@@ -118,7 +140,18 @@ export default function TrainingPage() {
                   max={chosen.steps.length || 1}
                 />
               </div>
-              <div className="tx-workspace-toolbar"><strong>Scenario checklist</strong><button type="button" className="edu-secondary-link" onClick={()=>setCompleted(prev=>({...prev,[chosen.id]:{}}))}>Reset checklist</button></div>
+              <div className="tx-workspace-toolbar">
+                <strong>Scenario checklist</strong>
+                <button
+                  type="button"
+                  className="edu-secondary-link"
+                  onClick={() =>
+                    setCompleted((prev) => ({ ...prev, [chosen.id]: {} }))
+                  }
+                >
+                  Reset checklist
+                </button>
+              </div>
               <ol className="train-step-list">
                 {chosen.steps.map((step, index) => (
                   <li

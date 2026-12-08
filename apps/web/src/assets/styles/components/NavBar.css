@@ -66,6 +66,16 @@
   border: 1.5px solid var(--trainex-line);
 }
 
-.icon-button,.menu-toggle,.sidebar-close{border-radius:7px;background:var(--metal-panel);box-shadow:inset 0 1px var(--metal-line)}
+.icon-button,
+.menu-toggle,
+.sidebar-close {
+  border-radius: 7px;
+  background: var(--metal-panel);
+  box-shadow: inset 0 1px var(--metal-line);
+}
 /* Desktop must not show the mobile menu toggle. */
-@media(min-width:1121px){.menu-toggle{display:none}}
+@media (min-width: 1121px) {
+  .menu-toggle {
+    display: none;
+  }
+}

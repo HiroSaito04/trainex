@@ -147,7 +147,6 @@
   background: var(--accent);
 }
 
-
 :root:not([data-theme="dark"]) .desktop-nav,
 [data-theme="light"] .desktop-nav {
   border-color: var(--border-strong);
@@ -166,9 +165,30 @@
   }
 }
 
-.desktop-nav{border-radius:8px;background:var(--surface-alt);box-shadow:inset 0 1px var(--metal-line)}
-.desktop-nav .nav-link{border-radius:5px}
-.desktop-nav .nav-link.active{background:var(--metal-panel);color:var(--text)}
-.desktop-nav .nav-link.active::before{background:var(--brand-gold);border-radius:1px}
-.nav-cta,.nav-cta:hover{background:var(--metal-action);color:var(--metal-action-text);border:1px solid var(--metal-action-border);box-shadow:var(--metal-action-shadow);border-radius:7px}
-.nav-cta:hover{background:var(--metal-action-hover)}
+.desktop-nav {
+  border-radius: 8px;
+  background: var(--surface-alt);
+  box-shadow: inset 0 1px var(--metal-line);
+}
+.desktop-nav .nav-link {
+  border-radius: 5px;
+}
+.desktop-nav .nav-link.active {
+  background: var(--metal-panel);
+  color: var(--text);
+}
+.desktop-nav .nav-link.active::before {
+  background: var(--brand-gold);
+  border-radius: 1px;
+}
+.nav-cta,
+.nav-cta:hover {
+  background: var(--metal-action);
+  color: var(--metal-action-text);
+  border: 1px solid var(--metal-action-border);
+  box-shadow: var(--metal-action-shadow);
+  border-radius: 7px;
+}
+.nav-cta:hover {
+  background: var(--metal-action-hover);
+}

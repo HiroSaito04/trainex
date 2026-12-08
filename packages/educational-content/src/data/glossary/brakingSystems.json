@@ -61,5 +61,23 @@
     "relatedComponentIds": [
       "MASTER_CONTROL_HANDLE"
     ]
+  },
+  {
+    "term": "Service Brake Notches",
+    "slug": "service-brake-notches",
+    "category": "Braking",
+    "definition": "B1–B7 request graduated deceleration up to 1.166667 m/s² at B7.",
+    "relatedComponentIds": [
+      "MASTER_CONTROL_HANDLE"
+    ]
+  },
+  {
+    "term": "Jerk",
+    "slug": "jerk",
+    "category": "Braking",
+    "definition": "Rate of change of acceleration; TRAiNEX limits traction and service braking to 1.1 m/s³, excluding emergency braking.",
+    "relatedComponentIds": [
+      "MASTER_CONTROL_HANDLE"
+    ]
   }
 ]

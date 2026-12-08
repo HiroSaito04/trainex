@@ -15,12 +15,33 @@
   --container-width: 1240px;
   --transition-fast: 150ms ease;
   --transition-normal: 220ms ease;
-  --metal-action: linear-gradient(180deg,var(--palette-hex-fafbfc) 0%,var(--palette-hex-d9dce0) 48%,var(--palette-hex-c0c4ca) 49%,var(--palette-hex-e0e3e6) 100%);
-  --metal-action-hover: linear-gradient(180deg,var(--brand-white),var(--palette-hex-e8ebee) 48%,var(--palette-hex-d4d8dc) 49%,var(--palette-hex-f1f2f4));
+  --metal-action: linear-gradient(
+    180deg,
+    var(--palette-hex-fafbfc) 0%,
+    var(--palette-hex-d9dce0) 48%,
+    var(--palette-hex-c0c4ca) 49%,
+    var(--palette-hex-e0e3e6) 100%
+  );
+  --metal-action-hover: linear-gradient(
+    180deg,
+    var(--brand-white),
+    var(--palette-hex-e8ebee) 48%,
+    var(--palette-hex-d4d8dc) 49%,
+    var(--palette-hex-f1f2f4)
+  );
   --metal-action-text: var(--palette-hex-17191d);
   --metal-action-border: var(--palette-hex-92979e);
-  --metal-action-shadow: inset 0 1px var(--palette-hex-ffffffb0), 0 2px 5px var(--palette-hex-00000022);
-  --signal-stripe: linear-gradient(90deg,var(--palette-hex-a8adb4) 0%,var(--palette-hex-a8adb4) 92%,var(--brand-red) 92%,var(--brand-red) 97%,var(--palette-hex-e7bc45) 97%);
+  --metal-action-shadow:
+    inset 0 1px var(--palette-hex-ffffffb0),
+    0 2px 5px var(--palette-hex-00000022);
+  --signal-stripe: linear-gradient(
+    90deg,
+    var(--palette-hex-a8adb4) 0%,
+    var(--palette-hex-a8adb4) 92%,
+    var(--brand-red) 92%,
+    var(--brand-red) 97%,
+    var(--palette-hex-e7bc45) 97%
+  );
   --home-hero-bg: var(--palette-hex-14181e);
   --home-hero-text: var(--palette-hex-f6f7f9);
   --home-hero-muted: var(--palette-hex-d0d5dc);
@@ -51,7 +72,8 @@
   --brand-maroon: var(--brand-red);
   --maroon-hover: var(--red-hover);
 }
-:root,:root[data-theme="light"] {
+:root,
+:root[data-theme="light"] {
   color-scheme: light;
   --bg: var(--palette-hex-e8eaed);
   --surface: var(--palette-hex-f9fafb);
@@ -85,7 +107,12 @@
   --trainex-card-shadow: 0 3px 12px var(--palette-rgba-ec1f21587d);
   --trainex-card-hover-shadow: 0 8px 22px var(--palette-rgba-c207d0bbae);
   --edu-border: var(--border-strong);
-  --metal-panel: linear-gradient(145deg,var(--brand-white),var(--palette-hex-eef0f2) 55%,var(--palette-hex-e0e3e6));
+  --metal-panel: linear-gradient(
+    145deg,
+    var(--brand-white),
+    var(--palette-hex-eef0f2) 55%,
+    var(--palette-hex-e0e3e6)
+  );
   --metal-line: var(--brand-white);
   --logo-top: var(--palette-hex-555b63);
   --logo-middle: var(--palette-hex-20242a);
@@ -125,7 +152,12 @@
   --trainex-section-separator: var(--palette-hex-41454d);
   --trainex-card-shadow: 0 5px 18px var(--palette-rgba-5111224827);
   --trainex-card-hover-shadow: 0 10px 25px var(--palette-rgba-43f18a64af);
-  --metal-panel: linear-gradient(145deg,var(--palette-hex-30343a),var(--palette-hex-24272d) 55%,var(--palette-hex-1b1e23));
+  --metal-panel: linear-gradient(
+    145deg,
+    var(--palette-hex-30343a),
+    var(--palette-hex-24272d) 55%,
+    var(--palette-hex-1b1e23)
+  );
   --metal-line: var(--palette-hex-ffffff18);
   --logo-top: var(--brand-white);
   --logo-middle: var(--palette-hex-a8aeb6);

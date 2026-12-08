@@ -16,7 +16,7 @@
     },
     {
       "heading": "Commands and indications",
-      "body": "The master-controller EB detent and separate Security Brake pushbutton initiate emergency braking. Returning the handle to N after a complete stop in EB initiates release. Monitor the EB indication and the speedometer to confirm deceleration."
+      "body": "Select EB on the master control handle to demonstrate emergency braking. Monitor the emergency indication and speedometer. A separate reset or acknowledgement control must not be confused with an emergency application command. The implemented recovery sequence is described below."
     },
     {
       "heading": "Observe the response",
@@ -25,6 +25,10 @@
     {
       "heading": "Recovery is not automatic",
       "body": "After standstill with EB selected and any vigilance penalty acknowledged, the TRAINEX simulation requires a deliberate return to N; its release period is modeled as three seconds. Actual recovery follows the train operator’s rules and is not necessarily equivalent."
+    },
+    {
+      "heading": "Emergency brake performance",
+      "body": "The modeled emergency deceleration target is 1.305556 m/s², with application within 1.5 seconds and release over 3 seconds. Emergency braking is exempt from the service jerk limit. A vigilance acknowledgement alone does not release the latched brake."
     }
   ],
   "componentIds": [

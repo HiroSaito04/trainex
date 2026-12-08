@@ -12,11 +12,11 @@
   "sections": [
     {
       "heading": "Before opening the doors",
-      "body": "Passenger doors are operated under defined stop and platform conditions. In the training cab, the train must be at standstill with N selected before an opening request is accepted. Actual side selection, platform clearance and authorization procedures vary by railway."
+      "body": "Passenger doors are operated under defined stop and platform conditions. In the training cab, the train must be at standstill with N selected before an opening request is accepted. Actual side selection, platform clearance and authorization procedures vary by railway. Select the appropriate LEFT or RIGHT ENABLE before requesting OPEN on that side."
     },
     {
       "heading": "Opening and closing sequence",
-      "body": "An open request begins the door opening process. A close request begins closing after the doors have reached their open state. Neither request by itself proves that motion has completed; the driver observes the status indication."
+      "body": "An open request begins the door opening process. A close request begins closing after the doors have reached their open state. Neither request by itself proves that motion has completed; the driver observes the status indication. Both banks must finish closing before traction is permitted. The prototype opening and closing durations are 2.5 seconds each."
     },
     {
       "heading": "All Doors Closed indication",
@@ -55,6 +55,17 @@
       ],
       "answerIndex": 1,
       "explanation": "A door interlock restricts traction until required door securing conditions are confirmed."
+    },
+    {
+      "question": "What must precede a left opening request?",
+      "choices": [
+        "LEFT ENABLE",
+        "RIGHT CLOSE",
+        "P4",
+        "EB"
+      ],
+      "answerIndex": 0,
+      "explanation": "At standstill in N, enable the intended side before opening."
     }
   ]
 }
