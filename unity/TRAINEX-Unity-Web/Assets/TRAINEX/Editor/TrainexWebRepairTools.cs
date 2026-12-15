@@ -127,6 +127,10 @@ public static class TrainexWebRepairTools {
             if(depthBias!=null && depthBias.propertyType==SerializedPropertyType.Float)depthBias.floatValue=.025f;
             var normalBias=shadowSettings.FindProperty("m_ShadowNormalBias");
             if(normalBias!=null && normalBias.propertyType==SerializedPropertyType.Float)normalBias.floatValue=.06f;
+            foreach (var propertyName in new[]{"m_SupportsHDR","m_MainLightShadowsSupported","m_AdditionalLightShadowsSupported","m_SoftShadowsSupported","m_ReflectionProbeBlending","m_ReflectionProbeBoxProjection"}) {
+                var property = shadowSettings.FindProperty(propertyName);
+                if (property != null && property.propertyType == SerializedPropertyType.Boolean) property.boolValue = true;
+            }
             shadowSettings.ApplyModifiedProperties();
             EditorUtility.SetDirty(urp);
         }
@@ -313,236 +317,38 @@ public static class TrainexDaylightRepair
     // TRAINEX REALISTIC EXTERIOR BEGIN
     static void RestoreExteriorMaterials(Transform model, Shader shader)
     {
-        // This map is generated from the installed GLB by the installer.
-        var specs = new Dictionary<string, Vector4[]> {
-            { "Body_Paint", new[]{new Vector4(1.0000000f, 1.0000000f, 1.0000000f, 1.0000000f), new Vector4(0.0000000f, 0.2350000f, 1.0000000f, 0.0000000f)} },
-            { "Interior_Dark", new[]{new Vector4(0.0200000f, 0.0200000f, 0.0200000f, 1.0000000f), new Vector4(0.0000000f, 0.2000000f, 1.0000000f, 0.0000000f)} },
-            { "Cab_Interior_Wall", new[]{new Vector4(0.6400000f, 0.6550000f, 0.6650000f, 1.0000000f), new Vector4(0.0000000f, 0.4500000f, 1.0000000f, 0.0000000f)} },
-            { "Seal_Black", new[]{new Vector4(0.0120000f, 0.0120000f, 0.0120000f, 1.0000000f), new Vector4(0.0000000f, 0.4500000f, 1.0000000f, 0.0000000f)} },
-            { "Material.014", new[]{new Vector4(1.0000000f, 1.0000000f, 1.0000000f, 1.0000000f), new Vector4(0.0000000f, 0.5000000f, 1.0000000f, 0.0000000f)} },
-            { "Glass_Frit", new[]{new Vector4(0.0100000f, 0.0100000f, 0.0120000f, 1.0000000f), new Vector4(0.0000000f, 0.9200000f, 1.0000000f, 0.0000000f)} },
-            { "Rubber_Black", new[]{new Vector4(0.0120000f, 0.0120000f, 0.0120000f, 1.0000000f), new Vector4(0.0000000f, 0.2500000f, 1.0000000f, 0.0000000f)} },
-            { "Wiper_Cover", new[]{new Vector4(0.0550000f, 0.0580000f, 0.0500000f, 1.0000000f), new Vector4(0.0000000f, 0.5000000f, 1.0000000f, 0.0000000f)} },
-            { "LED_Red", new[]{new Vector4(0.6000000f, 0.0200000f, 0.0200000f, 1.0000000f), new Vector4(0.0000000f, 0.7000000f, 1.0000000f, 0.0000000f)} },
-            { "LED_White", new[]{new Vector4(0.9000000f, 0.9000000f, 0.8800000f, 1.0000000f), new Vector4(0.0000000f, 0.7000000f, 1.0000000f, 0.0000000f)} },
-            { "Paint_Grey", new[]{new Vector4(0.2000000f, 0.2150000f, 0.2300000f, 1.0000000f), new Vector4(0.0000000f, 0.7250000f, 1.0000000f, 0.0000000f)} },
-            { "Paint_Red", new[]{new Vector4(0.6200000f, 0.0020000f, 0.0100000f, 1.0000000f), new Vector4(0.0000000f, 0.7770000f, 1.0000000f, 0.0000000f)} },
-            { "Grille_Mesh", new[]{new Vector4(1.0000000f, 1.0000000f, 1.0000000f, 1.0000000f), new Vector4(0.5000000f, 0.5000000f, 1.0000000f, 0.0000000f)} },
-            { "Lamp_Housing", new[]{new Vector4(0.6200000f, 0.6300000f, 0.6400000f, 1.0000000f), new Vector4(0.0000000f, 0.6500000f, 1.0000000f, 0.0000000f)} },
-            { "Lamp_Glass", new[]{new Vector4(1.0000000f, 1.0000000f, 1.0000000f, 1.0000000f), new Vector4(1.0000000f, 0.0000000f, 1.0000000f, 0.0000000f)} },
-            { "Lamp_Reflector", new[]{new Vector4(0.8600000f, 0.8600000f, 0.8700000f, 1.0000000f), new Vector4(1.0000000f, 0.7000000f, 1.0000000f, 0.0000000f)} },
-            { "Chrome", new[]{new Vector4(0.9000000f, 0.9000000f, 0.9000000f, 1.0000000f), new Vector4(1.0000000f, 0.9400000f, 1.0000000f, 0.0000000f)} },
-            { "LED_Module", new[]{new Vector4(0.7500000f, 0.7500000f, 0.7700000f, 1.0000000f), new Vector4(1.0000000f, 0.7800000f, 1.0000000f, 0.0000000f)} },
-            { "Alu_Satin", new[]{new Vector4(0.6000000f, 0.6000000f, 0.5800000f, 1.0000000f), new Vector4(0.8500000f, 0.6200000f, 1.0000000f, 0.0000000f)} },
-            { "Chequer_Plate", new[]{new Vector4(0.6600000f, 0.6700000f, 0.6800000f, 1.0000000f), new Vector4(0.8000000f, 0.5800000f, 1.0000000f, 0.0000000f)} },
-            { "Roof_Equipment_Grey", new[]{new Vector4(0.1200000f, 0.1300000f, 0.1400000f, 1.0000000f), new Vector4(0.0000000f, 0.6795000f, 1.0000000f, 0.0000000f)} },
-            { "Paint_DarkGrey", new[]{new Vector4(0.1350000f, 0.1300000f, 0.1250000f, 1.0000000f), new Vector4(0.0000000f, 0.6795000f, 1.0000000f, 0.0000000f)} },
-            { "Steel_Brushed", new[]{new Vector4(0.6200000f, 0.6200000f, 0.6300000f, 1.0000000f), new Vector4(1.0000000f, 0.6800000f, 1.0000000f, 0.0000000f)} },
-            { "Insulator_Silicone", new[]{new Vector4(0.1800000f, 0.1900000f, 0.2000000f, 1.0000000f), new Vector4(0.0000000f, 0.4500000f, 1.0000000f, 0.0000000f)} },
-            { "Copper_Busbar", new[]{new Vector4(0.8500000f, 0.5000000f, 0.3200000f, 1.0000000f), new Vector4(1.0000000f, 0.7000000f, 1.0000000f, 0.0000000f)} },
-            { "Pan_Aluminium", new[]{new Vector4(0.3100000f, 0.3200000f, 0.3400000f, 1.0000000f), new Vector4(0.9000000f, 0.6500000f, 1.0000000f, 0.0000000f)} },
-            { "Carbon_Strip", new[]{new Vector4(0.0100000f, 0.0100000f, 0.0100000f, 1.0000000f), new Vector4(0.0000000f, 0.4500000f, 1.0000000f, 0.0000000f)} },
-            { "Pan_Frame_Grey", new[]{new Vector4(0.1600000f, 0.1700000f, 0.1800000f, 1.0000000f), new Vector4(0.2000000f, 0.6990000f, 1.0000000f, 0.0000000f)} },
-            { "Brake_Disc", new[]{new Vector4(0.4500000f, 0.4500000f, 0.4600000f, 1.0000000f), new Vector4(1.0000000f, 0.6200000f, 1.0000000f, 0.0000000f)} },
-            { "Bogie_Grey", new[]{new Vector4(0.0300000f, 0.0320000f, 0.0320000f, 1.0000000f), new Vector4(0.0000000f, 0.6470000f, 1.0000000f, 0.0000000f)} },
-            { "Hose_Rubber", new[]{new Vector4(0.0150000f, 0.0150000f, 0.0150000f, 1.0000000f), new Vector4(0.0000000f, 0.2000000f, 1.0000000f, 0.0000000f)} },
-            { "Spring_Pad", new[]{new Vector4(0.5500000f, 0.2500000f, 0.1600000f, 1.0000000f), new Vector4(0.0000000f, 0.3000000f, 1.0000000f, 0.0000000f)} },
-            { "Spring_Steel", new[]{new Vector4(0.0350000f, 0.0370000f, 0.0360000f, 1.0000000f), new Vector4(0.3000000f, 0.5500000f, 1.0000000f, 0.0000000f)} },
-            { "Wheel_Web", new[]{new Vector4(0.0500000f, 0.0500000f, 0.0500000f, 1.0000000f), new Vector4(0.4000000f, 0.5000000f, 1.0000000f, 0.0000000f)} },
-            { "Wheel_Tread", new[]{new Vector4(0.7000000f, 0.7000000f, 0.7000000f, 1.0000000f), new Vector4(1.0000000f, 0.7800000f, 1.0000000f, 0.0000000f)} },
-            { "Damper_Black", new[]{new Vector4(0.0200000f, 0.0200000f, 0.0210000f, 1.0000000f), new Vector4(0.0000000f, 0.6500000f, 1.0000000f, 0.0000000f)} },
-            { "Damper_Label", new[]{new Vector4(0.5500000f, 0.0500000f, 0.0400000f, 1.0000000f), new Vector4(0.0000000f, 0.6000000f, 1.0000000f, 0.0000000f)} },
-            { "Track_Clearer", new[]{new Vector4(0.3000000f, 0.1300000f, 0.0800000f, 1.0000000f), new Vector4(0.0000000f, 0.4000000f, 1.0000000f, 0.0000000f)} },
-            { "Underframe_Grey", new[]{new Vector4(0.0300000f, 0.0320000f, 0.0320000f, 1.0000000f), new Vector4(0.0000000f, 0.6145000f, 1.0000000f, 0.0000000f)} },
-            { "Warning_Yellow", new[]{new Vector4(0.8000000f, 0.5500000f, 0.0200000f, 1.0000000f), new Vector4(0.0000000f, 0.5500000f, 1.0000000f, 0.0000000f)} },
-            { "Steel_Galvanised", new[]{new Vector4(1.0000000f, 1.0000000f, 1.0000000f, 1.0000000f), new Vector4(0.7500000f, 0.5000000f, 1.0000000f, 0.0000000f)} },
-            { "Buffer_Face_Steel", new[]{new Vector4(0.0800000f, 0.0770000f, 0.0740000f, 1.0000000f), new Vector4(0.3000000f, 0.4000000f, 1.0000000f, 0.0000000f)} },
-            { "Cock_Red", new[]{new Vector4(0.5500000f, 0.0200000f, 0.0200000f, 1.0000000f), new Vector4(0.0000000f, 0.6000000f, 1.0000000f, 0.0000000f)} },
-            { "Paint_Black_Satin", new[]{new Vector4(0.0180000f, 0.0180000f, 0.0190000f, 1.0000000f), new Vector4(0.0000000f, 0.5500000f, 1.0000000f, 0.0000000f)} },
-        };
-        var slotsByNode = new Dictionary<string, string[]> {
-            { "Cab_Shell_A", new string[]{"Body_Paint", "Interior_Dark", "Cab_Interior_Wall"} },
-            { "Cab_Shell_B", new string[]{"Body_Paint", "Interior_Dark", "Cab_Interior_Wall"} },
-            { "Body_Shell_Machine", new string[]{"Body_Paint"} },
-            { "Cab_Seam_A", new string[]{"Seal_Black"} },
-            { "Cab_Seam_B", new string[]{"Seal_Black"} },
-            { "Text_Trainex", new string[]{"Material.014"} },
-            { "Cab_A_Glazing", new string[]{"Glass_Cab", "Glass_Frit"} },
-            { "Cab_A_Wipers", new string[]{"Rubber_Black", "Wiper_Cover", "LED_Red", "LED_White"} },
-            { "Cab_A_LedgeFittings", new string[]{"Paint_Grey", "Rubber_Black"} },
-            { "Cab_A_LouvreMesh", new string[]{"Paint_Red", "Grille_Mesh"} },
-            { "Cab_A_Lamps", new string[]{"Rubber_Black", "Lamp_Housing", "Lamp_Glass", "Lamp_Reflector", "Chrome", "LED_White", "LED_Module", "Glass_Frit"} },
-            { "Cab_A_FrontFittings", new string[]{"Paint_Red", "Rubber_Black"} },
-            { "Cab_A_DoorFittings", new string[]{"Alu_Satin", "Rubber_Black", "Chequer_Plate", "Chrome", "LED_White"} },
-            { "Cab_B_Glazing", new string[]{"Glass_Cab", "Glass_Frit"} },
-            { "Cab_B_Wipers", new string[]{"Rubber_Black", "Wiper_Cover", "LED_Red", "LED_White"} },
-            { "Cab_B_LedgeFittings", new string[]{"Paint_Grey", "Rubber_Black"} },
-            { "Cab_B_LouvreMesh", new string[]{"Paint_Red", "Grille_Mesh"} },
-            { "Cab_B_Lamps", new string[]{"Rubber_Black", "Lamp_Housing", "Lamp_Glass", "Lamp_Reflector", "Chrome", "LED_White", "LED_Module", "Glass_Frit"} },
-            { "Cab_B_FrontFittings", new string[]{"Paint_Red", "Rubber_Black"} },
-            { "Cab_B_DoorFittings", new string[]{"Alu_Satin", "Rubber_Black", "Chequer_Plate", "Chrome", "LED_White"} },
-            { "Roof_Equipment", new string[]{"Grille_Mesh", "Roof_Equipment_Grey", "Paint_DarkGrey", "Steel_Brushed", "Insulator_Silicone", "Copper_Busbar", "Pan_Aluminium"} },
-            { "PAN_A1_Head", new string[]{"Pan_Aluminium", "Carbon_Strip"} },
-            { "PAN_A1_UpperArm", new string[]{"Pan_Aluminium", "Steel_Brushed"} },
-            { "PAN_A1_LowerArm", new string[]{"Pan_Aluminium", "Steel_Brushed"} },
-            { "PAN_A1_Base", new string[]{"Insulator_Silicone", "Pan_Frame_Grey", "Steel_Brushed"} },
-            { "PAN_A2_Head", new string[]{"Pan_Aluminium", "Carbon_Strip"} },
-            { "PAN_A2_UpperArm", new string[]{"Pan_Aluminium", "Steel_Brushed"} },
-            { "PAN_A2_LowerArm", new string[]{"Pan_Aluminium", "Steel_Brushed"} },
-            { "PAN_A2_Base", new string[]{"Insulator_Silicone", "Pan_Frame_Grey", "Steel_Brushed"} },
-            { "PAN_B1_Head", new string[]{"Pan_Aluminium", "Carbon_Strip"} },
-            { "PAN_B1_UpperArm", new string[]{"Pan_Aluminium", "Steel_Brushed"} },
-            { "PAN_B1_LowerArm", new string[]{"Pan_Aluminium", "Steel_Brushed"} },
-            { "PAN_B1_Base", new string[]{"Insulator_Silicone", "Pan_Frame_Grey", "Steel_Brushed"} },
-            { "PAN_B2_Head", new string[]{"Pan_Aluminium", "Carbon_Strip"} },
-            { "PAN_B2_UpperArm", new string[]{"Pan_Aluminium", "Steel_Brushed"} },
-            { "PAN_B2_LowerArm", new string[]{"Pan_Aluminium", "Steel_Brushed"} },
-            { "PAN_B2_Base", new string[]{"Insulator_Silicone", "Pan_Frame_Grey", "Steel_Brushed"} },
-            { "Bogie_1_Discs", new string[]{"Brake_Disc"} },
-            { "Bogie_1", new string[]{"Bogie_Grey", "Hose_Rubber", "Spring_Pad", "Spring_Steel", "Wheel_Web", "Wheel_Tread", "Steel_Brushed", "Damper_Black", "LED_Red", "Damper_Label", "Track_Clearer"} },
-            { "Bogie_2_Discs", new string[]{"Brake_Disc"} },
-            { "Bogie_2", new string[]{"Bogie_Grey", "Hose_Rubber", "Spring_Pad", "Spring_Steel", "Wheel_Web", "Wheel_Tread", "Steel_Brushed", "Damper_Black", "LED_Red", "Damper_Label", "Track_Clearer"} },
-            { "Underframe", new string[]{"Underframe_Grey", "Grille_Mesh", "Steel_Brushed", "Warning_Yellow", "Chequer_Plate", "Steel_Galvanised"} },
-            { "FrontEnd_A_Housings", new string[]{"Paint_DarkGrey"} },
-            { "FrontEnd_A", new string[]{"Chequer_Plate", "Steel_Galvanised", "Steel_Brushed", "Paint_DarkGrey", "Buffer_Face_Steel", "Cock_Red", "Rubber_Black", "Warning_Yellow", "Paint_Black_Satin"} },
-            { "FrontEnd_B_Housings", new string[]{"Paint_DarkGrey"} },
-            { "FrontEnd_B", new string[]{"Chequer_Plate", "Steel_Galvanised", "Steel_Brushed", "Paint_DarkGrey", "Buffer_Face_Steel", "Cock_Red", "Rubber_Black", "Warning_Yellow", "Paint_Black_Satin"} },
-            { "FrontEnd_A_Skirt", new string[]{"Paint_DarkGrey", "Rubber_Black"} },
-            { "FrontEnd_B_Skirt", new string[]{"Paint_DarkGrey", "Rubber_Black"} },
-            { "DEC_AL_CabNo", new string[]{"Decal_cab_2d"} },
-            { "DEC_AL_Warn", new string[]{"Decal_warn_hv"} },
-            { "DEC_AR_CabNo", new string[]{"Decal_cab_2d"} },
-            { "DEC_AR_Warn", new string[]{"Decal_warn_hv"} },
-            { "DEC_AL_WarnRoof", new string[]{"Decal_warn_hv"} },
-            { "DEC_AR_WarnRoof", new string[]{"Decal_warn_hv"} },
-            { "DEC_BL_CabNo", new string[]{"Decal_cab_1d"} },
-            { "DEC_BL_Warn", new string[]{"Decal_warn_hv"} },
-            { "DEC_BR_CabNo", new string[]{"Decal_cab_1d"} },
-            { "DEC_BR_Warn", new string[]{"Decal_warn_hv"} },
-            { "DEC_BL_WarnRoof", new string[]{"Decal_warn_hv"} },
-            { "DEC_BR_WarnRoof", new string[]{"Decal_warn_hv"} },
-            { "Band_Apertures", new string[]{"Rubber_Black"} },
-            { "DEC_L_Dim1898", new string[]{"Decal_dim1898_t"} },
-            { "DEC_L_Dim950", new string[]{"Decal_dim950_t"} },
-            { "DEC_L_DK", new string[]{"Decal_dk_panel_b"} },
-            { "DEC_L_CMR", new string[]{"Decal_cmr_label"} },
-            { "DEC_L_KE", new string[]{"Decal_ke_mark"} },
-            { "DEC_L_Brakes", new string[]{"Decal_yellow_panel"} },
-            { "DEC_L_BrakeTable", new string[]{"Decal_brake_table"} },
-            { "DEC_L_Jack1", new string[]{"Decal_jack_mark"} },
-            { "DEC_L_Jack2", new string[]{"Decal_jack_mark"} },
-            { "DEC_L_Jack3", new string[]{"Decal_jack_mark"} },
-            { "DEC_L_Plate", new string[]{"Decal_siemens_plate_t"} },
-            { "DEC_BL_Pic250", new string[]{"Decal_pic_250b"} },
-            { "DEC_BL_R80", new string[]{"Decal_r80b"} },
-            { "DEC_AL_LblLock", new string[]{"Decal_lbl_lock"} },
-            { "DEC_AL_LblRear", new string[]{"Decal_lbl_rear"} },
-            { "DEC_BL_LblLock", new string[]{"Decal_lbl_lock"} },
-            { "DEC_BL_LblFoot", new string[]{"Decal_lbl_tall"} },
-            { "DEC_BL_LblRear", new string[]{"Decal_lbl_small"} },
-            { "DEC_R_Dim1898", new string[]{"Decal_dim1898_t"} },
-            { "DEC_R_Dim950", new string[]{"Decal_dim950_t"} },
-            { "DEC_R_DK", new string[]{"Decal_dk_panel_b"} },
-            { "DEC_R_CMR", new string[]{"Decal_cmr_label"} },
-            { "DEC_R_KE", new string[]{"Decal_ke_mark"} },
-            { "DEC_R_Brakes", new string[]{"Decal_yellow_panel"} },
-            { "DEC_R_BrakeTable", new string[]{"Decal_brake_table"} },
-            { "DEC_R_Jack1", new string[]{"Decal_jack_mark"} },
-            { "DEC_R_Jack2", new string[]{"Decal_jack_mark"} },
-            { "DEC_R_Jack3", new string[]{"Decal_jack_mark"} },
-            { "DEC_AR_Pic250", new string[]{"Decal_pic_250b"} },
-            { "DEC_AR_R80", new string[]{"Decal_r80b"} },
-            { "DEC_AR_LblLock", new string[]{"Decal_lbl_lock"} },
-            { "DEC_AR_LblFoot", new string[]{"Decal_lbl_tall"} },
-            { "DEC_AR_LblRear", new string[]{"Decal_lbl_small"} },
-            { "DEC_BR_LblLock", new string[]{"Decal_lbl_lock"} },
-            { "DEC_BR_LblRear", new string[]{"Decal_lbl_rear"} },
-        };
-        // Imported renderer fallback handles scenes whose prefab instance has
-        // lost its corresponding-source link, but still references the same mesh.
-        const string glbPath="Assets/TRAINEX/Models/TRAINEX_Cabin.glb";
-        var imported=AssetDatabase.LoadAssetAtPath<GameObject>(glbPath);
-        if(!imported){Debug.LogError("TRAINEX: cannot load imported GLB root");return;}
-        var sourceByName=new Dictionary<string, MeshRenderer>();
-        var duplicates=new HashSet<string>();
-        foreach(var r in imported.GetComponentsInChildren<MeshRenderer>(true)){
-            if(sourceByName.ContainsKey(r.name))duplicates.Add(r.name);
-            else sourceByName.Add(r.name,r);
-        }
-        var cache=new Dictionary<string, Material>();
-        var glass=AssetDatabase.LoadAssetAtPath<Material>(GlassPath);
-        int restored=0,skipped=0;
-        foreach(var renderer in model.GetComponentsInChildren<MeshRenderer>(true)){
-            if(!slotsByNode.TryGetValue(renderer.name,out var expected))continue;
-            var mesh=renderer.GetComponent<MeshFilter>();
-            var source=PrefabUtility.GetCorrespondingObjectFromSource(renderer);
-            if(!source && !duplicates.Contains(renderer.name))sourceByName.TryGetValue(renderer.name,out source);
-            var sm=source?source.GetComponent<MeshFilter>():null;
-            if(!mesh||!sm||!mesh.sharedMesh||mesh.sharedMesh!=sm.sharedMesh){
-                skipped++;Debug.LogWarning("TRAINEX exterior: source mesh mismatch "+renderer.name,renderer);continue;
-            }
-            var current=renderer.sharedMaterials;
-            var originals=source.sharedMaterials;
-            if(originals.Length!=expected.Length||current.Length!=expected.Length||mesh.sharedMesh.subMeshCount!=expected.Length){
-                skipped++;Debug.LogWarning("TRAINEX exterior: slot count mismatch "+renderer.name,renderer);continue;
-            }
-            // glTFast may reorder primitives. Verify the same material multiset;
-            // then use the imported renderer's actual submesh order, never raw JSON order.
-            var remaining=new List<string>(expected);
-            bool aligned=true;
-            foreach(var original in originals)
-                if(!original||!remaining.Remove(original.name)){aligned=false;break;}
-            if(!aligned||remaining.Count!=0){
-                skipped++;Debug.LogWarning("TRAINEX exterior: material name mismatch "+renderer.name,renderer);continue;
-            }
-            for(int i=0;i<originals.Length;i++){
-                Material original=originals[i],target=original;
-                if(IsCabGlass(original)&&glass)target=glass;
-                else if(specs.TryGetValue(original.name,out var spec)){
-                    if(!cache.TryGetValue(original.name,out target)){
-                        string assetName="TRAINEX_Exterior_"+original.name;
-                        string assetPath="Assets/TRAINEX/Settings/"+assetName+".mat";
-                        target=AssetDatabase.LoadAssetAtPath<Material>(assetPath);
-                        if(!target){target=new Material(shader){name=assetName};AssetDatabase.CreateAsset(target,assetPath);}
-                        Undo.RecordObject(target,"TRAINEX PBR material");
-                        // Reset shader/keywords to avoid stale transparent or unlit state.
-                        target.shader=shader;
-                        target.shaderKeywords=new string[0];
-                        var c=spec[0];var p=spec[1];
-                        target.SetColor("_BaseColor",new Color(c.x,c.y,c.z,c.w).gamma);
-                        target.SetTexture("_BaseMap",null);
-                        target.SetFloat("_WorkflowMode",1);
-                        target.SetFloat("_Metallic",p.x);
-                        target.SetFloat("_Smoothness",p.y);
-                        target.SetFloat("_Cull",p.z>.5f?(float)CullMode.Off:(float)CullMode.Back);
-                        target.SetFloat("_Surface",0);
-                        target.SetFloat("_AlphaClip",0);
-                        target.SetFloat("_ZWrite",1);
-                        target.SetFloat("_SrcBlend",(float)BlendMode.One);
-                        target.SetFloat("_DstBlend",(float)BlendMode.Zero);
-                        target.SetFloat("_SrcBlendAlpha",(float)BlendMode.One);
-                        target.SetFloat("_DstBlendAlpha",(float)BlendMode.Zero);
-                        target.SetFloat("_ReceiveShadows",1);
-                        target.SetFloat("_SpecularHighlights",1);
-                        target.SetFloat("_EnvironmentReflections",1);
-                        target.SetOverrideTag("RenderType","Opaque");
-                        target.renderQueue=(int)RenderQueue.Geometry;
-                        target.SetShaderPassEnabled("ShadowCaster",true);
-                        target.SetShaderPassEnabled("DepthOnly",true);
-                        EditorUtility.SetDirty(target);
-                        cache.Add(original.name,target);
-                    }
+        var glass = AssetDatabase.LoadAssetAtPath<Material>(GlassPath);
+        int restored = 0;
+        foreach (var renderer in model.GetComponentsInChildren<MeshRenderer>(true)) {
+            if (renderer.name.StartsWith("CUT_", StringComparison.OrdinalIgnoreCase)) continue;
+            var source = PrefabUtility.GetCorrespondingObjectFromSource(renderer);
+            if (!source) continue;
+            var mesh = renderer.GetComponent<MeshFilter>();
+            var sourceMesh = source.GetComponent<MeshFilter>();
+            if (!mesh || !sourceMesh || mesh.sharedMesh != sourceMesh.sharedMesh) continue;
+            var current = renderer.sharedMaterials;
+            var originals = source.sharedMaterials;
+            if (current.Length != originals.Length) continue;
+            bool dirty = false;
+            for (int i = 0; i < current.Length; i++) {
+                var original = originals[i];
+                if (!original) continue;
+                var previous = current[i];
+                bool generated = previous && previous.name.StartsWith("TRAINEX_Exterior_", StringComparison.Ordinal)
+                    && AssetDatabase.GetAssetPath(previous).StartsWith("Assets/TRAINEX/Settings/", StringComparison.Ordinal);
+                if (IsCabGlass(original) && glass) {
+                    if (previous != glass) { current[i] = glass; dirty = true; }
+                } else if (generated || IsLegacyOpaque(previous) || !previous) {
+                    current[i] = original; dirty = true; restored++;
                 }
-                // Textured/emissive/transmission materials retain the original
-                // glTFast material instead of being turned into a flat color.
-                current[i]=target;restored++;
             }
-            Undo.RecordObject(renderer,"TRAINEX restore verified exterior slots");
-            renderer.sharedMaterials=current;
+            if (!dirty) continue;
+            Undo.RecordObject(renderer, "Restore current GLB material slots");
+            renderer.sharedMaterials = current;
             PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
             EditorUtility.SetDirty(renderer);
         }
-        Debug.Log($"TRAINEX exterior: {restored} source-verified slots restored; {skipped} renderers skipped. If the main livery is absent from Body_Paint, bake it in Blender and re-export.");
+        Debug.Log("TRAINEX: restored " + restored + " generated material overrides from current GLB. Procedural Blender materials require baked textures.");
     }
 
     static void ApplyCabinOcclusion(Transform model)
@@ -586,12 +392,12 @@ public static class TrainexDaylightRepair
             RenderSettings.skybox=sky;EditorUtility.SetDirty(sky);
         }
         RenderSettings.defaultReflectionMode=DefaultReflectionMode.Skybox;
-        RenderSettings.reflectionIntensity=.65f;
+        RenderSettings.reflectionIntensity=.85f;
         RenderSettings.ambientMode=AmbientMode.Trilight;
         // Ambient is indirect fill, kept deliberately low inside the opaque cabin.
-        RenderSettings.ambientSkyColor=new Color(.32f,.37f,.43f);
-        RenderSettings.ambientEquatorColor=new Color(.23f,.25f,.27f);
-        RenderSettings.ambientGroundColor=new Color(.15f,.15f,.14f);
+        RenderSettings.ambientSkyColor=new Color(.38f,.38f,.38f);
+        RenderSettings.ambientEquatorColor=new Color(.30f,.30f,.30f);
+        RenderSettings.ambientGroundColor=new Color(.19f,.19f,.19f);
         RenderSettings.ambientIntensity=1f;
         foreach(var root in scene.GetRootGameObjects()){
             foreach(var light in root.GetComponentsInChildren<Light>(true)){
