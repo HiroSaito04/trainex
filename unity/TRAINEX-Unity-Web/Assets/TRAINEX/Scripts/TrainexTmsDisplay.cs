@@ -194,7 +194,7 @@ namespace Trainex {
             if(float.IsNaN(acc)||float.IsInfinity(acc))acc=0;
             string acceleration=(acc<0f?"-":"+")+Mathf.Abs(acc).ToString("0.000",System.Globalization.CultureInfo.InvariantCulture);
             int mode=Mode(s);
-            string signature=firstScreen?date+"/"+clock+"/"+speed+"/"+Mathf.RoundToInt(s.speed*2)"/"+mode+"/"+acceleration+"/"+actualAcceleration:
+            string signature=firstScreen?date+"/"+clock+"/"+speed+"/"+Mathf.RoundToInt(s.speed*2)+"/"+mode+"/"+acceleration+"/"+actualAcceleration:
                 date+"/"+clock+"/"+speed+"/"+s.emergencyBrake+"/"+s.emergencyBrakeReleasing+"/"+s.leftDoorState+"/"+s.rightDoorState+"/"+topRowIsLeft;
             if(lastSignature==signature)return;
             lastSignature=signature;

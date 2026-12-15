@@ -1,6 +1,7 @@
 {
   "sourceFile": "TRAiNEX_Cabin_Final_Design.blend",
   "cameraName": "User_Default_POV",
+  "sourceFrame": 8,
   "positionBlender": [
     -6.642548084259033,
     101.98835754394531,
@@ -22,6 +23,5 @@
     -0.0004993528127670288
   ],
   "lensMillimeters": 20.0,
-  "sensorWidthMillimeters": 36.0,
   "verticalFieldOfView": 53.70162658790905
 }
