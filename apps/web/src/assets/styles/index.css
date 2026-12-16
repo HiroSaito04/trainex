@@ -9,3 +9,8 @@
 @import "./components/forms.css";
 @import "./components/status.css";
 @import "./pages/content.css";
+
+/* Prevent document-level sideways drift; local scrollable controls remain usable. */
+html, body {max-width:100%; overflow-x:clip; overscroll-behavior-x:none;}
+#root {min-width:0; max-width:100%; overflow-x:clip;}
+@supports not (overflow:clip) {html,body,#root {overflow-x:hidden;}}

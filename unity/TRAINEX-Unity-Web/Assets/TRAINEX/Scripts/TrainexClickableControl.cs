@@ -18,8 +18,8 @@ namespace Trainex {
             foreach(var pose in caps) if(pose.node == cap) return;
             caps.Add(new CapPose{node=cap,rest=cap.localPosition,offset=cap.parent.InverseTransformVector(worldOffset)});
         }
-        void Awake() {
-            bool red = name == "Emergency_Brake_Button";
+        void Start() {
+            bool red = name == "Emergency_Brake_Button" || name == "EMERGENCY_Brake_SButton";
             bool horn = name == "Horn_Button";
             bool vigilance = name.StartsWith("Vigilance_Button", System.StringComparison.Ordinal);
             // Audited GLB: group +Z is the outward panel normal, except red (+Y).
@@ -33,7 +33,7 @@ namespace Trainex {
                 if((red && (n.StartsWith("16_Red_Switch_Retaining_Neck") || n.StartsWith("17_Red_Inner_Collar_Rim") ||
                     n.StartsWith("19_Red_Upper_Crown") || n.StartsWith("20_Cap_Upper_Molded_Seam"))) ||
                    (horn && n.StartsWith("02 | Pale actuator skirt")) ||
-                   (vigilance && (n.StartsWith("04_GREEN_LENS_ILLUMINATED_FACE") ||
+                   (vigilance && ((n.StartsWith("04_GREEN_LENS_ILLUMINATED_FACE") || n.StartsWith("04_GREEN_BUTTON_FACE")) ||
                     n.StartsWith("05_GREEN_LENS_TOP_REFLECTION") || n.StartsWith("06_GREEN_LENS_LEFT_REFLECTION"))))
                     AddCap(child,offset);
             }
@@ -58,7 +58,7 @@ namespace Trainex {
         public void Press() {
             if(pressed || bridge==null || string.IsNullOrEmpty(commandType))return;
             // Legacy red reset control is inactive; the shared engine owns EB recovery.
-            if(name=="Emergency_Brake_Button" || commandType=="EMERGENCY_BRAKE_RELEASE" || commandType=="EMERGENCY_BRAKE_RESET")return;
+            if(commandType=="EMERGENCY_BRAKE_RELEASE" || commandType=="EMERGENCY_BRAKE_RESET")return;
             pressed=true;holding=holdCommand;pressedUntil=Time.unscaledTime+.11f;
             stroke=1f;ApplyStroke();
             bridge.Submit(commandType,commandValue);

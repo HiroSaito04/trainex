@@ -64,16 +64,20 @@ namespace Trainex {
         Component FindControl(Vector2 viewport) {
             if(viewport.x<0 || viewport.x>1 || viewport.y<0 || viewport.y>1)return null;
             Ray ray=driverCamera.ViewportPointToRay(new Vector3(viewport.x,viewport.y,0));
-            if (!Physics.Raycast(ray,out var hit,7f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Collide)) return null;
+            var hits=Physics.RaycastAll(ray,7f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Collide);
+            System.Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));
+            foreach(var hit in hits) {
             if(gripTargets.TryGetValue(hit.collider,out var grip) && grip!=null && grip.isActiveAndEnabled)return grip;
             var handle=hit.collider.GetComponentInParent<TrainexMasterHandleDrag>();
             if(handle!=null && handle.isActiveAndEnabled)return handle;
             var button=hit.collider.GetComponentInParent<TrainexClickableControl>();
-            if(button==null || !button.isActiveAndEnabled || button.bridge==null ||
-                string.IsNullOrEmpty(button.commandType) || button.name=="Emergency_Brake_Button" ||
-                button.commandType=="EMERGENCY_BRAKE_ACTIVATE" || button.commandType=="EMERGENCY_BRAKE_RELEASE" ||
-                button.commandType=="EMERGENCY_BRAKE_RESET")return null;
-            return button;
+                if(button==null || !button.isActiveAndEnabled || button.bridge==null ||
+                    string.IsNullOrEmpty(button.commandType)) continue;
+                if(button.commandType=="EMERGENCY_BRAKE_RELEASE" ||
+                    button.commandType=="EMERGENCY_BRAKE_RESET") return null;
+                return button;
+            }
+            return null;
         }
         Vector2 PointerPixels(CabPointer p) => new Vector2(p.x*p.cssWidth,p.y*p.cssHeight);
         void PressControl(Component control,CabPointer p){

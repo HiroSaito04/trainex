@@ -11,8 +11,7 @@ public class TrainexNaturalLandscape : EditorWindow
     public int treeBudget=1200, shrubBudget=650;
     public float nearDistance=100, hillHeight=65;
     Vector2 scroll;
-    [MenuItem("TRAINEX/Rendering/Build Asset-Based Countryside")]
-    static void Open(){GetWindow<TrainexNaturalLandscape>("Natural countryside");}
+    public static void Open(){GetWindow<TrainexNaturalLandscape>("Natural countryside");}
     void OnGUI(){
         scroll=EditorGUILayout.BeginScrollView(scroll);
         EditorGUILayout.HelpBox("Assign imported, textured URP vegetation prefabs with authored LODs. Assign seamless ground textures. No artificial trees are generated.",MessageType.Info);
@@ -107,7 +106,7 @@ public class TrainexNaturalLandscape : EditorWindow
             Place(understory[rng.Next(understory.Length)],root.transform,tr,x,z,rng,.65f,1.4f,true);shrubs++;
         }
         foreach(var go in scene.GetRootGameObjects()){
-            if(go!=root&&(go.name=="TRAINEX_Landscape3D"||go.name=="TRAINEX_NaturalCountryside")){
+            if(go!=root&&(go.name=="TRAINEX_Landscape3D"||go.name=="TRAINEX_NaturalCountryside"||go.name=="TRAINEX_PackagedCountryside")){
                 Undo.RecordObject(go,"Disable old landscape");go.SetActive(false);
             }
         }

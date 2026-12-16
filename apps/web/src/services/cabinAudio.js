@@ -2,8 +2,10 @@
 const phrases = Object.freeze({
   welcome: "Welcome to the driver cabin!",
   "doors-open": "Doors open.",
-  "left-open": "Left doors open.",
-  "right-open": "Right doors open.",
+  "left-opening": "Left doors opening.",
+  "right-opening": "Right doors opening.",
+  "left-open": "Left doors opened.",
+  "right-open": "Right doors opened.",
   "left-closing": "Left door closing.",
   "left-closed": "Left doors closed.",
   "right-closing": "Right doors closing.",
@@ -285,7 +287,8 @@ export function createCabinAudio({
             state.sessionId === sessionId &&
             (state.left === "OPEN" || state.right === "OPEN")
           )
-            enqueue("doors-open");
+            if (state.left === "OPEN") enqueue("left-open");
+            if (state.right === "OPEN") enqueue("right-open");
         }, 2000);
       }
       return;
@@ -295,7 +298,8 @@ export function createCabinAudio({
       clearIntro();
     for (const side of ["left", "right"]) {
       if (previous[side] === next[side]) continue;
-      if (next[side] === "CLOSING") enqueue(side + "-closing");
+      if (next[side] === "OPENING") enqueue(side + "-opening");
+      else if (next[side] === "CLOSING") enqueue(side + "-closing");
       else if (previous[side] === "CLOSING" && next[side] === "CLOSED")
         enqueue(side + "-closed");
       else if (next[side] === "OPEN") enqueue(side + "-open");

@@ -394,6 +394,8 @@ export default function UnityCabViewer({
   const [bootAttempt, setBootAttempt] = useState(0);
   const [booting, setBooting] = useState(false);
   const bootLock = useRef(false);
+  const fatalRef = useRef(false);
+  const quitRef = useRef(Promise.resolve());
   const pendingStart = useRef(false);
   const [phase, setPhase] = useState("Ready to launch");
   const [progress, setProgress] = useState(0);
@@ -455,8 +457,25 @@ export default function UnityCabViewer({
     };
     window.addEventListener("blur", release);
     document.addEventListener("visibilitychange", visibility);
+    let failed = false;
+    const fatal = (message) => {
+      if (canceled || failed) return true;
+      failed = true;
+      fatalRef.current = true;
+      console.error("TRAINEX Unity runtime:", message);
+      unityRef.current = null;
+      renderBudget?.dispose();
+      pendingStart.current = false;
+      bootLock.current = false;
+      setBooting(false); setLoaded(false); setSceneReady(false);
+      setError("The 3D runtime stopped unexpectedly. Use Start to restart the 3D view without refreshing the website. If using Messenger, open the site in Chrome or Safari.");
+      return true;
+    };
+    const canvas = canvasRef.current;
+    const contextLost = (event) => { event.preventDefault(); fatal("WebGL context lost"); };
+    canvas?.addEventListener("webglcontextlost", contextLost);
     const onCommand = (event) => {
-      if (!readyRef.current || !sendRef.current) return;
+      if (canceled || failed || !readyRef.current || !sendRef.current) return;
       const detail = event.detail ?? {};
       if (typeof detail.type !== "string" || !detail.type) return;
       const value =
@@ -470,7 +489,6 @@ export default function UnityCabViewer({
       // Ignore the legacy red reset control in older Unity builds.
       if (
         [
-          "EMERGENCY_BRAKE_ACTIVATE",
           "EMERGENCY_BRAKE_RELEASE",
           "EMERGENCY_BRAKE_RESET",
         ].includes(detail.type)
@@ -487,14 +505,15 @@ export default function UnityCabViewer({
       )
         void audioService.playCabinButtonClick(type);
       if (type === "HORN_SET") hornHeld.current = value === true;
-      Promise.resolve(
-        sendRef.current({
+      Promise.resolve().then(() => {
+        if (canceled || failed) return;
+        return sendRef.current({
           type,
           value,
           source: "3d",
           sessionId: getTrainexSnapshot().sessionId,
-        }),
-      )
+        });
+      })
         .then((result) => {
           if (result?.accepted === false)
             setError(result.reason ?? "TRAINEX rejected the command.");
@@ -502,19 +521,14 @@ export default function UnityCabViewer({
         .catch((err) => setError(String(err?.message ?? err)));
     };
     const onUnityReady = () => {
-      if (canceled) return;
-      setSceneReady(true);
-      if (!instance) return;
-      instance.SendMessage(
-        "TRAINEX_Bridge",
-        "ApplyTrainStateJson",
-        JSON.stringify({ ...stateRef.current, ...localCabClock() }),
-      );
+      if (!canceled && !failed) setSceneReady(true);
     };
     window.addEventListener("trainex-unity-command", onCommand);
     window.addEventListener("trainex-unity-ready", onUnityReady);
     async function initialize() {
       try {
+        await quitRef.current;
+        if (canceled) return;
         const result = await fetch("/unity/trainex-manifest.json", {
           cache: "no-cache",
           signal: controller.signal,
@@ -553,6 +567,8 @@ export default function UnityCabViewer({
           companyName: "TRAINEX",
           productName: "TRAINEX Unity Driver Cabin",
           productVersion: "0.1",
+          errorHandler: fatal,
+          showBanner: (message, type) => { if (type === "error") fatal(message); else console.warn(message); },
           // The browser owns canvas backing dimensions, not the CSS layout.
           devicePixelRatio: 1,
           matchWebGLToCanvasSize: false,
@@ -567,22 +583,19 @@ export default function UnityCabViewer({
             setPhase("Loading Interactive 3D Driver Cabin");
           },
         );
-        if (canceled) {
-          void instance.Quit?.();
+        if (canceled || failed) {
+          void Promise.resolve().then(() => instance.Quit?.()).catch(console.warn);
           return;
         }
         unityRef.current = instance;
         renderBudget.start();
         setLoaded(true);
         setPhase("Unity Driver Cabin ready");
-        instance.SendMessage(
-          "TRAINEX_Bridge",
-          "ApplyTrainStateJson",
-          JSON.stringify({ ...stateRef.current, ...localCabClock() }),
-        );
+
       } catch (err) {
-        if (!canceled) {
-          setError(String(err?.message ?? err));
+        if (!canceled && !failed) {
+          console.error(err);
+          setError("Unable to start the 3D runtime. Reload the page or open it in Chrome or Safari.");
           setPhase("Unity unavailable");
           setBooting(false);
           setLoaded(false);
@@ -597,6 +610,7 @@ export default function UnityCabViewer({
       release();
       canceled = true;
       controller.abort();
+      canvas?.removeEventListener("webglcontextlost", contextLost);
       script?.remove();
       renderBudget?.dispose();
       window.removeEventListener("blur", release);
@@ -605,12 +619,13 @@ export default function UnityCabViewer({
       window.removeEventListener("trainex-unity-ready", onUnityReady);
       audioService.cancelCabinAudioV3();
       unityRef.current = null;
-      void instance?.Quit?.();
+      quitRef.current = Promise.resolve().then(() => instance?.Quit?.()).catch(console.warn);
     };
   }, [bootAttempt]);
   // Read accepted state directly from the authoritative store, before React rendering.
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || !sceneReady) return;
+    let frame = 0;
     let previousControls = "";
     const read = () => {
       const snap = getTrainexSnapshot();
@@ -643,7 +658,7 @@ export default function UnityCabViewer({
       const signature = JSON.stringify(discrete);
       if (signature !== previousControls) {
         previousControls = signature;
-        flush(current);
+        if (!frame) frame = requestAnimationFrame(() => { frame = 0; flush(); });
       }
     };
     const unsubscribe = subscribeTrainex(controls);
@@ -651,9 +666,10 @@ export default function UnityCabViewer({
     const interval = window.setInterval(() => flush(), 100);
     return () => {
       unsubscribe();
+      cancelAnimationFrame(frame);
       window.clearInterval(interval);
     };
-  }, [loaded]);
+  }, [loaded, sceneReady]);
   useEffect(() => {
     if (!loaded || !canvasRef.current) return;
     const binding = bindCabPointer(canvasRef.current, unityRef, readyRef, () =>
@@ -679,6 +695,7 @@ export default function UnityCabViewer({
   }, [loaded, sceneReady]);
   async function invoke(action) {
     if (action === "start" && !loaded) {
+      if (fatalRef.current) { fatalRef.current = false; }
       if (bootLock.current) return;
       bootLock.current = true;
       pendingStart.current = true;

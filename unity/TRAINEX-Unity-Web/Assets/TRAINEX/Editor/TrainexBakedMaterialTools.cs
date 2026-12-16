@@ -8,8 +8,7 @@ using UnityEngine.SceneManagement;
 using Trainex;
 
 public static class TrainexBakedMaterialTools {
-    [MenuItem("TRAINEX/Rendering/Restore Baked Materials and Audit", false, 1)]
-    static void Apply() {
+    public static void Apply() {
         var scene = SceneManager.GetActiveScene();
         if (EditorApplication.isPlayingOrWillChangePlaymode ||
             scene.path != "Assets/TRAINEX/Scenes/TRAINEX_DriverCab.unity") {

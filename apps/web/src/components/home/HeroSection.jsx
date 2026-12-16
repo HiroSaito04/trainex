@@ -6,9 +6,9 @@ export default function HeroSection() {
     <section className="hero home-hero" aria-labelledby="home-hero-title">
       <figure className="home-hero-image">
         <img
-          src="/trainex-cabin-preview.png"
-          width="1920"
-          height="1080"
+          src="/trainex-cabin-cover-v2.webp"
+          width="1648"
+          height="928"
           alt="TRAINEX driver cabin with control desk and railway view"
           fetchPriority="high"
         />

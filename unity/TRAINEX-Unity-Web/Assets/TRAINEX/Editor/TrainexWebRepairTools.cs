@@ -13,7 +13,6 @@ using Trainex;
 public static class TrainexWebRepairTools {
     const string TmsPath = "Assets/TRAINEX/TMS/";
 
-    [MenuItem("TRAINEX/1 - Apply Cabin Setup", false, 0)]
     public static void RepairCurrentScene() {
         if (EditorApplication.isPlayingOrWillChangePlaymode) {
             EditorUtility.DisplayDialog("TRAINEX", "Exit Play Mode first.", "OK");
@@ -447,8 +446,7 @@ public static class TrainexDaylightRepair
     }
     // TRAINEX REALISTIC EXTERIOR END
 
-    [MenuItem("TRAINEX/Diagnostics/Inspect Selected Materials", false, 204)]
-    static void InspectMaterials()
+    public static void InspectMaterials()
     {
         foreach (var go in Selection.gameObjects)
             foreach (var renderer in go.GetComponentsInChildren<MeshRenderer>(true))
@@ -459,8 +457,7 @@ public static class TrainexDaylightRepair
 
 internal static class TrainexMaterialAudit {
     const string SourcePrefab = "Assets/TRAINEX/Models/TRAINEX_Cabin.glb";
-    [MenuItem("TRAINEX/Diagnostics/Audit Scene Materials", false, 203)]
-    static void Audit() {
+    public static void Audit() {
         var cameraObj = GameObject.Find("TRAINEX_Driver_Camera");
         var model = GameObject.Find("TRAINEX_Cabin_Source_GLTF");
         if (cameraObj == null || model == null) {
@@ -489,7 +486,6 @@ internal static class TrainexMaterialAudit {
         UnityEngine.Debug.Log("TRAINEX material/camera audit:\n" + report);
         EditorUtility.DisplayDialog("TRAINEX audit (no changes)", report, "OK");
     }
-    [MenuItem("TRAINEX/Diagnostics/Audit Imported GLB Materials", false, 206)]
     public static void AuditMaterials()
     {
         var source = AssetDatabase.LoadAssetAtPath<GameObject>(SourcePrefab);

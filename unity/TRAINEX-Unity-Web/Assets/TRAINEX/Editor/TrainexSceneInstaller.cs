@@ -187,12 +187,10 @@ public static class TrainexSceneInstaller {
         }
         return true;
     }
-    [MenuItem("TRAINEX/Diagnostics/Check URP Pipeline", false, 200)]
-    static void ReportUrp() {
+    public static void ReportUrp() {
         if (CheckUrp()) EditorUtility.DisplayDialog("TRAINEX URP Ready",
             "URP is active. You can safely create the cabin scene. GLB model assets will not be edited.", "OK");
     }
-    [MenuItem("TRAINEX/Advanced/Recreate Cabin Scene", false, 100)]
     public static void CreateCabin() {
         if (EditorApplication.isPlayingOrWillChangePlaymode) return;
         if (!CheckUrp()) return;
@@ -350,8 +348,7 @@ public static class TrainexSceneInstaller {
         EditorSceneManager.SaveOpenScenes();
         Debug.Log("TRAINEX: screen-local overlays opted in; original GLB geometry and materials unchanged.");
     }
-    [MenuItem("TRAINEX/Diagnostics/Verify Imported Meshes", false, 201)]
-    static void VerifyMeshes() {
+    public static void VerifyMeshes() {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
         var instance = UnityEngine.Object.FindObjectsByType<TrainexGlassPreserver>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         if (prefab == null || instance.Length == 0 || instance[0].importedModel == null) {
@@ -378,8 +375,7 @@ public static class TrainexSceneInstaller {
             "Checked " + checkedCount + " imported mesh references. Differences: " + errors +
             ".\n\nOriginal BLEND and GLB files are not edited by the scene generator.", "OK");
     }
-    [MenuItem("TRAINEX/Diagnostics/Audit Camera, Cutters and Glass", false, 202)]
-    static void AuditVisibility() {
+    public static void AuditVisibility() {
         var instance=UnityEngine.Object.FindObjectsByType<TrainexGlassPreserver>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         if (instance.Length==0 || instance[0].importedModel==null) {
             EditorUtility.DisplayDialog("TRAINEX", "Open or create the TRAINEX_DriverCab scene first.", "OK"); return;
@@ -400,7 +396,6 @@ public static class TrainexSceneInstaller {
         Debug.Log("TRAINEX audit: " + report);
         EditorUtility.DisplayDialog("TRAINEX scene audit", report, "OK");
     }
-    [MenuItem("TRAINEX/2 - Build Website", false, 1)]
     public static void BuildWeb() {
         if (EditorApplication.isPlayingOrWillChangePlaymode) {
             EditorUtility.DisplayDialog("TRAINEX", "Exit Play Mode before building.", "OK");
@@ -491,8 +486,7 @@ public static class TrainexCameraPoseTools {
         return selected;
     }
 
-    [MenuItem("TRAINEX/Advanced/Sync Camera From Blender", false, 101)]
-    static void SyncFromBlender() {
+    public static void SyncFromBlender() {
         if (EditorApplication.isPlaying) {
             EditorUtility.DisplayDialog("TRAINEX", "Exit Play mode before syncing the camera.", "OK");
             return;
@@ -548,8 +542,7 @@ public static class TrainexCameraPoseTools {
         }
     }
 
-    [MenuItem("TRAINEX/Advanced/Restore Saved Camera", false, 102)]
-    static void RestoreFromSavedPose() {
+    public static void RestoreFromSavedPose() {
         if (EditorApplication.isPlaying) {
             EditorUtility.DisplayDialog("TRAINEX", "Exit Play mode before changing the editor camera.", "OK");
             return;

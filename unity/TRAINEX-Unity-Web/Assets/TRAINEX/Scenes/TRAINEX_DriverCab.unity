@@ -26,7 +26,7 @@ RenderSettings:
   m_AmbientIntensity: 1
   m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 2100000, guid: a41f9100855b560439f847c345652f45, type: 2}
+  m_SkyboxMaterial: {fileID: 2100000, guid: 33727eed91bcce741bdda272ecae7684, type: 2}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
@@ -4446,7 +4446,7 @@ PrefabInstance:
     - target: {fileID: -3063299871794190411, guid: bd8008a6c8272bf41b4bbe29d8e7cd2b, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: -3923960124306047242, guid: bd8008a6c8272bf41b4bbe29d8e7cd2b, type: 3}
+      objectReference: {fileID: 2100000, guid: 7fc4d5487c757ef4ab3b158f465a7667, type: 2}
     - target: {fileID: -2812597538832559993, guid: bd8008a6c8272bf41b4bbe29d8e7cd2b, type: 3}
       propertyPath: m_Mesh
       value: 
@@ -4462,7 +4462,7 @@ PrefabInstance:
     - target: {fileID: -1332846657662357981, guid: bd8008a6c8272bf41b4bbe29d8e7cd2b, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: -4883320217672966967, guid: bd8008a6c8272bf41b4bbe29d8e7cd2b, type: 3}
+      objectReference: {fileID: 2100000, guid: 4bafc4c406357c64ca08ac5271462b7f, type: 2}
     - target: {fileID: -855285112893598404, guid: bd8008a6c8272bf41b4bbe29d8e7cd2b, type: 3}
       propertyPath: m_CastShadows
       value: 2
@@ -4478,7 +4478,7 @@ PrefabInstance:
     - target: {fileID: 318560228299515789, guid: bd8008a6c8272bf41b4bbe29d8e7cd2b, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: -3923960124306047242, guid: bd8008a6c8272bf41b4bbe29d8e7cd2b, type: 3}
+      objectReference: {fileID: 2100000, guid: 7fc4d5487c757ef4ab3b158f465a7667, type: 2}
     - target: {fileID: 535180081113592655, guid: bd8008a6c8272bf41b4bbe29d8e7cd2b, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -4490,7 +4490,7 @@ PrefabInstance:
     - target: {fileID: 1211375995054201099, guid: bd8008a6c8272bf41b4bbe29d8e7cd2b, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: -4883320217672966967, guid: bd8008a6c8272bf41b4bbe29d8e7cd2b, type: 3}
+      objectReference: {fileID: 2100000, guid: 4bafc4c406357c64ca08ac5271462b7f, type: 2}
     - target: {fileID: 1397319001903391452, guid: bd8008a6c8272bf41b4bbe29d8e7cd2b, type: 3}
       propertyPath: m_CastShadows
       value: 2
@@ -4510,7 +4510,7 @@ PrefabInstance:
     - target: {fileID: 3658851426445033995, guid: bd8008a6c8272bf41b4bbe29d8e7cd2b, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: -3923960124306047242, guid: bd8008a6c8272bf41b4bbe29d8e7cd2b, type: 3}
+      objectReference: {fileID: 2100000, guid: 7fc4d5487c757ef4ab3b158f465a7667, type: 2}
     - target: {fileID: 4889469858533953485, guid: bd8008a6c8272bf41b4bbe29d8e7cd2b, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -4526,7 +4526,7 @@ PrefabInstance:
     - target: {fileID: 5641450497509991111, guid: bd8008a6c8272bf41b4bbe29d8e7cd2b, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: -4883320217672966967, guid: bd8008a6c8272bf41b4bbe29d8e7cd2b, type: 3}
+      objectReference: {fileID: 2100000, guid: 4bafc4c406357c64ca08ac5271462b7f, type: 2}
     - target: {fileID: 5937896891946348346, guid: bd8008a6c8272bf41b4bbe29d8e7cd2b, type: 3}
       propertyPath: m_Mesh
       value: 
@@ -4538,7 +4538,7 @@ PrefabInstance:
     - target: {fileID: 6588113213275034942, guid: bd8008a6c8272bf41b4bbe29d8e7cd2b, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: -4883320217672966967, guid: bd8008a6c8272bf41b4bbe29d8e7cd2b, type: 3}
+      objectReference: {fileID: 2100000, guid: 4bafc4c406357c64ca08ac5271462b7f, type: 2}
     - target: {fileID: 6618024923254332132, guid: bd8008a6c8272bf41b4bbe29d8e7cd2b, type: 3}
       propertyPath: m_LocalScale.x
       value: 0.9998
@@ -4578,7 +4578,7 @@ PrefabInstance:
     - target: {fileID: 7767986441008384202, guid: bd8008a6c8272bf41b4bbe29d8e7cd2b, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: -3923960124306047242, guid: bd8008a6c8272bf41b4bbe29d8e7cd2b, type: 3}
+      objectReference: {fileID: 2100000, guid: 7fc4d5487c757ef4ab3b158f465a7667, type: 2}
     - target: {fileID: 8715648850609845209, guid: bd8008a6c8272bf41b4bbe29d8e7cd2b, type: 3}
       propertyPath: m_Mesh
       value: 

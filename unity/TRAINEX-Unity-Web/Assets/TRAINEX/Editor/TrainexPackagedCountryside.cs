@@ -11,8 +11,7 @@ public class TrainexPackagedCountryside : EditorWindow
     public int treeBudget=260, shrubBudget=180;
     public float nearDistance=85, hillHeight=65;
     Vector2 scroll;
-    [MenuItem("TRAINEX/Rendering/Build Packaged Countryside")]
-    static void Open(){
+    public static void Open(){
         var w=GetWindow<TrainexPackagedCountryside>("Packaged countryside");
         w.LoadAssets();
     }
@@ -66,7 +65,7 @@ public class TrainexPackagedCountryside : EditorWindow
         }
         if(!ground||!found){Debug.LogError("Original Ground or railway bounds missing.");return;}
         if(!EditorUtility.DisplayDialog("TRAiNEX","Build new terrain and imported vegetation? Back up the scene first. Old landscape is retained inactive.","Build","Cancel"))return;
-        const string folder="Assets/TRAINEX/NaturalCountryside";
+        const string folder="Assets/TRAINEX/PackagedCountryside";
         if(!AssetDatabase.IsValidFolder(folder))AssetDatabase.CreateFolder("Assets/TRAINEX","NaturalCountryside");
         var b=ground.bounds;float x0=Mathf.Min(b.min.x,track.min.x-500),z0=Mathf.Min(b.min.z,track.min.z-500);
         float sx=Mathf.Max(b.max.x,track.max.x+500)-x0,sz=Mathf.Max(b.max.z,track.max.z+500)-z0;
@@ -95,7 +94,7 @@ public class TrainexPackagedCountryside : EditorWindow
         }
         data.SetAlphamaps(0,0,weights);
         AssetDatabase.CreateAsset(data,AssetDatabase.GenerateUniqueAssetPath(folder+"/Terrain.asset"));
-        var root=new GameObject("TRAINEX_NaturalCountryside");Undo.RegisterCreatedObjectUndo(root,"Natural countryside");
+        var root=new GameObject("TRAINEX_PackagedCountryside");Undo.RegisterCreatedObjectUndo(root,"Natural countryside");
         var terrain=Terrain.CreateTerrainGameObject(data);terrain.transform.SetParent(root.transform);terrain.transform.position=new Vector3(x0,b.max.y,z0);
         var tr=terrain.GetComponent<Terrain>();tr.drawInstanced=true;tr.heightmapPixelError=8;
         var rng=new System.Random(9137);
@@ -125,7 +124,7 @@ public class TrainexPackagedCountryside : EditorWindow
             Place(understory[rng.Next(understory.Length)],root.transform,tr,x,z,rng,.65f,1.4f,true);shrubs++;
         }
         foreach(var go in scene.GetRootGameObjects()){
-            if(go!=root&&(go.name=="TRAINEX_Landscape3D"||go.name=="TRAINEX_NaturalCountryside")){
+            if(go!=root&&(go.name=="TRAINEX_Landscape3D"||go.name=="TRAINEX_NaturalCountryside"||go.name=="TRAINEX_PackagedCountryside")){
                 Undo.RecordObject(go,"Disable old landscape");go.SetActive(false);
             }
         }
