@@ -7,8 +7,7 @@ using System.Collections.Generic;
 public static class TrainexEnvironmentUpgrade
 {
     const string Root = "Assets/TRAINEX/EnvironmentUpgrade";
-    [MenuItem("TRAINEX/Rendering/Upgrade Railway Environment")]
-    static void Apply()
+    public static void Apply()
     {
         if (EditorApplication.isPlaying || UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "TRAINEX_DriverCab")
         { EditorUtility.DisplayDialog("TRAiNEX", "Open TRAINEX_DriverCab outside Play Mode.", "OK"); return; }

@@ -65,17 +65,27 @@ function LegacyGuideRedirect() {
   );
 }
 export default function App() {
-  const [showSplash, setShowSplash] = useState(true);
+  const [showSplash, setShowSplash] = useState(() => {
+    try { return localStorage.getItem("trainex-splash-seen") !== "1" && sessionStorage.getItem("trainex-splash-seen") !== "1" && location.pathname === "/"; }
+    catch { return location.pathname === "/"; }
+  });
 
+  useEffect(() => {
+    const root = document.documentElement;
+    const old = root.style.overscrollBehaviorX;
+    root.style.overscrollBehaviorX = "none";
+    return () => { root.style.overscrollBehaviorX = old; };
+  }, []);
   // Show once when the web app opens, not on each internal route change.
   useEffect(() => {
+    if (!showSplash) return;
     const duration = window.matchMedia("(prefers-reduced-motion: reduce)")
       .matches
       ? 500
       : SPLASH_DURATION_MS;
-    const timer = window.setTimeout(() => setShowSplash(false), duration);
+    const timer = window.setTimeout(() => { try { sessionStorage.setItem("trainex-splash-seen", "1"); localStorage.setItem("trainex-splash-seen", "1"); } catch {} setShowSplash(false); }, duration);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [showSplash]);
 
   return showSplash ? <SplashScreen /> : <RouterProvider router={router} />;
 }

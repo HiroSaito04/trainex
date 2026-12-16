@@ -18,8 +18,7 @@ public static class TrainexLandscape
         float blend=Mathf.SmoothStep(0,1,Mathf.InverseLerp(12,150,d));
         return blend*(3+12*Noise(x,z,95)+42*Mathf.Pow(Noise(x,z,290),3)+4*Noise(x,z,27));
     }
-    [MenuItem("TRAINEX/Rendering/Build Tropical Landscape")]
-    static void Build() {
+    public static void Build() {
         var scene=SceneManager.GetActiveScene();
         if(EditorApplication.isPlaying || scene.name!="TRAINEX_DriverCab"){EditorUtility.DisplayDialog("TRAiNEX","Open TRAINEX_DriverCab outside Play Mode.","OK");return;}
         MeshRenderer ground=null; Bounds track=new Bounds(); bool found=false;
@@ -206,8 +205,7 @@ public static class TrainexLandscape
         if(old){EditorUtility.CopySerialized(tex,old);Object.DestroyImmediate(tex);return old;}
         AssetDatabase.CreateAsset(tex,p);return tex;
     }
-    [MenuItem("TRAINEX/Rendering/Remove 3D Landscape")]
-    static void Remove(){
+    public static void Remove(){
         if(EditorApplication.isPlaying||SceneManager.GetActiveScene().name!="TRAINEX_DriverCab")return;
         var root=GameObject.Find(RootName);if(root)Undo.DestroyObjectImmediate(root);
         foreach(var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include,FindObjectsSortMode.None))

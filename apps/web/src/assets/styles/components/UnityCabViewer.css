@@ -579,7 +579,7 @@
       var(--palette-rgba-324d6bb5a4),
       var(--palette-rgba-fb0bc9635c)
     ),
-    url("/trainex-cabin-preview.png") center/cover no-repeat;
+    url("/trainex-cabin-cover-v2.webp") center/cover no-repeat;
   box-sizing: border-box;
   padding: 12px max(12px, env(safe-area-inset-right)) 12px
     max(12px, env(safe-area-inset-left));

@@ -16,8 +16,7 @@ public static class TrainexRenderingCalibration
     const string SkyPath = Settings + "TRAINEX_Rendering_Calibration_Sky.mat";
     const string VolumeName = "TRAINEX_Rendering_Calibration";
 
-    [MenuItem("TRAINEX/Rendering/Apply Blender-inspired Lighting", false, 0)]
-    static void Apply()
+    public static void Apply()
     {
         var scene = SceneManager.GetActiveScene();
         if (EditorApplication.isPlayingOrWillChangePlaymode || scene.path != ScenePath ||

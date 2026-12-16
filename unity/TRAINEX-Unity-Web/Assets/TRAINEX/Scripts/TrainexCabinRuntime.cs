@@ -67,6 +67,7 @@ namespace Trainex {
         void Initialize() {
             if (initialized || sourceModelRoot == null) return;
             initialized = true;
+            ConfigureCabinControls();
             // NOTE: this transform is the COMMON PARENT of the original GLB scene
             // roots (Cab_Shell_A, Cab_Shell_B, Elevated_Railroad, Ground, etc.).
             foreach (Transform child in sourceModelRoot) {
@@ -91,6 +92,86 @@ namespace Trainex {
                 });
             }
             InitializeTrackRoute();
+        }
+
+
+        Material doorLamp;
+        bool lampKnown, lampOn;
+        void ConfigureCabinControls() {
+            ConfigureEmergency("Emergency_Brake_Button","18_Red_Mushroom_Cap_Diameter_40mm");
+            ConfigureEmergency("EMERGENCY_Brake_SButton","E_STOP_Red_Mushroom_Button_Actuator");
+            foreach(var t in sourceModelRoot.GetComponentsInChildren<Transform>(true)) {
+                if(!t.name.StartsWith("Vigilance_Button",StringComparison.Ordinal)) continue;
+                foreach(var r in t.GetComponentsInChildren<Renderer>(true)) {
+                    var materials = r.materials;
+                    bool greenCap = r.name.StartsWith("03_GREEN_LENS") ||
+                        r.name.StartsWith("04_GREEN_") || r.name.StartsWith("05_GREEN_LENS") ||
+                        r.name.StartsWith("06_GREEN_LENS");
+                    var lit = greenCap ? Shader.Find("Universal Render Pipeline/Lit") : null;
+                    for (int i = 0; i < materials.Length; i++) {
+                        var m = materials[i];
+                        if (m == null) continue;
+                        if (lit != null) {
+                            // Fresh opaque material: no inherited black texture or emission map.
+                            m = new Material(lit);
+                            m.SetColor("_BaseColor", new Color(.12f, .52f, .19f, 1f));
+                            m.SetFloat("_Metallic", 0f);
+                            m.SetFloat("_Smoothness", .28f);
+                            materials[i] = m;
+                        }
+                        if (m.HasProperty("_EmissiveFactor")) m.SetColor("_EmissiveFactor", Color.black);
+                        if (m.HasProperty("emissiveFactor")) m.SetColor("emissiveFactor", Color.black);
+                        if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", Color.black);
+                        m.DisableKeyword("_EMISSION");
+                    }
+                    r.materials = materials;
+                }
+            }
+            var group=FindModelNode("All_Doors_Closed_Indicator");
+            if(group==null)return;
+            Transform pane=null, rim=null;
+            foreach(var t in group.GetComponentsInChildren<Transform>(true)) {
+                if(t.name.IndexOf("muted unlit system status pane",StringComparison.OrdinalIgnoreCase)>=0) pane=t;
+                if(t.name.StartsWith("Display | glass edge seal",StringComparison.Ordinal)) rim=t;
+            }
+            var shader=Shader.Find("Universal Render Pipeline/Unlit");
+            if(shader==null)return;
+            doorLamp=new Material(shader);
+            if(pane!=null && pane.TryGetComponent<Renderer>(out var renderer)) renderer.material=doorLamp;
+            else if(rim!=null && rim.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh!=null) {
+                // Export omits the actual display pane. Fill only the inset of the measured rim.
+                var b=mf.sharedMesh.bounds;
+                var obj=new GameObject("TRAINEX_DoorStatusPane");
+                obj.transform.SetParent(rim,false);
+                float x=b.extents.x*.84f,y=b.extents.y*.78f;
+                // Choose the exposed side in the imported coordinate system.
+                float side=driverCamera!=null && rim.InverseTransformPoint(driverCamera.transform.position).z<b.center.z ? -1f:1f;
+                float z=(side>0?b.max.z:b.min.z)+side*.002f;
+                var mesh=new Mesh();
+                mesh.vertices=new[]{new Vector3(b.center.x-x,b.center.y-y,z),new Vector3(b.center.x+x,b.center.y-y,z),new Vector3(b.center.x+x,b.center.y+y,z),new Vector3(b.center.x-x,b.center.y+y,z)};
+                mesh.triangles=new[]{0,1,2,0,2,3,2,1,0,3,2,0};
+                mesh.RecalculateBounds();
+                obj.AddComponent<MeshFilter>().sharedMesh=mesh;
+                obj.AddComponent<MeshRenderer>().sharedMaterial=doorLamp;
+            } else { Destroy(doorLamp);doorLamp=null; }
+            if(doorLamp!=null) doorLamp.SetColor("_BaseColor",new Color(.025f,.035f,.03f));
+        }
+        void ConfigureEmergency(string groupName,string capName) {
+            var group=FindModelNode(groupName);var cap=FindModelNode(capName);
+            if(group==null || cap==null || !cap.IsChildOf(group))return;
+            var handler=group.GetComponent<TrainexClickableControl>();
+            if(handler==null)handler=group.gameObject.AddComponent<TrainexClickableControl>();
+            handler.bridge=bridge!=null?bridge:GetComponent<TrainexBridge>();
+            if(handler.bridge==null) handler.bridge=UnityEngine.Object.FindFirstObjectByType<TrainexBridge>();
+            handler.commandType="EMERGENCY_BRAKE_ACTIVATE";handler.commandValue="";handler.holdCommand=false;handler.movingCap=cap;
+            if(group.GetComponent<BoxCollider>()==null)group.gameObject.AddComponent<BoxCollider>();
+        }
+        void UpdateDoorLamp(TrainexState state) {
+            if(doorLamp==null)return;
+            bool on=state.leftDoorState=="CLOSED" && state.rightDoorState=="CLOSED" && state.allDoorsClosed;
+            if(lampKnown && on==lampOn)return;
+            lampKnown=true;lampOn=on;
+            doorLamp.SetColor("_BaseColor",on?new Color(.04f,.85f,.16f):new Color(.025f,.035f,.03f));
         }
 
         Transform FindModelNode(string nodeName) {
@@ -237,6 +318,7 @@ namespace Trainex {
         public void ApplyState(TrainexState state) {
             Initialize();
             if (state == null) return;
+            UpdateDoorLamp(state);
             if (!float.IsNaN(state.distanceMeters) && !float.IsInfinity(state.distanceMeters))
                 targetTravel = Mathf.Max(0f,state.distanceMeters)*Mathf.Max(0f,movementScale);
             targetMasterAngle = Notch(state.masterHandle) * degreesPerNotch;

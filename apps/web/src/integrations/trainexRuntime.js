@@ -24,6 +24,9 @@ export function initializeTrainexRuntime() {
     getSessionId: () => engine.getSessionInfo().sessionId,
   });
 
+  let lastStartOptions = {};
+  let resetInFlight = null;
+
   const runtime = {
     getState() {
       return engine.getState();
@@ -46,6 +49,7 @@ export function initializeTrainexRuntime() {
     },
 
     startSession(options = {}) {
+      lastStartOptions = { ...options };
       inputManager.resetSequenceHistory();
       return engine.startSession(options);
     },
@@ -59,8 +63,15 @@ export function initializeTrainexRuntime() {
     },
 
     resetSession() {
-      inputManager.resetSequenceHistory();
-      return engine.resetSession();
+      if (resetInFlight) return resetInFlight;
+      // End/start is the working lifecycle; keep the existing engine and Unity instance.
+      resetInFlight = (async () => {
+        const ended = await engine.endSession();
+        if (ended?.accepted === false) return ended;
+        inputManager.resetSequenceHistory();
+        return await engine.startSession(lastStartOptions);
+      })().finally(() => { resetInFlight = null; });
+      return resetInFlight;
     },
 
     endSession() {
