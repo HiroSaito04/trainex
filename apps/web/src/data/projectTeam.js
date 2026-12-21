@@ -5,13 +5,13 @@ export const projectTeam = [
     id: "myakka",
     name: "Myakka M. Paralejas",
     initials: "MP",
-    roles: ["Project Manager", "Hardware Developer", "Documentation"],
+    roles: ["Project Manager", "Hardware Console Head Engineer", "Documentation"],
   }, 
   {
     id: "mike",
     name: "Mike A. Rubia",
     initials: "MR",
-    roles: ["Lead Developer", "Overall System Architect", "Documentation"],
+    roles: ["Software Developer", "Project and System Architect", "Documentation"],
     lead: true,
   },
   {
