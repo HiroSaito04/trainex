@@ -70,7 +70,9 @@ export function initializeTrainexRuntime() {
         if (ended?.accepted === false) return ended;
         inputManager.resetSequenceHistory();
         return await engine.startSession(lastStartOptions);
-      })().finally(() => { resetInFlight = null; });
+      })().finally(() => {
+        resetInFlight = null;
+      });
       return resetInFlight;
     },
 

@@ -16,9 +16,7 @@ export default function AboutHelpPage() {
       <section className="tx-about-hero">
         <img src="/images/trainex-app-icon.svg" alt="TRAINEX icon" />
         <div>
-          <p className="edu-kicker">
-            Rolling Stock Engineering and Management
-          </p>
+          <p className="edu-kicker">Rolling Stock Engineering and Management</p>
           <h2>Connecting classroom concepts with interactive cab operation</h2>
           <p>
             TRAINEX is designed to support selected learning objectives of REMA
@@ -63,8 +61,9 @@ export default function AboutHelpPage() {
           </article>
         </div>
         <p className="tx-source-note">
-          The manuscript proposes evaluation of TRAINEX for academic instruction,
-          demonstration and research, and not for professional certification.
+          The manuscript proposes evaluation of TRAINEX for academic
+          instruction, demonstration and research, and not for professional
+          certification.
         </p>
       </section>
       <section className="edu-group">

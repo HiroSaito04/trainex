@@ -288,7 +288,7 @@ export function createCabinAudio({
             (state.left === "OPEN" || state.right === "OPEN")
           )
             if (state.left === "OPEN") enqueue("left-open");
-            if (state.right === "OPEN") enqueue("right-open");
+          if (state.right === "OPEN") enqueue("right-open");
         }, 2000);
       }
       return;

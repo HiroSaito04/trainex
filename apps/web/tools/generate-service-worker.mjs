@@ -30,7 +30,12 @@ async function walk(dir) {
   return files;
 }
 
-const files = (await walk(distDir)).sort();
+const files = (await walk(distDir))
+  .filter((file) => {
+    const relative = path.relative(distDir, file).split(path.sep).join("/");
+    return !/^models\/trainex-showcase[^/]*\.glb(?:\.gz)?$/i.test(relative);
+  })
+  .sort();
 const cacheUrls = [
   "/",
   ...files.map(

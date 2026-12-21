@@ -24,6 +24,32 @@
           "value": "no-cache, must-revalidate"
         }
       ]
+    },
+    {
+      "source": "/models/trainex-showcase-7c7a34e77001.glb.gz",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/octet-stream"
+        }
+      ]
+    },
+    {
+      "source": "/models/trainex-showcase-7c7a34e77001.glb",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        },
+        {
+          "key": "Content-Type",
+          "value": "model/gltf-binary"
+        }
+      ]
     }
   ]
 }

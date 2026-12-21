@@ -846,10 +846,14 @@
 :is(.t3d-stage, .t2d-shared-stage) .t3d-session-drawer button::after {
   background: none;
 }
-:is(.t3d-stage, .t2d-shared-stage) .t3d-session-drawer .t3d-menu-end:not(:disabled) {
+:is(.t3d-stage, .t2d-shared-stage)
+  .t3d-session-drawer
+  .t3d-menu-end:not(:disabled) {
   color: var(--palette-hex-ffd0c8);
 }
-:is(.t3d-stage, .t2d-shared-stage) .t3d-session-drawer .t3d-menu-end:not(:disabled)::before {
+:is(.t3d-stage, .t2d-shared-stage)
+  .t3d-session-drawer
+  .t3d-menu-end:not(:disabled)::before {
   background:
     linear-gradient(90deg, var(--palette-hex-de7865), transparent) left 4px
       center/3px 58% no-repeat,
@@ -860,13 +864,21 @@
     );
 }
 :is(.t3d-stage, .t2d-shared-stage) .t3d-start-button:not(:disabled):hover,
-:is(.t3d-stage, .t2d-shared-stage) .t3d-game-menu .t3d-menu-toggle:not(:disabled):hover,
-:is(.t3d-stage, .t2d-shared-stage) .t3d-session-drawer button:not(:disabled):hover {
+:is(.t3d-stage, .t2d-shared-stage)
+  .t3d-game-menu
+  .t3d-menu-toggle:not(:disabled):hover,
+:is(.t3d-stage, .t2d-shared-stage)
+  .t3d-session-drawer
+  button:not(:disabled):hover {
   filter: brightness(1.2);
 }
 :is(.t3d-stage, .t2d-shared-stage) .t3d-start-button:not(:disabled):active,
-:is(.t3d-stage, .t2d-shared-stage) .t3d-game-menu .t3d-menu-toggle:not(:disabled):active,
-:is(.t3d-stage, .t2d-shared-stage) .t3d-session-drawer button:not(:disabled):active {
+:is(.t3d-stage, .t2d-shared-stage)
+  .t3d-game-menu
+  .t3d-menu-toggle:not(:disabled):active,
+:is(.t3d-stage, .t2d-shared-stage)
+  .t3d-session-drawer
+  button:not(:disabled):active {
   transform: translateY(2px);
   filter: brightness(0.9);
 }
@@ -1052,7 +1064,9 @@
       center/3px 58% no-repeat,
     linear-gradient(var(--palette-hex-454a51), var(--palette-hex-23262b));
 }
-:is(.t3d-stage, .t2d-shared-stage) .t3d-session-drawer .t3d-menu-end:not(:disabled)::before {
+:is(.t3d-stage, .t2d-shared-stage)
+  .t3d-session-drawer
+  .t3d-menu-end:not(:disabled)::before {
   background:
     linear-gradient(90deg, var(--palette-hex-b52d37), transparent) left 4px
       center/3px 58% no-repeat,
@@ -1076,27 +1090,63 @@
 }
 
 /* Shared viewport-aware session drawer, independent of scene zoom. */
-:is(.t3d-stage,.t2d-shared-stage) .t3d-game-menu {
-  position:absolute; top:var(--hud-top,8px); right:var(--hud-right,8px);
-  bottom:var(--hud-bottom,8px); left:auto; height:auto; min-height:0;
-  width:min(252px,calc(100% - var(--hud-left,8px) - var(--hud-right,8px)));
-  max-height:calc(100% - var(--hud-top,8px) - var(--hud-bottom,8px));
-  display:flex; flex-direction:column; align-items:flex-end; gap:6px; pointer-events:none;
+:is(.t3d-stage, .t2d-shared-stage) .t3d-game-menu {
+  position: absolute;
+  top: var(--hud-top, 8px);
+  right: var(--hud-right, 8px);
+  bottom: var(--hud-bottom, 8px);
+  left: auto;
+  height: auto;
+  min-height: 0;
+  width: min(252px, calc(100% - var(--hud-left, 8px) - var(--hud-right, 8px)));
+  max-height: calc(100% - var(--hud-top, 8px) - var(--hud-bottom, 8px));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
 }
-:is(.t3d-stage,.t2d-shared-stage) .t3d-game-menu .t3d-menu-toggle {
-  flex:0 0 auto; min-height:44px; pointer-events:auto;
+:is(.t3d-stage, .t2d-shared-stage) .t3d-game-menu .t3d-menu-toggle {
+  flex: 0 0 auto;
+  min-height: 44px;
+  pointer-events: auto;
 }
-:is(.t3d-stage,.t2d-shared-stage) .t3d-game-menu .t3d-session-drawer {
-  box-sizing:border-box; width:100%; min-width:0; max-width:100%; min-height:0;
-  flex:0 1 auto; max-height:100%; overflow-y:auto; overflow-x:hidden;
-  overscroll-behavior:contain; touch-action:pan-y; pointer-events:auto; scrollbar-width:thin;
+:is(.t3d-stage, .t2d-shared-stage) .t3d-game-menu .t3d-session-drawer {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 0;
+  flex: 0 1 auto;
+  max-height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  pointer-events: auto;
+  scrollbar-width: thin;
 }
-:is(.t3d-stage,.t2d-shared-stage) .t3d-game-menu .t3d-session-drawer > * {flex-shrink:0; min-width:0;}
-:is(.t3d-stage,.t2d-shared-stage) .t3d-game-menu .t3d-session-drawer button {
-  box-sizing:border-box; min-height:44px; min-width:0; max-width:100%; white-space:normal;
-  overflow-wrap:anywhere; flex-shrink:0; touch-action:manipulation;
+:is(.t3d-stage, .t2d-shared-stage) .t3d-game-menu .t3d-session-drawer > * {
+  flex-shrink: 0;
+  min-width: 0;
 }
-@media (max-width:800px), (max-height:600px) {
-  :is(.t3d-stage,.t2d-shared-stage) .t3d-game-menu .t3d-session-drawer {padding:6px;gap:4px;}
-  :is(.t3d-stage,.t2d-shared-stage) .t3d-game-menu .t3d-session-drawer button {padding:7px 10px;font-size:.82rem;}
+:is(.t3d-stage, .t2d-shared-stage) .t3d-game-menu .t3d-session-drawer button {
+  box-sizing: border-box;
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  flex-shrink: 0;
+  touch-action: manipulation;
+}
+@media (max-width: 800px), (max-height: 600px) {
+  :is(.t3d-stage, .t2d-shared-stage) .t3d-game-menu .t3d-session-drawer {
+    padding: 6px;
+    gap: 4px;
+  }
+  :is(.t3d-stage, .t2d-shared-stage) .t3d-game-menu .t3d-session-drawer button {
+    padding: 7px 10px;
+    font-size: 0.82rem;
+  }
 }

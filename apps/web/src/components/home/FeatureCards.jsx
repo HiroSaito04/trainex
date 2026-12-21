@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 
 const features = [
@@ -61,13 +62,128 @@ function FeatureIcon({ type }) {
   );
 }
 
-export default function FeatureCards() {
+function Car({ feature, repeated = false }) {
+  const { title, description, to, label, type, number } = feature;
   return (
-    <section
-      className="section home-features"
-      id="home-explore"
-      aria-labelledby="home-explore-title"
-    >
+    <div className="tx-car">
+      <Link
+        className={`panel feature-card home-feature home-feature--${type}`}
+        to={to}
+        tabIndex={repeated ? -1 : undefined}
+        onMouseDown={repeated ? (event) => event.preventDefault() : undefined}
+      >
+        <div className="home-feature-top">
+          <div className="feature-icon"><FeatureIcon type={type} /></div>
+          <span className="home-feature-number" aria-hidden="true">{number}</span>
+        </div>
+        <h3>{title}</h3>
+        <p>{description}</p>
+        <span className="card-link home-feature-link">
+          {label}<span aria-hidden="true">↗</span>
+        </span>
+      </Link>
+      <div className="tx-car-running" aria-hidden="true"><i/><i/></div>
+    </div>
+  );
+}
+
+const TRAIN_SPEED = 38; // CSS pixels per second, independent of refresh rate.
+
+export default function FeatureCards() {
+  const rail = useRef(null);
+  const viewport = useRef(null);
+  const original = useRef(null);
+
+  useEffect(() => {
+    const el = rail.current;
+    const scroll = viewport.current;
+    const group = original.current;
+    if (!el || !scroll || !group) return;
+
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = !window.IntersectionObserver;
+    let frame = 0;
+    let lastTime = 0;
+    let position = scroll.scrollLeft;
+    let lastWritten = position;
+    let cycle = 0;
+    let disposed = false;
+
+    const canRun = () => !disposed && visible && !document.hidden &&
+      !motion.matches &&
+      cycle > 0;
+
+    function stop() {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      lastTime = 0;
+      el.dataset.running = "false";
+    }
+    function sync() {
+      if (!canRun()) { stop(); return; }
+      if (!frame) {
+        position = scroll.scrollLeft;
+        lastWritten = position;
+        lastTime = 0;
+        el.dataset.running = "true";
+        frame = requestAnimationFrame(tick);
+      }
+    }
+    function tick(now) {
+      frame = 0;
+      if (!canRun()) { stop(); return; }
+      // Keep subpixel progress even where scrollLeft is rounded by the browser.
+      const actual = scroll.scrollLeft;
+      if (Math.abs(actual - lastWritten) > 1.5) position = actual;
+      if (lastTime) {
+        const dt = Math.min(50, now - lastTime) / 1000;
+        position = (position + TRAIN_SPEED * dt) % cycle;
+        scroll.scrollLeft = position;
+        lastWritten = scroll.scrollLeft;
+      }
+      lastTime = now;
+      frame = requestAnimationFrame(tick);
+    }
+    function measure() {
+      cycle = group.getBoundingClientRect().width;
+      if (motion.matches) {
+        stop();
+      } else {
+        sync();
+      }
+    }
+    function onMotion() {
+      if (motion.matches) stop();
+      measure();
+    }
+
+    const observer = window.IntersectionObserver ? new IntersectionObserver(
+      ([entry]) => { visible = entry.isIntersecting; sync(); },
+      { threshold: 0.01 }
+    ) : null;
+    observer?.observe(el);
+    const resize = window.ResizeObserver ? new ResizeObserver(measure) : null;
+    resize?.observe(group);
+    resize?.observe(scroll);
+    window.addEventListener("resize", measure, { passive: true });
+    document.addEventListener("visibilitychange", sync);
+    motion.addEventListener?.("change", onMotion);
+    measure();
+
+    return () => {
+      disposed = true;
+      stop();
+      observer?.disconnect();
+      resize?.disconnect();
+      window.removeEventListener("resize", measure);
+      document.removeEventListener("visibilitychange", sync);
+      motion.removeEventListener?.("change", onMotion);
+    };
+  }, []);
+
+  return (
+    <section className="section home-features" id="home-explore"
+      aria-labelledby="home-explore-title">
       <div className="home-section-heading">
         <div>
           <p className="eyebrow">EXPLORE TRAINEX</p>
@@ -77,29 +193,19 @@ export default function FeatureCards() {
           Learning materials <span aria-hidden="true">↗</span>
         </Link>
       </div>
-      <div className="card-grid home-feature-grid">
-        {features.map(({ title, description, to, label, type, number }) => (
-          <Link
-            className={`panel feature-card home-feature home-feature--${type}`}
-            key={to}
-            to={to}
-          >
-            <div className="home-feature-top">
-              <div className="feature-icon">
-                <FeatureIcon type={type} />
-              </div>
-              <span className="home-feature-number" aria-hidden="true">
-                {number}
-              </span>
+      <div className="tx-consist" ref={rail}>
+        <div className="tx-consist-scroll" ref={viewport} tabIndex={0}
+          role="region" aria-label="Train-car learning features; scroll horizontally to explore">
+          <div className="tx-consist-track">
+            <div className="tx-consist-group" ref={original}>
+              {features.map(feature => <Car key={feature.to} feature={feature} />)}
             </div>
-            <h3>{title}</h3>
-            <p>{description}</p>
-            <span className="card-link home-feature-link">
-              {label}
-              <span aria-hidden="true">↗</span>
-            </span>
-          </Link>
-        ))}
+            <div className="tx-consist-group tx-consist-copy" aria-hidden="true">
+              {features.map(feature => <Car key={feature.to} feature={feature} repeated />)}
+            </div>
+          </div>
+        </div>
+        <div className="tx-consist-rail" aria-hidden="true" />
       </div>
     </section>
   );

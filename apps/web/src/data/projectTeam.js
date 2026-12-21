@@ -1,17 +1,24 @@
 // Roles supplied by the TRAINEX team. Full names follow the manuscript where confirmed.
 export const projectTeam = [
- 
   {
     id: "myakka",
     name: "Myakka M. Paralejas",
     initials: "MP",
-    roles: ["Project Manager", "Hardware Console Head Engineer", "Documentation"],
-  }, 
+    roles: [
+      "Project Manager",
+      "Hardware Console Head Engineer",
+      "Documentation",
+    ],
+  },
   {
     id: "mike",
     name: "Mike A. Rubia",
     initials: "MR",
-    roles: ["Software Developer", "Project and System Architect", "Documentation"],
+    roles: [
+      "Software Developer",
+      "Project and System Architect",
+      "Documentation",
+    ],
     lead: true,
   },
   {

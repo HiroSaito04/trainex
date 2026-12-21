@@ -90,7 +90,9 @@ function syncDoorAnnouncements(state, status, sessionId) {
   if (status !== "RUNNING") setVigilanceAlert(false);
 }
 export const audioService = {
-  setCabinWelcomeEnabled: (value) => { welcomeEnabled = Boolean(value); },
+  setCabinWelcomeEnabled: (value) => {
+    welcomeEnabled = Boolean(value);
+  },
   armCabinIntroV3: () => cabinAudio.armIntro(),
   cancelCabinIntroV3: () => cabinAudio.cancelIntro(),
   cancelCabinAudioV3: () => {

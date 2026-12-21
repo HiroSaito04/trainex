@@ -182,7 +182,14 @@ export default function SimulatorOverlay({
               {viewport.expanded ? "Exit fullscreen" : "Expand"}
             </button>
             {mode === "2d" && onDisplaysOnlyChange && (
-              <button type="button" aria-pressed={displaysOnly} onClick={() => {setOpen(false);onDisplaysOnlyChange();}}>
+              <button
+                type="button"
+                aria-pressed={displaysOnly}
+                onClick={() => {
+                  setOpen(false);
+                  onDisplaysOnlyChange();
+                }}
+              >
                 <SimulationMenuIcon name="expand" />
                 {displaysOnly ? "Full cab view" : "Displays only view"}
               </button>

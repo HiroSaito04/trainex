@@ -66,15 +66,24 @@ function LegacyGuideRedirect() {
 }
 export default function App() {
   const [showSplash, setShowSplash] = useState(() => {
-    try { return localStorage.getItem("trainex-splash-seen") !== "1" && sessionStorage.getItem("trainex-splash-seen") !== "1" && location.pathname === "/"; }
-    catch { return location.pathname === "/"; }
+    try {
+      return (
+        localStorage.getItem("trainex-splash-seen") !== "1" &&
+        sessionStorage.getItem("trainex-splash-seen") !== "1" &&
+        location.pathname === "/"
+      );
+    } catch {
+      return location.pathname === "/";
+    }
   });
 
   useEffect(() => {
     const root = document.documentElement;
     const old = root.style.overscrollBehaviorX;
     root.style.overscrollBehaviorX = "none";
-    return () => { root.style.overscrollBehaviorX = old; };
+    return () => {
+      root.style.overscrollBehaviorX = old;
+    };
   }, []);
   // Show once when the web app opens, not on each internal route change.
   useEffect(() => {
@@ -83,7 +92,13 @@ export default function App() {
       .matches
       ? 500
       : SPLASH_DURATION_MS;
-    const timer = window.setTimeout(() => { try { sessionStorage.setItem("trainex-splash-seen", "1"); localStorage.setItem("trainex-splash-seen", "1"); } catch {} setShowSplash(false); }, duration);
+    const timer = window.setTimeout(() => {
+      try {
+        sessionStorage.setItem("trainex-splash-seen", "1");
+        localStorage.setItem("trainex-splash-seen", "1");
+      } catch {}
+      setShowSplash(false);
+    }, duration);
     return () => window.clearTimeout(timer);
   }, [showSplash]);
 

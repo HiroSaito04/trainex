@@ -45,7 +45,8 @@ export default function ComponentGlossary() {
         </label>
       </div>
       <p className="tx-source-note">
-        Reference: Cabin Components.pdf. Brake-button identity and mapping require confirmation; classifications reflect the source table.
+        Reference: Cabin Components.pdf. Brake-button identity and mapping
+        require confirmation; classifications reflect the source table.
       </p>
       <div className="tx-component-grid">
         {results.map((c) => (
