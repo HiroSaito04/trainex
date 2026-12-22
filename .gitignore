@@ -29,3 +29,13 @@ Thumbs.db
 # Unity recovery files
 /unity/TRAINEX-Unity-Web/Assets/_Recovery/
 /unity/TRAINEX-Unity-Web/Assets/_Recovery.meta
+
+# Local project backup archives
+/trainex/*.zip
+
+# Unity Library cache and backup archives
+/unity/TRAINEX-Unity-Web/Library/
+/unity/TRAINEX-Unity-Web/Library*.zip
+
+# Unity Assets backup archive
+/unity/TRAINEX-Unity-Web/Assets/trainex_unity_TRAINEX-Unity-Web_Assets_TRAINEX.zip

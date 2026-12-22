@@ -174,6 +174,28 @@ function bindCabPointer(canvas, unityRef, readyRef, releaseHorn) {
       console.warn("TRAINEX pointer:", error);
     }
   };
+  // Match the media query used to show the movement and look pads.
+  const padMedia = window.matchMedia(
+    "(pointer: coarse), (any-pointer: coarse) and (max-width: 900px)",
+  );
+  let sentCameraMode = null;
+  const setCameraMode = (padsOnly) => {
+    const mode = padsOnly ? "pads" : "desktop";
+    if (sentCameraMode === mode || !unityRef.current) return;
+    try {
+      unityRef.current.SendMessage(
+        "TRAINEX_Bridge",
+        "SetCameraInputMode",
+        mode,
+      );
+      sentCameraMode = mode;
+    } catch (error) {
+      console.warn("TRAINEX camera mode:", error);
+    }
+  };
+  const syncCameraMode = () => setCameraMode(padMedia.matches);
+  syncCameraMode();
+  padMedia.addEventListener?.("change", syncCameraMode);
   const packet = (e, phase) => {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return null;
@@ -188,7 +210,12 @@ function bindCabPointer(canvas, unityRef, readyRef, releaseHorn) {
     };
   };
   const down = (e) => {
-    if (!readyRef.current || active !== null || e.button !== 0) return;
+    if (!readyRef.current) return;
+    // Touch/pen must never drive native mouse-look. A genuine desktop
+    // mouse can restore desktop input. Do not switch modes mid-drag.
+    if (active === null)
+      setCameraMode(padMedia.matches || e.pointerType !== "mouse");
+    if (active !== null || e.button !== 0) return;
     const data = packet(e, "down");
     if (!data) return;
     e.preventDefault();
@@ -260,6 +287,7 @@ function bindCabPointer(canvas, unityRef, readyRef, releaseHorn) {
   return {
     cancel,
     dispose() {
+      padMedia.removeEventListener?.("change", syncCameraMode);
       for (const [name, fn] of listeners) canvas.removeEventListener(name, fn);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", lost);
@@ -271,80 +299,6 @@ function bindCabPointer(canvas, unityRef, readyRef, releaseHorn) {
     },
   };
 }
-// Explicit render target sizing. CSS dimensions and pointer coordinates stay independent.
-// Explicit render target sizing; quality recovers after sustained high frame rates.
-function createCabRenderBudget(canvas) {
-  const mobile = window.matchMedia("(pointer: coarse)").matches;
-  // TRAINEX realistic render budget
-  const maxPixels = mobile ? 2400000 : 6500000;
-  let scale = 1,
-    raf = 0,
-    frames = 0,
-    start = 0,
-    low = 0,
-    high = 0,
-    disposed = false;
-  const resize = () => {
-    const r = canvas.getBoundingClientRect();
-    if (!r.width || !r.height) return;
-    const dpr =
-      Math.min(
-        Math.max(window.devicePixelRatio || 1, mobile ? 1.35 : 1.6),
-        mobile ? 2 : 3,
-        Math.sqrt(maxPixels / (r.width * r.height)),
-      ) * scale;
-    const width = Math.max(1, Math.round(r.width * dpr)),
-      height = Math.max(1, Math.round(r.height * dpr));
-    if (canvas.width !== width) canvas.width = width;
-    if (canvas.height !== height) canvas.height = height;
-  };
-  const tick = (now) => {
-    if (disposed) return;
-    if (document.hidden) {
-      start = 0;
-      frames = 0;
-      low = 0;
-      high = 0;
-    } else if (!start) {
-      start = now;
-      frames = 0;
-    } else if (now - start >= 3000) {
-      const fps = (frames * 1000) / (now - start);
-      start = now;
-      frames = 0;
-      low = fps < 30 ? low + 1 : 0;
-      high = fps > 50 ? high + 1 : 0;
-      if (low >= 2 && scale > 0.75) {
-        scale = Math.max(0.75, scale - 0.1);
-        low = 0;
-        resize();
-      } else if (high >= 3 && scale < 1) {
-        scale = Math.min(1, scale + 0.1);
-        high = 0;
-        resize();
-      }
-    } else frames++;
-    raf = requestAnimationFrame(tick);
-  };
-  resize();
-  const observer =
-    typeof ResizeObserver === "function" ? new ResizeObserver(resize) : null;
-  observer?.observe(canvas);
-  window.addEventListener("resize", resize);
-  return {
-    start() {
-      resize();
-      if (!raf) raf = requestAnimationFrame(tick);
-    },
-    dispose() {
-      disposed = true;
-      cancelAnimationFrame(raf);
-      observer?.disconnect();
-      window.removeEventListener("resize", resize);
-    },
-  };
-}
-
 // TRAINEX extended state bridge
 function serializeCabState(trainState, sessionStatus) {
   const raw = trainState ?? {},
@@ -445,8 +399,7 @@ export default function UnityCabViewer({
     if (!bootAttempt) return;
     let canceled = false,
       instance = null,
-      script = null,
-      renderBudget = null;
+      script = null;
     previousPayload.current = "";
     const controller = new AbortController();
     const release = () => {
@@ -464,7 +417,6 @@ export default function UnityCabViewer({
       fatalRef.current = true;
       console.error("TRAINEX Unity runtime:", message);
       unityRef.current = null;
-      renderBudget?.dispose();
       pendingStart.current = false;
       bootLock.current = false;
       setBooting(false);
@@ -574,16 +526,18 @@ export default function UnityCabViewer({
           companyName: "TRAINEX",
           productName: "TRAINEX Unity Driver Cabin",
           productVersion: "0.1",
+          // Unity's IndexedDB data cache can reuse unchanged data after validation.
+          // Build names may be stable, so do not mark them immutable.
+          cacheControl: () => "must-revalidate",
           errorHandler: fatal,
           showBanner: (message, type) => {
             if (type === "error") fatal(message);
             else console.warn(message);
           },
-          // The browser owns canvas backing dimensions, not the CSS layout.
-          devicePixelRatio: 1,
-          matchWebGLToCanvasSize: false,
+          // Unity manages the backing buffer at the browser’s native device pixel ratio.
+          // Do not set devicePixelRatio=1 or manually resize the drawing buffer.
+          matchWebGLToCanvasSize: true,
         };
-        renderBudget = createCabRenderBudget(canvasRef.current);
         instance = await window.createUnityInstance(
           canvasRef.current,
           settings,
@@ -600,7 +554,6 @@ export default function UnityCabViewer({
           return;
         }
         unityRef.current = instance;
-        renderBudget.start();
         setLoaded(true);
         setPhase("Unity Driver Cabin ready");
       } catch (err) {
@@ -614,7 +567,6 @@ export default function UnityCabViewer({
           setLoaded(false);
           bootLock.current = false;
           pendingStart.current = false;
-          renderBudget?.dispose();
         }
       }
     }
@@ -625,7 +577,6 @@ export default function UnityCabViewer({
       controller.abort();
       canvas?.removeEventListener("webglcontextlost", contextLost);
       script?.remove();
-      renderBudget?.dispose();
       window.removeEventListener("blur", release);
       document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("trainex-unity-command", onCommand);
@@ -690,7 +641,7 @@ export default function UnityCabViewer({
     };
   }, [loaded, sceneReady]);
   useEffect(() => {
-    if (!loaded || !canvasRef.current) return;
+    if (!loaded || !sceneReady || !canvasRef.current) return;
     const binding = bindCabPointer(canvasRef.current, unityRef, readyRef, () =>
       releaseRef.current(),
     );
@@ -699,7 +650,7 @@ export default function UnityCabViewer({
       binding.dispose();
       pointerRef.current = null;
     };
-  }, [loaded]);
+  }, [loaded, sceneReady]);
   useEffect(() => {
     if (!ready) pointerRef.current?.cancel();
   }, [ready]);

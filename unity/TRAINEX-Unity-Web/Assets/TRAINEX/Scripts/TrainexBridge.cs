@@ -79,6 +79,11 @@ namespace Trainex {
                 !float.IsNaN(input.y) && !float.IsInfinity(input.y) &&
                 !float.IsNaN(input.z) && !float.IsInfinity(input.z);
         }
+        // The browser selects this mode before cabin interaction begins.
+        public void SetCameraInputMode(string mode) {
+            if (mode != "pads" && mode != "desktop") return;
+            DriverView()?.SetPadsOnly(mode == "pads");
+        }
         public void SetCameraMotion(string json) {
             if (TryCameraInput(json, out var input))
                 DriverView()?.SetTouchMotion(new Vector3(

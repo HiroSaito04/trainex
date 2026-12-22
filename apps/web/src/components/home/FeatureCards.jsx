@@ -73,21 +73,29 @@ function Car({ feature, repeated = false }) {
         onMouseDown={repeated ? (event) => event.preventDefault() : undefined}
       >
         <div className="home-feature-top">
-          <div className="feature-icon"><FeatureIcon type={type} /></div>
-          <span className="home-feature-number" aria-hidden="true">{number}</span>
+          <div className="feature-icon">
+            <FeatureIcon type={type} />
+          </div>
+          <span className="home-feature-number" aria-hidden="true">
+            {number}
+          </span>
         </div>
         <h3>{title}</h3>
         <p>{description}</p>
         <span className="card-link home-feature-link">
-          {label}<span aria-hidden="true">↗</span>
+          {label}
+          <span aria-hidden="true">↗</span>
         </span>
       </Link>
-      <div className="tx-car-running" aria-hidden="true"><i/><i/></div>
+      <div className="tx-car-running" aria-hidden="true">
+        <i />
+        <i />
+      </div>
     </div>
   );
 }
 
-const TRAIN_SPEED = 38; // CSS pixels per second, independent of refresh rate.
+const TRAIN_SPEED = 78; // CSS pixels per second, independent of refresh rate.
 
 export default function FeatureCards() {
   const rail = useRef(null);
@@ -109,9 +117,8 @@ export default function FeatureCards() {
     let cycle = 0;
     let disposed = false;
 
-    const canRun = () => !disposed && visible && !document.hidden &&
-      !motion.matches &&
-      cycle > 0;
+    const canRun = () =>
+      !disposed && visible && !document.hidden && !motion.matches && cycle > 0;
 
     function stop() {
       if (frame) cancelAnimationFrame(frame);
@@ -120,7 +127,10 @@ export default function FeatureCards() {
       el.dataset.running = "false";
     }
     function sync() {
-      if (!canRun()) { stop(); return; }
+      if (!canRun()) {
+        stop();
+        return;
+      }
       if (!frame) {
         position = scroll.scrollLeft;
         lastWritten = position;
@@ -131,7 +141,10 @@ export default function FeatureCards() {
     }
     function tick(now) {
       frame = 0;
-      if (!canRun()) { stop(); return; }
+      if (!canRun()) {
+        stop();
+        return;
+      }
       // Keep subpixel progress even where scrollLeft is rounded by the browser.
       const actual = scroll.scrollLeft;
       if (Math.abs(actual - lastWritten) > 1.5) position = actual;
@@ -157,10 +170,15 @@ export default function FeatureCards() {
       measure();
     }
 
-    const observer = window.IntersectionObserver ? new IntersectionObserver(
-      ([entry]) => { visible = entry.isIntersecting; sync(); },
-      { threshold: 0.01 }
-    ) : null;
+    const observer = window.IntersectionObserver
+      ? new IntersectionObserver(
+          ([entry]) => {
+            visible = entry.isIntersecting;
+            sync();
+          },
+          { threshold: 0.01 },
+        )
+      : null;
     observer?.observe(el);
     const resize = window.ResizeObserver ? new ResizeObserver(measure) : null;
     resize?.observe(group);
@@ -182,8 +200,11 @@ export default function FeatureCards() {
   }, []);
 
   return (
-    <section className="section home-features" id="home-explore"
-      aria-labelledby="home-explore-title">
+    <section
+      className="section home-features"
+      id="home-explore"
+      aria-labelledby="home-explore-title"
+    >
       <div className="home-section-heading">
         <div>
           <p className="eyebrow">EXPLORE TRAINEX</p>
@@ -194,14 +215,26 @@ export default function FeatureCards() {
         </Link>
       </div>
       <div className="tx-consist" ref={rail}>
-        <div className="tx-consist-scroll" ref={viewport} tabIndex={0}
-          role="region" aria-label="Train-car learning features; scroll horizontally to explore">
+        <div
+          className="tx-consist-scroll"
+          ref={viewport}
+          tabIndex={0}
+          role="region"
+          aria-label="Train-car learning features; scroll horizontally to explore"
+        >
           <div className="tx-consist-track">
             <div className="tx-consist-group" ref={original}>
-              {features.map(feature => <Car key={feature.to} feature={feature} />)}
+              {features.map((feature) => (
+                <Car key={feature.to} feature={feature} />
+              ))}
             </div>
-            <div className="tx-consist-group tx-consist-copy" aria-hidden="true">
-              {features.map(feature => <Car key={feature.to} feature={feature} repeated />)}
+            <div
+              className="tx-consist-group tx-consist-copy"
+              aria-hidden="true"
+            >
+              {features.map((feature) => (
+                <Car key={feature.to} feature={feature} repeated />
+              ))}
             </div>
           </div>
         </div>

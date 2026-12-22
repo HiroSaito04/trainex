@@ -14,7 +14,7 @@ namespace Trainex {
         public float cullDistance = 115f;
         public float restoreDistance = 100f;
         public float maxObjectDimension = 35f;
-        public float refreshSeconds = 1.5f;
+        public float refreshSeconds = .25f;
         readonly List<Renderer> candidates = new List<Renderer>();
         readonly List<bool> originalEnabled = new List<bool>();
         float nextCheck;
@@ -35,8 +35,11 @@ namespace Trainex {
             return;
 #else
             if(modelRoot==null || driverCamera==null){enabled=false;return;}
-            foreach(var renderer in modelRoot.GetComponentsInChildren<Renderer>(true)){
-                if(!renderer.enabled || !IsEnvironment(renderer.transform,modelRoot))continue;
+            var renderers = new HashSet<Renderer>(modelRoot.GetComponentsInChildren<Renderer>(true));
+            var landscape = GameObject.Find("TRAINEX_Landscape3D");
+            if (landscape != null) foreach (var r in landscape.GetComponentsInChildren<Renderer>(true)) renderers.Add(r);
+            foreach(var renderer in renderers){
+                if(!renderer.enabled || !(IsEnvironment(renderer.transform,modelRoot) || (landscape != null && renderer.transform.IsChildOf(landscape.transform))))continue;
                 var size=renderer.bounds.size;
                 if(Mathf.Max(size.x,Mathf.Max(size.y,size.z))>maxObjectDimension)continue;
                 candidates.Add(renderer);

@@ -31,6 +31,64 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
 
+    <!-- Begin transfer and decompression before the React module graph. -->
+    <script>
+      (() => {
+        const base = "%BASE_URL%";
+        if (location.pathname !== base && location.pathname !== base.replace(/\/$/, "")) return;
+        if (typeof DecompressionStream !== "function") return;
+        const url = base + "models/trainex-showcase-lossless-v3.glb.gz";
+        async function decode(response) {
+          if(!response.ok)throw new Error(`Train model HTTP ${response.status}`);
+          if(!response.body || typeof DecompressionStream!=="function"){
+            const raw=await response.arrayBuffer();
+            const magic=new Uint8Array(raw,0,Math.min(2,raw.byteLength));
+            if(magic[0]===31 && magic[1]===139)throw new Error("Gzip stream unavailable");
+            return raw;
+          }
+          const reader=response.body.getReader();
+          const chunks=[];
+          let count=0;
+          while(count<2){
+            const {value,done}=await reader.read();
+            if(done)break;
+            chunks.push(value);count+=value.byteLength;
+          }
+          const prefix=new Uint8Array(count);
+          let offset=0;
+          for(const chunk of chunks){prefix.set(chunk,offset);offset+=chunk.byteLength;}
+          const stream=new ReadableStream({
+            start(controller){controller.enqueue(prefix);},
+            async pull(controller){
+              try{
+                const {value,done}=await reader.read();
+                if(done)controller.close();else controller.enqueue(value);
+              }catch(error){controller.error(error);}
+            },
+            cancel(reason){return reader.cancel(reason);}
+          });
+          const decoded=prefix[0]===31&&prefix[1]===139
+            ?stream.pipeThrough(new DecompressionStream("gzip")):stream;
+          return new Response(decoded).arrayBuffer();
+        }
+        const task = (async () => {
+          let store;
+          try {
+            if (globalThis.caches) {
+              store = await caches.open("trainex-showcase-v3");
+              const response = await store.match(url);
+              if (response) return {store, hit:true, bytes:await decode(response)};
+            }
+          } catch { try { await store?.delete(url); } catch {} }
+          const response = await fetch(url, {cache:"default", priority:"high"});
+          const copy = store && response.ok ? response.clone() : null;
+          try { return {store, hit:false, copy, bytes:await decode(response)}; }
+          catch(error) { copy?.body?.cancel().catch(()=>{}); throw error; }
+        })();
+        task.catch(() => {});
+        globalThis.__trainexEarlyAsset = {url,task};
+      })();
+    </script>
     <title>TRAINEX</title>
   </head>
   <body>

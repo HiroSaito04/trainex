@@ -215,3 +215,6 @@
     transform: translateX(-50%);
   }
 }
+
+/* Keep the existing splash visible only while the initial showcase warms. */
+.trainex-splash-waiting .trainex-splash { animation: none; opacity: 1; }
