@@ -77,6 +77,16 @@ export default function App() {
     }
   });
 
+  const [showcaseSettled, setShowcaseSettled] = useState(false);
+  const [splashMinimumDone, setSplashMinimumDone] = useState(false);
+
+  useEffect(() => {
+    const settled = () => setShowcaseSettled(true);
+    window.addEventListener("trainex-showcase-settled", settled);
+    if (window.__trainexShowcaseSettled) settled();
+    return () => window.removeEventListener("trainex-showcase-settled", settled);
+  }, []);
+
   useEffect(() => {
     const root = document.documentElement;
     const old = root.style.overscrollBehaviorX;
@@ -92,15 +102,24 @@ export default function App() {
       .matches
       ? 500
       : SPLASH_DURATION_MS;
-    const timer = window.setTimeout(() => {
-      try {
-        sessionStorage.setItem("trainex-splash-seen", "1");
-        localStorage.setItem("trainex-splash-seen", "1");
-      } catch {}
-      setShowSplash(false);
-    }, duration);
-    return () => window.clearTimeout(timer);
+    const timer = window.setTimeout(() => setSplashMinimumDone(true), duration);
+    // Do not trap visitors behind the splash on a slow or failed connection.
+    const timeout = window.setTimeout(() => setShowcaseSettled(true), 12000);
+    return () => { window.clearTimeout(timer); window.clearTimeout(timeout); };
   }, [showSplash]);
 
-  return showSplash ? <SplashScreen /> : <RouterProvider router={router} />;
+  useEffect(() => {
+    if (!showSplash || !splashMinimumDone || !showcaseSettled) return;
+    try {
+      sessionStorage.setItem("trainex-splash-seen", "1");
+      localStorage.setItem("trainex-splash-seen", "1");
+    } catch {}
+    setShowSplash(false);
+  }, [showSplash, splashMinimumDone, showcaseSettled]);
+
+  // Mount and warm WebGL during the original splash, not after it.
+  return <>
+    <div style={{display:"contents"}} inert={showSplash || undefined}><RouterProvider router={router} /></div>
+    {showSplash && <div className={showcaseSettled ? "" : "trainex-splash-waiting"}><SplashScreen /></div>}
+  </>;
 }

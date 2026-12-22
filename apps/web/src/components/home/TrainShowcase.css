@@ -1,5 +1,5 @@
  .tx-showcase{position:relative;isolation:isolate;width:100%;max-width:none;box-sizing:border-box;overflow:hidden;background:radial-gradient(ellipse at 65% 52%,#272b34 0%,#181b22 58%,#101218 100%);color:#f4f5f7;padding:clamp(1.5rem,3vw,3rem) 0;display:flex;flex-direction:column}
-.tx-showcase:after{content:"";position:absolute;z-index:-1;inset:48% -15% 10% 12%;border-bottom:2px solid #a92132;border-radius:50%;transform:rotate(-8deg);box-shadow:0 12px 30px -18px #ff3448;pointer-events:none}
+.tx-show-backdrop:after{content:"";position:absolute;z-index:-1;inset:48% -15% 10% 12%;border-bottom:2px solid #a92132;border-radius:50%;transform:rotate(-8deg);box-shadow:0 12px 30px -18px #ff3448;pointer-events:none}
 .tx-show-word{position:absolute;right:3%;top:4%;font-size:clamp(4rem,15vw,15rem);font-weight:900;letter-spacing:-.07em;color:#ffffff09;pointer-events:none;line-height:1}
 .tx-show-head{position:relative;z-index:2;margin:0 clamp(1.25rem,5vw,5rem);max-width:65ch;pointer-events:none}
 .tx-show-kicker{font-size:.72rem;letter-spacing:.2em;font-weight:700;color:#c2c5cd}
@@ -36,4 +36,122 @@
   .tx-show-word{top:36%;right:2%;font-size:clamp(3rem,17vw,8rem)}
   .tx-show-hint{margin:0 1.15rem;font-size:.72rem;line-height:1.45;gap:.2rem}
   .tx-show-status{inset:40% 0 12%;font-size:.85rem}
+}
+
+/* Compact, centered mobile composition; no decorative text behind the model. */
+@media(max-width:800px){
+ .tx-showcase{padding:1.25rem 0 .4rem;gap:.2rem;background:radial-gradient(ellipse at 50% 65%,#272b34 0%,#181b22 62%,#101218 100%)}
+ .tx-show-head{margin-inline:clamp(16px,5vw,32px);max-width: none}
+ .tx-show-head h2{font-size:clamp(1.8rem,7.4vw,3rem);line-height:1.06;letter-spacing:-.045em}
+ .tx-show-head>p:last-child{font-size:clamp(.85rem,3.7vw,1rem);max-width:42ch}
+ .tx-show-stage{width:100%;height:clamp(230px,78vw,470px);margin:0;align-self:center}
+ .tx-show-word{display:none}
+ .tx-show-backdrop:after{inset:54% -6% 5% -6%;transform:none;box-shadow:0 8px 24px -16px #ff3448}
+}
+
+/* The scroll runway keeps the complete showcase below the sticky navbar
+   while the train departs. The next section cannot crop it midway. */
+.tx-show-track{
+ --tx-show-nav:75px;
+ --tx-show-panel:calc(100vh - var(--tx-show-nav));
+ --tx-show-runway:clamp(220px,64vh,660px);
+ position:relative;width:100%;height:calc(var(--tx-show-panel) + var(--tx-show-runway));
+ background:#101218;overflow:visible;
+}
+@supports(height:100svh){
+ .tx-show-track{--tx-show-panel:calc(100svh - var(--tx-show-nav));--tx-show-runway:clamp(220px,64svh,660px)}
+}
+.tx-show-track>.tx-showcase{
+ position:sticky;top:var(--tx-show-nav);width:100%;margin-inline:0;
+ height:var(--tx-show-panel);min-height:0;max-height:none;
+ overflow:hidden;
+}
+.tx-show-track .tx-show-stage{height:100%;min-height:0}
+@media(max-width:800px){
+ .tx-show-track>.tx-showcase{justify-content:flex-start}
+ .tx-show-track .tx-show-head{flex:none}
+ .tx-show-track .tx-show-stage{flex:1 1 0;height:auto;min-height:0}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .tx-show-track>.tx-showcase{padding:0;justify-content:flex-end}
+ .tx-show-track .tx-show-head{position:absolute;top:50%;left:4%;transform:translateY(-50%);margin:0;max-width:32%;z-index:2}
+ .tx-show-track .tx-show-head h2{font-size:clamp(1.3rem,4vw,2.6rem)}
+ .tx-show-track .tx-show-head>p:last-child{font-size:.78rem}
+ .tx-show-track .tx-show-stage{height:100%;flex:1 1 auto}
+}
+@media(prefers-reduced-motion:reduce){
+ .tx-show-track{height:auto}
+ .tx-show-track>.tx-showcase{position:relative;top:auto}
+}
+
+/* Portrait phones: reserve separate space for text and the entire train,
+   rather than stretching the canvas into the leftover sticky viewport. */
+@media(max-width:800px) and (orientation:portrait){
+ .tx-show-track{--tx-show-runway:clamp(180px,48vh,420px)}
+ .tx-show-track>.tx-showcase{
+   padding:clamp(12px,3vw,24px) 0;
+   justify-content:center;
+   gap:clamp(8px,2vw,18px);
+ }
+ .tx-show-track .tx-show-head{
+   margin-inline:clamp(16px,5vw,32px);
+   max-width:42ch;
+ }
+ .tx-show-track .tx-show-head h2{
+   font-size:clamp(1.75rem,7vw,2.8rem);
+   line-height:1.08;
+ }
+ .tx-show-track .tx-show-head>p:last-child{
+   font-size:clamp(.8rem,3.5vw,.95rem);
+ }
+ .tx-show-track .tx-show-stage{
+   flex:0 1 clamp(220px,88vw,440px);
+   height:auto;
+   min-height:0;
+   width:100%;
+ }
+ .tx-show-track .tx-show-backdrop:after{display:none}
+}
+@supports(height:100svh){
+ @media(max-width:800px) and (orientation:portrait){
+  .tx-show-track{--tx-show-runway:clamp(180px,48svh,420px)}
+ }
+}
+
+/* Departure overlap: extend the sticky runway without moving the following
+   section down. Only the transparent WebGL canvas can overlap its content. */
+.tx-show-track{
+  --tx-show-overlap:calc(var(--tx-show-panel)*.58);
+  height:calc(var(--tx-show-panel) + var(--tx-show-runway) + var(--tx-show-overlap));
+  margin-bottom:calc(-1 * var(--tx-show-overlap));
+  background:transparent;
+  z-index:3;
+  pointer-events:none;
+}
+.tx-show-track>.tx-showcase{
+  background:transparent;
+  pointer-events:none;
+}
+.tx-show-backdrop{
+  position:absolute;inset:0;z-index:-1;
+  background:radial-gradient(ellipse at 65% 52%,#272b34 0%,#181b22 58%,#101218 100%);
+  clip-path:inset(0 0 var(--tx-overlap-cut,0px) 0);
+  overflow:hidden;pointer-events:none;
+}
+.tx-show-track .tx-show-head{
+  clip-path:inset(0 0 var(--tx-copy-cut,0px) 0);
+}
+.tx-show-track .tx-show-stage canvas{pointer-events:auto}
+.tx-show-track .tx-showcase[data-overlap="true"] .tx-show-stage canvas{
+  pointer-events:none;
+}
+@media(max-width:800px){
+  .tx-show-track{--tx-show-overlap:calc(var(--tx-show-panel)*.43)}
+  .tx-show-backdrop{
+    background:radial-gradient(ellipse at 50% 65%,#272b34 0%,#181b22 62%,#101218 100%);
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .tx-show-track{--tx-show-overlap:0px;height:auto;margin-bottom:0}
+  .tx-show-backdrop,.tx-show-track .tx-show-head{clip-path:none}
 }

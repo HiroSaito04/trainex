@@ -4,21 +4,25 @@ import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import "./TrainShowcase.css";
-import { preloadTrainAsset, releaseTrainAsset, loadPlainTrainAsset } from "./trainShowcaseAsset.js";
+import { preloadTrainAsset, releaseTrainAsset } from "./trainShowcaseAsset.js";
 
+function notifyShowcaseSettled(){
+ window.__trainexShowcaseSettled=true;
+ window.dispatchEvent(new Event("trainex-showcase-settled"));
+}
 export default function TrainShowcase(){
- const stage=useRef(null), api=useRef(null), section=useRef(null), door=useRef(false);
+ const stage=useRef(null), api=useRef(null), section=useRef(null), track=useRef(null), door=useRef(false);
  const [status,setStatus]=useState("loading"), [opened,setOpened]=useState(false);
  useEffect(()=>{
  const task=preloadTrainAsset();
- const el=stage.current; let renderer, dead=false, frame=0, visible=true, model, angle=THREE.MathUtils.degToRad(25), targetAngle=THREE.MathUtils.degToRad(25), travel=0, targetTravel=0, progress=0;
- let travelLimit=4.8;
+ const el=stage.current; let renderer, dead=false, frame=0, visible=true, model, angle=THREE.MathUtils.degToRad(matchMedia("(max-width:800px)").matches?40:25), targetAngle=THREE.MathUtils.degToRad(matchMedia("(max-width:800px)").matches?40:25), progress=0;
+ let travelLimit=4.8, approachDistance=0, headOnFade=0;
  const leaves=[], targets=[], scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(38,1,.1,200);
  const reduced=matchMedia("(prefers-reduced-motion: reduce)");
- try{renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});}catch{task.then(()=>releaseTrainAsset(task),()=>{});setStatus("failed");return;}
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;
+ try{renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});}catch{task.then(()=>releaseTrainAsset(task),()=>{});setStatus("failed");notifyShowcaseSettled();return;}
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,matchMedia("(max-width:800px)").matches?1.5:2));renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.57;
- let env;
+ let env, renderDirty=true, contextLost=false;
  el.appendChild(renderer.domElement);
  const canvas=renderer.domElement;
  canvas.tabIndex=0; canvas.setAttribute("aria-label","Interactive train. Drag horizontally to rotate. Press left or right arrow to rotate, up or down arrow to operate passenger doors.");
@@ -63,7 +67,7 @@ export default function TrainShowcase(){
    // Solve the tightest perspective fit with a free aim point instead
    // of reserving a fixed empty margin on one side of the viewport.
    // Include both longitudinal endpoints so scrolling never chases the train.
-   center.x-=travelLimit/2;
+   // Keep the camera framed on the stationary train; travel is allowed to reach the edge.
    let maxX=-Infinity,minX=Infinity,maxY=-Infinity,minY=Infinity,maxDepth=-Infinity;
    const points=fitPoints.length?fitPoints:[
      ...[-1,1].flatMap(i=>[-1,1].flatMap(j=>[-1,1].map(k=>
@@ -71,7 +75,7 @@ export default function TrainShowcase(){
          j<0?trainBounds.min.y:trainBounds.max.y,k<0?trainBounds.min.z:trainBounds.max.z))))
    ];
    for(const p of points){
-     for(const endpoint of [0,-travelLimit]){
+     for(const endpoint of [0]){
        const x=p.x-center.x+endpoint,y=p.y-center.y,z=p.z-center.z;
        const depth=x*outward.x+y*outward.y+z*outward.z;
        const px=x*right.x+y*right.y+z*right.z;
@@ -86,12 +90,53 @@ export default function TrainShowcase(){
    const slackX=Math.max(0,tanX*distance-(maxX-minX)/2);
    // If there is spare space, bias slightly right, never at the expense
    // of model scale or cutting off a coupler/pantograph.
-   const shiftX=(maxX+minX)/2-(aspect>1.35?Math.min(slackX*.6,distance*tanX*.10):0);
+   const shiftX=(maxX+minX)/2-(!matchMedia("(max-width:800px)").matches&&aspect>1.35?Math.min(slackX*.6,distance*tanX*.10):0);
    const shiftY=(maxY+minY)/2;
    center.addScaledVector(right,shiftX).addScaledVector(up,shiftY);
    camera.clearViewOffset();
    camera.position.copy(center).addScaledVector(outward,distance);
    camera.lookAt(center);
+   camera.updateMatrixWorld(true);
+   // Solve for COMPLETE exit through a side of the camera frustum.
+   // An expanded train bounding box includes the sliding-door clearance.
+   // Unlike the old first-edge test, no part of the train is left in view.
+   // Keep the fitted lens fixed: size changes must come from world-space depth.
+   camera.zoom=1;
+   camera.updateProjectionMatrix();
+   // The train faces -X. Start behind its fitted pose along +X, rather
+   // than shrinking it in place. Aim for ~22% of the default center scale
+   // using actual perspective depth, with room before the far clip plane.
+   const initialPerspectiveRatio=matchMedia("(max-width:800px)").matches?.30:.22;
+   const depthPerUnit=Math.max(.20,-outward.x);
+   const desiredDistance=distance*(1/initialPerspectiveRatio-1)/depthPerUnit;
+   const farSafeDistance=Math.max(0,(camera.far-distance-size.length()-2)/depthPerUnit);
+   approachDistance=Math.min(desiredDistance,farSafeDistance);
+   const frustum=new THREE.Frustum().setFromProjectionMatrix(
+     new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+   const bounds=trainBounds.clone().expandByScalar(.25);
+   const corners=[];
+   for(const x of [bounds.min.x,bounds.max.x])
+     for(const y of [bounds.min.y,bounds.max.y])
+       for(const z of [bounds.min.z,bounds.max.z])corners.push(new THREE.Vector3(x,y,z));
+   // A full side or near-plane exit is based on the entire train, not
+   // its front edge. Angled views never fade: the train leaves the frustum.
+   let exit=Infinity, sideExit=Infinity;
+   frustum.planes.forEach((plane,i)=>{
+     if(plane.normal.x<=.00001)return;
+     const furthest=Math.max(...corners.map(p=>plane.distanceToPoint(p)));
+     const d=Math.max(0,(furthest+.15)/plane.normal.x);
+     exit=Math.min(exit,d);
+     if(i<4)sideExit=Math.min(sideExit,d);
+   });
+   const nearSafe=Math.max(0,(distance-maxDepth-camera.near-.35)/depthPerUnit);
+   const completeExit=Number.isFinite(exit)?exit:distance/depthPerUnit+size.length()+2;
+   // Only the almost perfectly head-on view retains a short lens fade.
+   // Blend the policy over a few degrees so dragging cannot snap the pose.
+   const degrees=Math.abs(THREE.MathUtils.radToDeg(a));
+   headOnFade=sideExit>nearSafe?1-THREE.MathUtils.smoothstep(degrees,4,10):0;
+   const frontExit=Math.min(nearSafe,distance*.68/depthPerUnit);
+   travelLimit=THREE.MathUtils.lerp(completeExit,frontExit,headOnFade);
+
  }
 
  scene.add(new THREE.HemisphereLight(0xe9f1ff,0x45454a,.42));
@@ -108,22 +153,16 @@ export default function TrainShowcase(){
    try {
      const asset=await task;
      if(dead)return;
-     try {
-       return await loader.parseAsync(asset.bytes,new window.URL(".",new window.URL(asset.url,location.href)).href);
-     } catch(error) {
-       if(dead||!asset.url.endsWith(".gz"))throw error;
-       console.warn("Train parsing failed; trying standard GLB",error);
-       const fallback=await loadPlainTrainAsset();
-       if(dead)return;
-       return loader.parseAsync(fallback.bytes,new window.URL(".",new window.URL(fallback.url,location.href)).href);
-     }
+     // The asset loader already handles transport/validation fallback. A second
+     // copy of the same GLB after a parser/GPU failure can worsen memory pressure.
+     return await loader.parseAsync(asset.bytes,new window.URL(".",new window.URL(asset.url,location.href)).href);
    } finally {
      if(!dead)releaseTrainAsset(task);
    }
  }
  loadModel().then(g=>{
  if(!g)return;
- if(dead){dispose(g.scene);return;}
+ if(dead||contextLost){dispose(g.scene);return;}
  const pmrem=new THREE.PMREMGenerator(renderer); const room=new RoomEnvironment(); env=pmrem.fromScene(room,.04); scene.environment=env.texture; scene.environmentIntensity=.48; room.dispose(); pmrem.dispose();
  model=g.scene; for(const name of ["Elevated_Railroad","Ground","CUT_Cab_Shell_B","CUT_Cab_Shell_B_Cavity"]){const o=model.getObjectByName(name);if(o)o.visible=false;} model.position.set(0,-19.505352,102.100883);trainRoot.add(model); model.traverse(o=>{if(/^DEC_[LR]_/.test(o.name)||/^DEC_[AB][LR]_(Lbl|Pic|R80|CabNo)/.test(o.name))o.visible=false;});
  const coach=new THREE.Group();trainRoot.add(coach);
@@ -181,69 +220,126 @@ export default function TrainShowcase(){
  updateBounds();pose(angle,true);
  // Warm the initial view and GPU texture uploads before the user scrolls here.
  renderer.render(scene,camera);
- setStatus("ready");
- }).catch(error=>{if(!dead){console.error("TRAiNEX showcase load failed",error);setStatus("failed");}});
- const resize=()=>{const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;travelLimit=w<=800?2.4:4.8;targetTravel=Math.min(targetTravel,travelLimit);travel=Math.min(travel,travelLimit);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1?49:38;camera.updateProjectionMatrix();pose(angle,true);};
- const ro=new ResizeObserver(resize);ro.observe(el);resize();
- let previousScrollY=window.scrollY, velocity=0, opacity=1, resetting=false;
- let upward=0, pending=0;
- const reset=()=>{travel=targetTravel=velocity=pending=upward=0;resetting=false;opacity=1;trainRoot.position.x=0;canvas.style.opacity="1";};
- const io=new IntersectionObserver(([e])=>{
-   visible=e.isIntersecting;
-   if(!visible)reset();
-   previousScrollY=window.scrollY;
- });io.observe(el);
- const scroll=()=>{
-   const y=window.scrollY,delta=y-previousScrollY;previousScrollY=y;
-   if(!visible||!model||reduced.matches)return;
-   const r=section.current.getBoundingClientRect();
-   if(delta<0){
-     upward+=-delta;
-     if(upward>18 && (travel>.015||targetTravel>.015)){resetting=true;pending=0;}
-     return;
-   }
-   if(delta<=0)return;
-   upward=0;
-   if(r.bottom<=0||r.top>Math.min(110,innerHeight*.13))return;
-   const step=travelLimit*delta/Math.max(1,r.height*.65);
-   if(resetting)pending=Math.min(travelLimit,pending+step);
-   else targetTravel=Math.min(travelLimit,targetTravel+step);
+ renderDirty=true;syncScroll(true);
+ setStatus("ready");notifyShowcaseSettled();
+ }).catch(error=>{if(!dead){console.error("TRAiNEX showcase load failed",error);setStatus("failed");notifyShowcaseSettled();}});
+ // Scroll runway: approach while entering, full default composition at
+ // the sticky checkpoint, then forward-only departure before the next section.
+ const clamp01=v=>THREE.MathUtils.clamp(v,0,1);
+ const smooth=v=>{const t=clamp01(v);return t*t*(3-2*t);};
+ const header=document.querySelector(".site-header");
+ const rail=track.current, panel=section.current;
+ const nextSection=rail.nextElementSibling;
+ const copy=panel.querySelector(".tx-show-head");
+ let headerHeight=0, previousScrollY=window.scrollY, direction=1;
+ let previousOffset=0, departure=0, approach=1, upwardPass=false, upwardStart=1, featureFull=false;
+ const setHeader=()=>{
+   headerHeight=header?.offsetHeight||0;
+   rail.style.setProperty("--tx-show-nav",`${headerHeight}px`);
  };
+ setHeader();
+ function syncScroll(initial=false){
+   const y=window.scrollY, delta=y-previousScrollY;
+   const rect=rail.getBoundingClientRect();
+   const runway=Math.max(1,rail.offsetHeight-panel.offsetHeight);
+   const offset=THREE.MathUtils.clamp(headerHeight-rect.top,0,runway);
+   // The sticky canvas can draw over the next section, but its background
+   // and copy are clipped at that section's leading edge.
+   const nextTop=nextSection?.getBoundingClientRect().top??Infinity;
+   const panelRect=panel.getBoundingClientRect();
+   const cut=reduced.matches?0:THREE.MathUtils.clamp(panelRect.bottom-nextTop,0,panelRect.height);
+   const copyRect=copy.getBoundingClientRect();
+   const copyCut=reduced.matches?0:THREE.MathUtils.clamp(copyRect.bottom-nextTop,0,copyRect.height);
+   panel.style.setProperty("--tx-overlap-cut",`${cut}px`);
+   panel.style.setProperty("--tx-copy-cut",`${copyCut}px`);
+   panel.dataset.overlap=String(cut>0);
+   featureFull=!reduced.matches&&nextTop<=headerHeight;
+   const incoming=rect.top>headerHeight;
+   const available=Math.max(1,window.innerHeight-headerHeight);
+   const entry=clamp01((window.innerHeight-rect.top)/available);
+   const nextDirection=initial?direction:(Math.abs(delta)>.5?Math.sign(delta):direction);
+   if(reduced.matches){
+     departure=0;approach=1;upwardPass=false;
+   }else{
+     // On a return from the lower page, start a fresh forward pass.
+     // Use the actual reversal point so partial departures work too.
+     if(nextDirection<0&&direction>0&&(offset>0||previousOffset>0)){
+       upwardPass=true;
+       upwardStart=Math.max(1,offset,previousOffset);
+     }
+     if(nextDirection>0&&direction<0)upwardPass=false;
+     if(nextDirection<0&&upwardPass){
+       if(incoming){
+         approach=1;
+         departure=smooth(1-entry);
+       }else{
+         approach=smooth(1-offset/upwardStart);
+         departure=0;
+       }
+     }else if(incoming){
+       approach=smooth(entry);
+       departure=0;
+     }else{
+       approach=1;
+       departure=clamp01((offset/runway-.08)/.92);
+     }
+   }
+   direction=nextDirection;previousScrollY=y;previousOffset=offset;
+   renderDirty=true;
+ }
+ const resize=()=>{
+   setHeader();
+   const w=el.clientWidth,h=el.clientHeight;if(!w||!h||contextLost)return;
+   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,matchMedia("(max-width:800px)").matches?1.5:2));renderer.setSize(w,h,false);
+   camera.aspect=w/h;camera.fov=w/h<1?49:38;camera.updateProjectionMatrix();
+   pose(angle,true);syncScroll(true);
+ };
+ const ro=new ResizeObserver(resize);ro.observe(el);if(header)ro.observe(header);resize();
+ const io=new IntersectionObserver(([e])=>{
+   visible=e.isIntersecting;renderDirty=true;
+   if(visible)syncScroll(true);
+ });io.observe(panel);
+ const scroll=()=>syncScroll();
  window.addEventListener("scroll",scroll,{passive:true});
+ window.addEventListener("resize",resize,{passive:true});
+ const visibilityChanged=()=>{renderDirty=true;};document.addEventListener("visibilitychange",visibilityChanged);
  let lastTime=performance.now();
  function tick(now=performance.now()){
  frame=requestAnimationFrame(tick);
  const dt=Math.min(.05,Math.max(0,(now-lastTime)/1000));lastTime=now;
- if(!model||!visible||document.hidden)return;
+ if(!model||!visible||document.hidden||contextLost)return;
+ const beforeAngle=angle,beforeX=trainRoot.position.x,beforeProgress=progress;
+ // Scroll never changes the selected camera angle.
  angle=reduced.matches?targetAngle:THREE.MathUtils.lerp(angle,targetAngle,1-Math.exp(-12*dt));
- if(reduced.matches)reset();
- else if(resetting){
-   // Hold the current pose while fading; never render reverse travel.
-   opacity=Math.max(0,opacity-dt/ .18);
-   if(opacity===0){travel=velocity=0;targetTravel=pending;pending=0;resetting=false;}
- }else{
-   opacity=Math.min(1,opacity+dt/.24);
-   // Critically damped forward-only motion, with a bounded speed.
-   const gap=Math.max(0,targetTravel-travel);
-   const desired=Math.min(travelLimit*.85,Math.sqrt(2*travelLimit*2.2*gap),gap*4);
-   const change=travelLimit*2.2*dt;
-   velocity+=THREE.MathUtils.clamp(desired-velocity,-change,change);
-   travel=Math.min(targetTravel,travel+Math.max(0,velocity)*dt);
-   if(targetTravel-travel<.0005){travel=targetTravel;velocity=0;}
- }
+ if(Math.abs(angle-targetAngle)<.00001)angle=targetAngle;
+ pose(angle);
+ const forward=smooth(departure);
+ trainRoot.position.x=(1-approach)*approachDistance-forward*travelLimit;
+ // Keep opaque angled views; only the almost head-on view fades at the end.
+ const opacity=1-headOnFade*smooth((forward-.72)/.28);
  canvas.style.opacity=String(opacity);
- trainRoot.position.x=-travel;pose(angle);
+ // At the end of the runway (or a direct jump into the feature section),
+ // ensure even an unusually shaped model cannot linger on screen.
+ const showTrain=!featureFull&&(reduced.matches||departure<1);
+ if(trainRoot.visible!==showTrain){trainRoot.visible=showTrain;renderDirty=true;}
+ // Position is tied to scroll progress, not a lagging animation that can
+ // be overtaken by the next page section. Only the natural viewport exit clips.
  progress=reduced.matches?Number(door.current):THREE.MathUtils.lerp(progress,Number(door.current),.09);
- for(const {leaf,x,d,side} of leaves){leaf.position.x=x+d*.67*progress;leaf.position.z=side*(1.49+.075*progress);}
- renderer.render(scene,camera);
+ if(Math.abs(progress-Number(door.current))<.00001)progress=Number(door.current);
+ if(renderDirty||angle!==beforeAngle||trainRoot.position.x!==beforeX||progress!==beforeProgress){
+   for(const {leaf,x,d,side} of leaves){leaf.position.x=x+d*.67*progress;leaf.position.z=side*(1.49+.075*progress);}
+   renderer.render(scene,camera);
+   renderDirty=false;
+ }
  }tick();
- const lost=e=>{e.preventDefault();setStatus("failed");};renderer.domElement.addEventListener("webglcontextlost",lost);
- return()=>{dead=true;task.then(()=>releaseTrainAsset(task),()=>{});cancelAnimationFrame(frame);window.removeEventListener("scroll",scroll);io.disconnect();ro.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("pointerup",up);canvas.removeEventListener("pointercancel",cancel);canvas.removeEventListener("keydown",keydown);dispose(scene);env?.dispose();renderer.domElement.removeEventListener("webglcontextlost",lost);renderer.dispose();renderer.domElement.remove();api.current=null;};
+ const lost=e=>{e.preventDefault();contextLost=true;setStatus("failed");notifyShowcaseSettled();};renderer.domElement.addEventListener("webglcontextlost",lost);
+ return()=>{dead=true;task.then(()=>{window.setTimeout(()=>releaseTrainAsset(task),30000);},()=>{});cancelAnimationFrame(frame);window.removeEventListener("scroll",scroll);window.removeEventListener("resize",resize);document.removeEventListener("visibilitychange",visibilityChanged);io.disconnect();ro.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("pointerup",up);canvas.removeEventListener("pointercancel",cancel);canvas.removeEventListener("keydown",keydown);dispose(scene);env?.dispose();renderer.domElement.removeEventListener("webglcontextlost",lost);renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();api.current=null;};
  },[]);
- return <section ref={section} className="tx-showcase" aria-labelledby="tx-show-title">
- <span className="tx-show-word" aria-hidden="true">TRAiNEX</span>
- <div className="tx-show-head"><p className="tx-show-kicker">TRAiNEX SIMULATOR</p><h2 id="tx-show-title">Driver Controls.<br/><em>Reimagined.</em></h2><p>Acquire knowledge of basic railway operations and driver techniques.</p></div>
+ return <div ref={track} className="tx-show-track"><section ref={section} className="tx-showcase" aria-labelledby="tx-show-title">
+ <div className="tx-show-backdrop" aria-hidden="true"><span className="tx-show-word">TRAiNEX</span></div>
+ <div className="tx-show-head"><p className="tx-show-kicker">TRAiNEX SIMULATOR</p><h2 id="tx-show-title">Learn. Practise.<br/><em>Operate.</em></h2><p>Explore basic railway operations and driver controls through interactive 2D and 3D simulations.</p></div>
  <div className="tx-show-stage" ref={stage}/>
  {status!=="ready"&&<div className="tx-show-status" role="status">{status==="failed"?"Unable to load the 3D preview. Reload to retry.":"Loading train model…"}</div>}
- </section>;
+
+ </section></div>;
 }
