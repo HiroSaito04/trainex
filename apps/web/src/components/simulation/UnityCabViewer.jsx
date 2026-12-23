@@ -334,6 +334,149 @@ function localCabClock() {
   };
 }
 
+// TRAINEX_SIM_DOWNLOAD_V1: one versioned download cache, separate from playback.
+const downloadCachePrefix = "trainex-unity-download-v1-";
+const startupKeys = ["loaderUrl", "frameworkUrl", "dataUrl", "codeUrl"];
+const startupTypes = ["text/javascript", "text/javascript", "application/octet-stream", "application/wasm"];
+const mb = (bytes) => (bytes / 1000000).toFixed(1);
+const cabLog = (event, details = {}) => console.info(`[TRAINEX 3D] ${event}`, details);
+let unityShutdown = Promise.resolve();
+let unityReloadRequired = false;
+
+function abortCheck(signal) {
+  if (signal.aborted) throw new DOMException("Download canceled", "AbortError");
+}
+function deadline(promise, milliseconds, message) {
+  let timer;
+  return Promise.race([promise, new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), milliseconds);
+  })]).finally(() => clearTimeout(timer));
+}
+async function planCabDownload(manifest, signal) {
+  if (!/^[a-f0-9]{64}$/.test(manifest.buildId ?? ""))
+    throw new Error("Simulator size metadata is missing. Rebuild using TRAINEX > Control Panel > Build website.");
+  const files = startupKeys.map((key, i) => {
+    const url = new URL(manifest[key], window.location.href);
+    const size = manifest.assetBytes?.[key];
+    if (url.origin !== window.location.origin || !url.pathname.startsWith("/unity/trainex/Build/") || !Number.isSafeInteger(size) || size <= 0)
+      throw new Error("Simulator download manifest is invalid. Rebuild WebGL.");
+    url.searchParams.set("trainexBuild", manifest.buildId);
+    return { key, url: url.href, size, type: startupTypes[i], cached: false };
+  });
+  let cache = null;
+  const cacheName = downloadCachePrefix + manifest.buildId;
+  try { if (window.caches) cache = await caches.open(cacheName); }
+  catch (error) { console.warn("[TRAINEX 3D] Download cache unavailable", error); }
+  if (cache) {
+    try {
+      for (const file of files) {
+        abortCheck(signal);
+        const hit = await cache.match(file.url);
+        file.cached = hit?.headers.get("X-Trainex-Bytes") === String(file.size);
+        // No body read during consent check.
+        if (hit?.body) void hit.body.cancel().catch(() => {});
+      }
+    } catch (error) {
+      abortCheck(signal);
+      console.warn("[TRAINEX 3D] Cache inspection failed; ask before downloading", error);
+      cache = null;
+      files.forEach((file) => { file.cached = false; });
+    }
+  }
+  abortCheck(signal);
+  const total = files.reduce((sum, file) => sum + file.size, 0);
+  const missing = files.filter((file) => !file.cached).reduce((sum, file) => sum + file.size, 0);
+  cabLog("Download plan", { build: manifest.buildId.slice(0, 12), totalMB: mb(total), missingMB: mb(missing), savedMB: mb(total - missing) });
+  return { files, cache, cacheName, total, missing };
+}
+async function readCabBlob(response, file, signal, onBytes) {
+  if (!response.ok || response.headers.get("Content-Type")?.includes("text/html"))
+    throw new Error(`Could not download ${file.key} (${response.status}).`);
+  let bytes = 0;
+  let blob;
+  if (response.body && typeof TransformStream === "function") {
+    const stream = response.body.pipeThrough(new TransformStream({
+      transform(chunk, controller) {
+        abortCheck(signal);
+        bytes += chunk.byteLength;
+        if (bytes > file.size) throw new Error(`Unexpected size for ${file.key}. Rebuild or redeploy the simulator.`);
+        onBytes(bytes);
+        controller.enqueue(chunk);
+      },
+    }));
+    blob = await new Response(stream, { headers: { "Content-Type": file.type } }).blob();
+  } else {
+    blob = await response.blob();
+    bytes = blob.size;
+    onBytes(bytes);
+  }
+  abortCheck(signal);
+  if (blob.size !== file.size)
+    throw new Error(`Unexpected size for ${file.key}: ${blob.size} vs ${file.size}. Rebuild or redeploy the simulator.`);
+  return blob.type === file.type ? blob : blob.slice(0, blob.size, file.type);
+}
+async function prepareCabAssets(plan, signal, onProgress, objectUrls) {
+  const assets = {};
+  let completed = 0;
+  let lastPaint = 0;
+  let allSaved = Boolean(plan.cache);
+  const paint = (bytes, force = false) => {
+    const now = performance.now();
+    if (force || now - lastPaint >= 100) {
+      lastPaint = now;
+      onProgress(bytes);
+    }
+  };
+  paint(0, true);
+  // Sequential streaming: no parallel full-size ArrayBuffer copies in our code.
+  for (const file of plan.files) {
+    abortCheck(signal);
+    let blob;
+    if (file.cached) {
+      const hit = await plan.cache.match(file.url);
+      if (!hit) throw new Error("Saved simulator files were evicted. Press Start to check the new download size.");
+      blob = await hit.blob();
+      if (blob.size !== file.size) {
+        await plan.cache.delete(file.url);
+        throw new Error("Saved simulator file is incomplete. Press Start to authorize a fresh download.");
+      }
+      if (blob.type !== file.type) blob = blob.slice(0, blob.size, file.type);
+      cabLog("Cache hit", { file: file.key, MB: mb(file.size) });
+    } else {
+      cabLog("Downloading", { file: file.key, MB: mb(file.size) });
+      const response = await fetch(file.url, { cache: "no-store", signal });
+      blob = await readCabBlob(response, file, signal, (bytes) => paint(completed + bytes));
+      completed += file.size;
+      paint(completed, true);
+      if (plan.cache) {
+        try {
+          await plan.cache.put(file.url, new Response(blob, { headers: {
+            "Content-Type": file.type, "Content-Length": String(file.size), "X-Trainex-Bytes": String(file.size),
+          } }));
+          cabLog("Download saved", { file: file.key, MB: mb(file.size) });
+        } catch (error) {
+          allSaved = false;
+          console.warn("[TRAINEX 3D] Could not save simulator download; next visit may require permission again", error);
+        }
+      }
+    }
+    abortCheck(signal);
+    const objectUrl = URL.createObjectURL(blob);
+    objectUrls.push(objectUrl);
+    assets[file.key] = objectUrl;
+  }
+  // Only retire obsolete versions from OUR cache namespace after all new files are saved.
+  // Never clear UnityCache, website caches, user data, or the active download on End.
+  if (allSaved) {
+    try {
+      for (const key of await caches.keys())
+        if (key.startsWith(downloadCachePrefix) && key !== plan.cacheName) await caches.delete(key);
+    } catch (error) { console.warn("[TRAINEX 3D] Old version cache housekeeping", error); }
+  }
+  paint(completed, true);
+  return { assets, allSaved };
+}
+
 export default function UnityCabViewer({
   trainState,
   ready,
@@ -349,7 +492,29 @@ export default function UnityCabViewer({
   const [booting, setBooting] = useState(false);
   const bootLock = useRef(false);
   const fatalRef = useRef(false);
-  const quitRef = useRef(Promise.resolve());
+  const consentResolver = useRef(null);
+  const resetInProgress = useRef(false);
+  const previousSessionStatus = useRef(sessionStatus);
+  const [consent, setConsent] = useState(null);
+  const [download, setDownload] = useState(null);
+  const [cacheWarning, setCacheWarning] = useState(false);
+  const resolveConsent = (approved) => {
+    const resolve = consentResolver.current;
+    consentResolver.current = null;
+    setConsent(null);
+    resolve?.(approved);
+  };
+  function stopViewer(reason) {
+    cabLog("Stop requested", { reason });
+    resolveConsent(false);
+    pointerRef.current?.cancel();
+    pendingStart.current = false;
+    bootLock.current = false;
+    setBooting(false);
+    setLoaded(false);
+    setSceneReady(false);
+    setBootAttempt(0);
+  }
   const pendingStart = useRef(false);
   const [phase, setPhase] = useState("Ready to launch");
   const [progress, setProgress] = useState(0);
@@ -400,7 +565,12 @@ export default function UnityCabViewer({
     let canceled = false,
       instance = null,
       script = null;
+    let readyTimer = null, sceneSignaled = false, createStarted = false, createSettled = false;
+    let loadedFactory = null;
+    const objectUrls = [];
+    const priorShutdown = unityShutdown;
     previousPayload.current = "";
+    cabLog("Launch requested");
     const controller = new AbortController();
     const release = () => {
       void releaseRef.current();
@@ -422,9 +592,8 @@ export default function UnityCabViewer({
       setBooting(false);
       setLoaded(false);
       setSceneReady(false);
-      setError(
-        "The 3D runtime stopped unexpectedly. Use Start to restart the 3D view without refreshing the website. If using Messenger, open the site in Chrome or Safari.",
-      );
+      setError("The 3D runtime stopped unexpectedly. Try Start again; reload the page if cleanup cannot finish.");
+      setBootAttempt(0);
       return true;
     };
     const canvas = canvasRef.current;
@@ -480,21 +649,27 @@ export default function UnityCabViewer({
         .catch((err) => setError(String(err?.message ?? err)));
     };
     const onUnityReady = () => {
-      if (!canceled && !failed) setSceneReady(true);
+      if (!canceled && !failed) {
+        sceneSignaled = true;
+        clearTimeout(readyTimer);
+        cabLog("Cabin first frame ready");
+        setSceneReady(true);
+      }
     };
     window.addEventListener("trainex-unity-command", onCommand);
     window.addEventListener("trainex-unity-ready", onUnityReady);
     async function initialize() {
       try {
-        await quitRef.current;
+        await priorShutdown;
         if (canceled) return;
+        if (unityReloadRequired) throw new Error("The previous Unity runtime did not finish shutting down. Reload this page before starting again.");
         const result = await fetch("/unity/trainex-manifest.json", {
           cache: "no-cache",
           signal: controller.signal,
         });
         if (!result.ok)
           throw new Error(
-            "Unity Web build missing. In Unity Editor choose TRAINEX â†’ 2 - Build Unity Web into TRAINEX Website.",
+            "Unity Web build missing. In Unity use TRAINEX > Control Panel > Build website.",
           );
         const manifest = await result.json();
         if (canceled) return;
@@ -505,22 +680,50 @@ export default function UnityCabViewer({
           !manifest?.frameworkUrl
         )
           throw new Error("Unity manifest is incomplete. Rebuild Unity Web.");
-        setPhase("Downloading TRAINEX Unity runtimeâ€¦");
+        const plan = await planCabDownload(manifest, controller.signal);
+        if (canceled) return;
+        setDownload({ total: plan.total, missing: plan.missing, received: 0, complete: false });
+        if (plan.missing > 0) {
+          setPhase("Download permission required");
+          const approved = await new Promise((resolve) => {
+            consentResolver.current = resolve;
+            setConsent({ total: plan.total, missing: plan.missing, saved: plan.total - plan.missing });
+          });
+          cabLog(approved ? "Download approved" : "Download declined", { MB: mb(plan.missing) });
+          if (!approved || canceled) {
+            if (!canceled) stopViewer("download declined");
+            return;
+          }
+        } else {
+          cabLog("All startup files cached; no download permission needed");
+        }
+        setPhase(plan.missing ? "Downloading simulator files…" : "Reading saved simulator files…");
+        const prepared = await prepareCabAssets(plan, controller.signal, (received) => {
+          if (!canceled) setDownload({ total: plan.total, missing: plan.missing, received, complete: false });
+        }, objectUrls);
+        if (canceled) return;
+        setDownload({ total: plan.total, missing: plan.missing, received: plan.missing, complete: true });
+        setCacheWarning(!prepared.allSaved);
+        setPhase("Initializing 3D runtime…");
+        const assets = prepared.assets;
         await new Promise((resolve, reject) => {
           script = document.createElement("script");
-          script.src = manifest.loaderUrl;
-          script.onload = () => resolve();
-          script.onerror = () =>
-            reject(new Error("Could not load Unity Web runtime."));
+          script.src = assets.loaderUrl;
+          const abort = () => { script.remove(); reject(new DOMException("Launch canceled", "AbortError")); };
+          const done = (fn) => { controller.signal.removeEventListener("abort", abort); fn(); };
+          script.onload = () => done(resolve);
+          script.onerror = () => done(() => reject(new Error("Could not load Unity Web runtime.")));
+          controller.signal.addEventListener("abort", abort, { once: true });
           document.body.appendChild(script);
         });
-        if (canceled || !canvasRef.current) return;
-        if (typeof window.createUnityInstance !== "function")
+        if (canceled || !canvas) return;
+        loadedFactory = window.createUnityInstance;
+        if (typeof loadedFactory !== "function")
           throw new Error("Unity loader did not define createUnityInstance.");
         const settings = {
-          dataUrl: manifest.dataUrl,
-          frameworkUrl: manifest.frameworkUrl,
-          codeUrl: manifest.codeUrl,
+          dataUrl: assets.dataUrl,
+          frameworkUrl: assets.frameworkUrl,
+          codeUrl: assets.codeUrl,
           streamingAssetsUrl:
             manifest.streamingAssetsUrl ?? "/unity/trainex/StreamingAssets",
           companyName: "TRAINEX",
@@ -528,7 +731,9 @@ export default function UnityCabViewer({
           productVersion: "0.1",
           // Unity's IndexedDB data cache can reuse unchanged data after validation.
           // Build names may be stable, so do not mark them immutable.
-          cacheControl: () => "must-revalidate",
+          // TRAINEX_SIM_DOWNLOAD_V1: object URLs are backed by our versioned download cache.
+          // Unity must not persist another copy of these same startup files.
+          cacheControl: () => "no-store",
           errorHandler: fatal,
           showBanner: (message, type) => {
             if (type === "error") fatal(message);
@@ -536,45 +741,51 @@ export default function UnityCabViewer({
           },
           // Unity manages the backing buffer at the browser’s native device pixel ratio.
           // Do not set devicePixelRatio=1 or manually resize the drawing buffer.
+          // TRAINEX_CABIN_MOBILE_GPU_BUDGET_V1
+          // Limit backing-buffer cost on high-DPR touch phones/tablets only.
+          ...((/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+              (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))
+              ? { devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2) }
+              : {}),
           matchWebGLToCanvasSize: true,
         };
-        instance = await window.createUnityInstance(
-          canvasRef.current,
-          settings,
-          (p) => {
-            if (canceled) return;
+        cabLog("Creating Unity instance");
+        createStarted = true;
+        const launchTimer = setTimeout(() => fatal("Unity initialization timed out"), 120000);
+        try {
+          instance = await loadedFactory(canvas, settings, (p) => {
+            if (canceled || failed) return;
             setProgress(Math.round(100 * p));
-            setPhase("Loading Interactive 3D Driver Cabin");
-          },
-        );
-        if (canceled || failed) {
-          void Promise.resolve()
-            .then(() => instance.Quit?.())
-            .catch(console.warn);
-          return;
-        }
+            setPhase("Initializing interactive driver cabin…");
+          });
+        } finally { clearTimeout(launchTimer); createSettled = true; }
+        if (canceled || failed) return; // The single teardown path owns Quit().
         unityRef.current = instance;
         setLoaded(true);
-        setPhase("Unity Driver Cabin ready");
+        setProgress(100);
+        setPhase("Preparing cabin instruments…");
+        cabLog("Unity instance initialized");
+        if (!sceneSignaled) readyTimer = setTimeout(() => fatal("Cabin ready event timed out"), 30000);
       } catch (err) {
         if (!canceled && !failed) {
-          console.error(err);
-          setError(
-            "Unable to start the 3D runtime. Reload the page or open it in Chrome or Safari.",
-          );
+          console.error("[TRAINEX 3D] Launch failed", err);
+          setError(String(err?.message ?? err));
           setPhase("Unity unavailable");
-          setBooting(false);
-          setLoaded(false);
-          bootLock.current = false;
-          pendingStart.current = false;
+          if (createStarted && !instance) unityReloadRequired = true;
+          stopViewer("launch failed");
         }
       }
     }
-    void initialize();
+    const initTask = initialize();
     return () => {
-      release();
       canceled = true;
       controller.abort();
+      clearTimeout(readyTimer);
+      const resolve = consentResolver.current;
+      consentResolver.current = null;
+      resolve?.(false);
+      release();
+      pointerRef.current?.cancel();
       canvas?.removeEventListener("webglcontextlost", contextLost);
       script?.remove();
       window.removeEventListener("blur", release);
@@ -583,9 +794,31 @@ export default function UnityCabViewer({
       window.removeEventListener("trainex-unity-ready", onUnityReady);
       audioService.cancelCabinAudioV3();
       unityRef.current = null;
-      quitRef.current = Promise.resolve()
-        .then(() => instance?.Quit?.())
-        .catch(console.warn);
+      previousPayload.current = "";
+      // Wait for an in-flight initializer before quitting. This prevents two
+      // WASM heaps/contexts overlapping on a route change or rapid restart.
+      const cleanup = (async () => {
+        await initTask;
+        if (instance) {
+          cabLog("Quitting Unity playback runtime");
+          await instance.Quit();
+          instance = null;
+        } else if (createStarted && createSettled) {
+          // A rejected createUnityInstance may have allocated a partial runtime.
+          unityReloadRequired = true;
+        }
+        if (canvas) { canvas.width = 1; canvas.height = 1; }
+        objectUrls.splice(0).forEach((url) => URL.revokeObjectURL(url));
+        if (loadedFactory && window.createUnityInstance === loadedFactory) delete window.createUnityInstance;
+        loadedFactory = null;
+        cabLog("Playback resources released; simulator download cache retained", { reloadRequired: unityReloadRequired });
+      })();
+      unityShutdown = deadline(cleanup, 20000, "Unity teardown did not finish").catch((error) => {
+        unityReloadRequired = true;
+        console.warn("[TRAINEX 3D] Reload required before another launch", error);
+        // Never start a second runtime on top of an unconfirmed first one.
+        // The original cleanup continues if Unity eventually responds.
+      });
     };
   }, [bootAttempt]);
   // Read accepted state directly from the authoritative store, before React rendering.
@@ -663,6 +896,12 @@ export default function UnityCabViewer({
       void invoke("start");
     }
   }, [loaded, sceneReady]);
+  useEffect(() => {
+    const wasActive = ["RUNNING", "PAUSED"].includes(previousSessionStatus.current);
+    previousSessionStatus.current = sessionStatus;
+    if (wasActive && ["ENDED", "IDLE"].includes(sessionStatus) && !resetInProgress.current && bootAttempt)
+      stopViewer("shared session ended");
+  }, [sessionStatus, bootAttempt]);
   async function invoke(action) {
     if (action === "start" && !loaded) {
       if (fatalRef.current) {
@@ -675,7 +914,10 @@ export default function UnityCabViewer({
       void audioService.enable().catch(() => {});
       setError("");
       setProgress(0);
-      setPhase("Preparing driver cabin…");
+      setDownload(null);
+      setConsent(null);
+      setCacheWarning(false);
+      setPhase("Checking simulator download…");
       setBooting(true);
       setSceneReady(false);
       setBootAttempt((n) => n + 1);
@@ -686,6 +928,8 @@ export default function UnityCabViewer({
     // The shared audio service announces only after Start is accepted.
     setBusy(true);
     setError("");
+    if (action === "reset") resetInProgress.current = true;
+    cabLog("Session action", { action });
     try {
       if (["pause", "reset", "end"].includes(action)) {
         audioService.cancelCabinAudioV3();
@@ -696,11 +940,21 @@ export default function UnityCabViewer({
       if (result?.accepted === false) {
         if (action === "start") audioService.cancelCabinIntroV3();
         setError(result.reason ?? "Session rejected.");
+        cabLog("Session rejected", { action });
+      } else if (action === "end") {
+        stopViewer("End accepted");
+      } else if (action === "reset") {
+        previousPayload.current = "";
+        cabLog("Reset: session input and audio cleared; runtime retained for immediate replay");
       }
     } catch (err) {
       if (action === "start") audioService.cancelCabinIntroV3();
       setError(String(err?.message ?? err));
     } finally {
+      if (action === "reset") {
+        resetInProgress.current = false;
+        if (["ENDED", "IDLE"].includes(getTrainexSnapshot().sessionStatus)) stopViewer("reset ended without restart");
+      }
       setBusy(false);
     }
   }
@@ -714,6 +968,7 @@ export default function UnityCabViewer({
         className={`t3d-stage ${viewport.fallback ? "t3d-viewport-fallback" : ""}`}
       >
         <canvas
+          key={bootAttempt}
           id="trainex-unity-canvas"
           ref={canvasRef}
           tabIndex={0}
@@ -756,49 +1011,43 @@ export default function UnityCabViewer({
           }
           unityRef={unityRef}
         />
-        {booting && !loaded && (
-          <div
-            role="status"
-            style={{
-              position: "absolute",
-              inset: 0,
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              background: "var(--cab-loading-overlay)",
-              padding: 20,
-              textAlign: "center",
-            }}
-          >
-            <strong>{phase}</strong>
-            <div
-              style={{
-                width: "min(380px,90%)",
-                height: 9,
-                background: "var(--cab-loading-track)",
-                marginTop: 14,
-                borderRadius: 12,
-                overflow: "hidden",
-              }}
-            >
-              <div
-                style={{
-                  width: `${progress}%`,
-                  height: "100%",
-                  background: "var(--cab-loading-progress)",
-                }}
-              />
+        {booting && (!loaded || !sceneReady) && (
+          <div className="t3d-download-overlay" role={consent ? "dialog" : "status"}
+            aria-modal={consent ? true : undefined} aria-label={consent ? "Simulator download permission" : "Simulator loading"}
+            onKeyDown={(event) => {
+              if (!consent) return;
+              if (event.key === "Escape") { event.preventDefault(); resolveConsent(false); }
+              if (event.key === "Tab") {
+                const buttons = [...event.currentTarget.querySelectorAll("button")];
+                const first = buttons[0], last = buttons[buttons.length - 1];
+                if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+                else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+              }
+            }}>
+            <div className="t3d-download-card">
+              {consent ? <>
+                <span className="t3d-download-kicker">TRAINEX / 3D DRIVER SIMULATOR</span>
+                <strong>Download simulator?</strong>
+                <span className="t3d-download-size">{mb(consent.missing)} MB</span>
+                <p>{mb(consent.total)} MB total startup files · {mb(consent.saved)} MB already saved.</p>
+                <p>Download using your connection? Saved files can be reused on later visits, subject to browser storage.</p>
+                <div className="t3d-download-actions">
+                  <button type="button" onClick={() => resolveConsent(false)}>Cancel</button>
+                  <button type="button" autoFocus onClick={() => { void audioService.enable().catch(() => {}); resolveConsent(true); }}>Download &amp; start</button>
+                </div>
+              </> : <>
+                <span className="t3d-download-kicker">TRAINEX / 3D DRIVER SIMULATOR</span>
+                <strong>{phase}</strong>
+                <progress aria-label={download && !download.complete && download.missing > 0 ? "Download progress" : "Runtime initialization"}
+                  max={100} value={download && !download.complete && download.missing > 0 ? Math.min(100, 100 * download.received / download.missing) : progress} />
+                {download && <span className="t3d-download-size">
+                  {download.missing > 0 ? `${mb(download.received)} / ${mb(download.missing)} MB` : `${mb(download.total)} MB saved`}
+                </span>}
+                <span>{download?.complete ? `Download ready · Initializing ${progress}%` : download ? (download.missing ? "Receiving simulator files" : "No new startup download required") : "Checking file sizes and saved downloads"}</span>
+                {cacheWarning && <small>Browser storage was unavailable. This session can continue, but a later visit may need another download.</small>}
+                <div className="t3d-download-actions"><button type="button" onClick={() => stopViewer("user canceled loading")}>Cancel</button></div>
+              </>}
             </div>
-            <span
-              style={{
-                marginTop: 9,
-                fontSize: 12,
-                color: "var(--cab-loading-muted)",
-              }}
-            >
-              {progress}% · First load downloads resources
-            </span>
           </div>
         )}
       </div>

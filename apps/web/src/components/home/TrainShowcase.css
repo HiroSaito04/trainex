@@ -155,3 +155,122 @@
   .tx-show-track{--tx-show-overlap:0px;height:auto;margin-bottom:0}
   .tx-show-backdrop,.tx-show-track .tx-show-head{clip-path:none}
 }
+
+/* Phone layout: leave generous model framing and no narrow fixed-height stage. */
+@media(max-width:800px) and (orientation:portrait){
+ .tx-show-track{--tx-show-overlap:calc(var(--tx-show-panel)*.28);--tx-show-runway:clamp(240px,55svh,480px)}
+ .tx-show-track>.tx-showcase{justify-content:flex-start;padding:clamp(18px,5vw,30px) 0 0;gap:0}
+ .tx-show-track .tx-show-head{flex:none}
+ .tx-show-track .tx-show-stage{flex:1 1 0;min-height:0;height:auto;width:100%}
+}
+
+/* Compact portrait composition: no full-height empty sticky panel. */
+@media(max-width:800px) and (orientation:portrait){
+ .tx-show-track{
+   --tx-show-panel: min(calc(100svh - var(--tx-show-nav)), calc(100vw + 130px));
+   --tx-show-runway:clamp(140px,38svh,320px);
+   --tx-show-overlap:calc(var(--tx-show-panel)*.24);
+ }
+ .tx-show-track>.tx-showcase{
+   padding:16px 0 8px;
+   gap:4px;
+   justify-content:flex-start;
+ }
+ .tx-show-track .tx-show-head{flex:0 0 auto}
+ .tx-show-track .tx-show-stage{
+   flex:1 1 0;
+   min-height:0;
+   height:auto;
+   width:100%;
+ }
+}
+
+/* The layout panel ends above the next section; the transparent canvas does not.
+   Only the decorative background and copy are clipped at that boundary. */
+.tx-show-track>.tx-showcase{overflow:visible}
+.tx-show-track .tx-show-stage{overflow:visible}
+.tx-show-track .tx-show-stage canvas{
+  position:absolute;top:0;left:0;display:block;
+  max-width:none;max-height:none;
+}
+@media(max-width:800px) and (orientation:portrait){
+ .tx-show-track{
+   --tx-show-overlap:calc(var(--tx-show-panel)*.78);
+   --tx-show-runway:clamp(140px,38svh,320px);
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ .tx-show-track{--tx-show-overlap:0px;height:auto;margin-bottom:0}
+ .tx-show-track>.tx-showcase{overflow:hidden}
+}
+
+/* TRAINEX studio backdrop. Decorative layers stay inside the background,
+   never clip the transparent model, and never consume layout space. */
+.tx-show-track .tx-show-backdrop{
+  background:
+    radial-gradient(ellipse at 74% 51%,rgba(112,130,151,.19) 0%,rgba(70,83,102,.08) 37%,transparent 68%),
+    radial-gradient(ellipse at 77% 100%,rgba(128,18,37,.20),transparent 52%),
+    linear-gradient(156deg,#11141b 0%,#1e242e 53%,#15191f 100%);
+}
+.tx-show-track .tx-show-backdrop::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    linear-gradient(112deg,transparent 0 56%,rgba(164,179,201,.055) 56.1%,transparent 56.35%),
+    linear-gradient(112deg,transparent 0 71%,rgba(164,179,201,.045) 71.1%,transparent 71.3%),
+    linear-gradient(0deg,rgba(8,10,14,.22),transparent 28%);
+}
+.tx-show-track .tx-show-backdrop::after{
+  z-index:0;
+  border-bottom:1px solid rgba(220,55,73,.64);
+  box-shadow:0 10px 24px -18px rgba(233,49,69,.85);
+}
+.tx-show-track .tx-show-word{color:rgba(255,255,255,.035)}
+@media(max-width:800px) and (orientation:portrait){
+  .tx-show-track .tx-show-backdrop{
+    background:
+      radial-gradient(ellipse at 52% 62%,rgba(126,145,166,.20) 0%,rgba(68,83,102,.12) 35%,transparent 72%),
+      radial-gradient(ellipse at 75% 95%,rgba(145,24,43,.20),transparent 49%),
+      linear-gradient(155deg,#11151c 0%,#202630 58%,#171a22 100%);
+  }
+  .tx-show-track .tx-show-backdrop::before{
+    background:
+      linear-gradient(119deg,transparent 0 61%,rgba(164,179,201,.055) 61.1%,transparent 61.5%),
+      linear-gradient(119deg,transparent 0 78%,rgba(164,179,201,.045) 78.1%,transparent 78.5%),
+      linear-gradient(0deg,rgba(8,10,14,.17),transparent 30%);
+  }
+  .tx-show-track .tx-show-backdrop::after{
+    display:block;inset:54% -18% 5% -18%;
+    transform:rotate(-7deg);
+    border-bottom:1px solid rgba(220,55,73,.48);
+    box-shadow:none;
+  }
+  .tx-show-track .tx-show-word{display:none}
+}
+
+
+/* Soft section seam: fade only the decoration, never the train canvas.
+   Follow the moving boundary instead of exposing a hard horizontal clip. */
+.tx-show-track .tx-show-backdrop {
+  --tx-seam-end: clamp(0px, calc(100% - var(--tx-overlap-cut, 0px)), 100%);
+  --tx-seam-start: max(0px, calc(var(--tx-seam-end) - clamp(76px, 14vh, 150px)));
+  clip-path: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 var(--tx-seam-start), transparent var(--tx-seam-end));
+  mask-image: linear-gradient(to bottom, #000 0, #000 var(--tx-seam-start), transparent var(--tx-seam-end));
+}
+/* A subtle accent, not a hard divider. */
+.tx-show-track .tx-show-backdrop::after { opacity: .55; }
+.tx-show-track .tx-show-head {
+  --tx-copy-end: clamp(0px, calc(100% - var(--tx-copy-cut, 0px)), 100%);
+  --tx-copy-start: max(0px, calc(var(--tx-copy-end) - 22px));
+}
+.tx-show-track .tx-showcase[data-copy-overlap="true"] .tx-show-head {
+  clip-path: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 var(--tx-copy-start), transparent var(--tx-copy-end));
+  mask-image: linear-gradient(to bottom, #000 0, #000 var(--tx-copy-start), transparent var(--tx-copy-end));
+}
+.tx-show-track .tx-showcase[data-backdrop-hidden="true"] .tx-show-backdrop,
+.tx-show-track .tx-showcase[data-copy-hidden="true"] .tx-show-head { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .tx-show-track .tx-show-backdrop { --tx-seam-end: 100%; }
+  .tx-show-track .tx-show-head { -webkit-mask-image: none; mask-image: none; }
+}

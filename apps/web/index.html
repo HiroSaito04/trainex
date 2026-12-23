@@ -36,7 +36,7 @@
       (() => {
         const base = "%BASE_URL%";
         if (location.pathname !== base && location.pathname !== base.replace(/\/$/, "")) return;
-        if (typeof DecompressionStream !== "function") return;
+        
         const url = base + "models/trainex-showcase-lossless-v3.glb.gz";
         async function decode(response) {
           if(!response.ok)throw new Error(`Train model HTTP ${response.status}`);
@@ -73,6 +73,12 @@
         }
         const task = (async () => {
           let store;
+          try {
+            const ready=await caches.open("trainex-showcase-decoded-v3");
+            const hit=await ready.match(url+"?decoded=1");
+            if(hit)return {readyHit:true,hit:true,bytes:await hit.arrayBuffer()};
+          }catch{}
+          if (typeof DecompressionStream !== "function") throw new Error("Gzip stream unavailable");
           try {
             if (globalThis.caches) {
               store = await caches.open("trainex-showcase-v3");

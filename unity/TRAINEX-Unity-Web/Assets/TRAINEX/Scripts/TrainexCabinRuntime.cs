@@ -79,6 +79,9 @@ namespace Trainex {
                     });
                 }
             }
+            // TRAINEX_SIM_MOVING_DETAILS_V1: compatibility for already-saved panel roots
+            // created as stage siblings by older editor tools. Do not reparent or double-move.
+            RegisterLegacyCabinDetails();
             if (masterReference != null) {
                 masterReferenceParent = masterReference.parent;
                 masterReferenceOriginalLocalPosition = masterReference.localPosition;
@@ -94,6 +97,26 @@ namespace Trainex {
             InitializeTrackRoute();
         }
 
+
+        void RegisterLegacyCabinDetails() {
+            var names = new HashSet<string>(StringComparer.Ordinal) {
+                "TRAINEX_CabinPanelCompleteFix_V3", "TRAINEX_CabinPanelCompleteFix",
+                "TRAINEX_AudioPanelUpgrade", "TRAINEX_AudioPanelUpgrade_V2",
+                "TRAINEX_CabinNoticeSign", "TRAINEX_CabinDesignPatch_RecessFix"
+            };
+            int attached = 0, alreadyCovered = 0;
+            foreach (var sceneRoot in gameObject.scene.GetRootGameObjects()) {
+                foreach (var node in sceneRoot.GetComponentsInChildren<Transform>(true)) {
+                    if (!names.Contains(node.name) || node == sourceModelRoot || sourceModelRoot.IsChildOf(node)) continue;
+                    bool covered = movingRoots.Exists(p => p.node != null && (node == p.node || node.IsChildOf(p.node)));
+                    if (covered) { alreadyCovered++; continue; }
+                    // A root-level legacy sign has no parent; MoveAlongTrack handles that below.
+                    movingRoots.Add(new Pose { node = node, originalLocalPosition = node.localPosition, originalLocalRotation = node.localRotation });
+                    attached++;
+                }
+            }
+            Debug.Log("TRAINEX cabin motion: " + movingRoots.Count + " moving roots, " + attached + " legacy design roots registered, " + alreadyCovered + " already covered.");
+        }
 
         Material doorLamp;
         bool lampKnown, lampOn;
@@ -280,9 +303,9 @@ namespace Trainex {
             trackRotation=heading*Quaternion.Inverse(initialTrackHeading);
             bool cameraAlreadyMoved=false;
             foreach (Pose p in movingRoots) {
-                if (p.node == null || p.node.parent == null) continue;
-                Vector3 baseWorldPosition=p.node.parent.TransformPoint(p.originalLocalPosition);
-                Quaternion baseWorldRotation=p.node.parent.rotation*p.originalLocalRotation;
+                if (p.node == null) continue;
+                Vector3 baseWorldPosition=p.node.parent!=null?p.node.parent.TransformPoint(p.originalLocalPosition):p.originalLocalPosition;
+                Quaternion baseWorldRotation=p.node.parent!=null?p.node.parent.rotation*p.originalLocalRotation:p.originalLocalRotation;
                 if (driverCamera != null &&
                     (driverCamera.transform==p.node || driverCamera.transform.IsChildOf(p.node)))
                     cameraAlreadyMoved=true;
