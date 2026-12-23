@@ -1,7 +1,7 @@
 {
   "id": "doorClosing",
   "title": "Passenger Doors and Closure Confirmation",
-  "description": "Practise separate left and right door commands at standstill, then verify that all monitored doors are closed.",
+  "description": "Practice separate left and right door commands at standstill, then verify that all monitored doors are closed.",
   "category": "simulation",
   "steps": [
     {

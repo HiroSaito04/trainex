@@ -76,8 +76,14 @@ export function initializeTrainexRuntime() {
       return resetInFlight;
     },
 
-    endSession() {
-      return engine.endSession();
+    async endSession() {
+      const result = await engine.endSession();
+      if (result?.accepted !== false) {
+        inputManager.resetSequenceHistory();
+        lastStartOptions = {};
+        console.info("[TRAINEX session] End accepted; transient input history cleared");
+      }
+      return result;
     },
 
     destroy() {

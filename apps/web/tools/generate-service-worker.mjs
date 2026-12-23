@@ -33,7 +33,9 @@ async function walk(dir) {
 const files = (await walk(distDir))
   .filter((file) => {
     const relative = path.relative(distDir, file).split(path.sep).join("/");
-    return !/^models\/trainex-showcase[^/]*\.glb(?:\.gz)?$/i.test(relative);
+    // TRAINEX_CABIN_NO_DUPLICATE_PRECACHE_V1
+    // Unity owns its large simulator data cache. Keep it out of the app-shell cache.
+    return !relative.startsWith("unity/") && !/^models\/trainex-showcase[^/]*\.glb(?:\.gz)?$/i.test(relative);
   })
   .sort();
 const cacheUrls = [
@@ -50,7 +52,7 @@ for (const file of files) {
 const revision = fingerprint.digest("hex").slice(0, 16);
 
 const serviceWorker = `/* Generated automatically by tools/generate-service-worker.mjs. */
-const CACHE_NAME = "trainex-precache-${revision}-svg-navigation-v2";
+const CACHE_NAME = "trainex-precache-${revision}-svg-navigation-v2-unity-single-cache-v1";
 const CACHE_PREFIX = "trainex-precache-";
 const PRECACHE_URLS = ${JSON.stringify(cacheUrls, null, 2)};
 const PRECACHE_PATHS = new Set(PRECACHE_URLS);
@@ -78,6 +80,8 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname === "/sw.js") return;
+  // Bypass app-shell caching and SPA fallback for all Unity requests.
+  if (url.pathname.startsWith("/unity/")) return;
 
   // Important: <object data="...svg"> may be requested as a document NAVIGATION.
   // An SVG asset must be served from its own cache entry, not replaced by the

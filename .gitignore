@@ -39,3 +39,32 @@ Thumbs.db
 
 # Unity Assets backup archive
 /unity/TRAINEX-Unity-Web/Assets/trainex_unity_TRAINEX-Unity-Web_Assets_TRAINEX.zip
+
+# TRAINEX local caches, backups and installed patch artifacts
+/apps/web/dist/
+/unity/TRAINEX-Unity-Web/Temp/
+/unity/TRAINEX-Unity-Web/Logs/
+/unity/TRAINEX-Unity-Web/UserSettings/
+/unity/TRAINEX-Unity-Web/obj/
+/unity/TRAINEX-Unity-Web/Assets/TRAINEX/SceneBackups/
+/unity/TRAINEX-Unity-Web/Assets/TRAINEX/SceneBackups.meta
+/unity/TRAINEX-Unity-Web/Packages/manifest.json.backup
+/hardware/esp32/include/Secrets.h
+/hardware/esp32/.pio/
+/services/realtime-relay/.env
+/Install-Trainex*.ps1
+/Update-TrainexShowcaseCacheHeaders.ps1
+/README-3d-cabin-audio-panel-patch.txt
+/README-cabin-audio-panel-v2.txt
+/README-cabin-complete-menu-fix.txt
+/README-cabin-performance.txt
+/README-central-cabin-design.txt
+/README-central-cabin-repair.txt
+/README-central-editor-tools.txt
+/README-download-lifecycle.txt
+/README-etcs-guard.txt
+/README-showcase-fast-load.txt
+/README-showcase-overlap.txt
+/README-unified-build.txt
+/README-voice-panel.txt
+/README-webgl-visibility-lod.txt

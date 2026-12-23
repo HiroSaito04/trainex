@@ -1,3 +1,20 @@
+/* TRAINEX_SIM_DOWNLOAD_V1 — scoped consent and loading overlay. */
+.t3d-stage .t3d-download-overlay {
+  position: absolute; inset: 0; z-index: 40; display: grid; place-items: center;
+  padding: 12px; overflow: auto; background: var(--cab-loading-overlay, #121820);
+  color: var(--cab-loading-muted, #e3e7ed); text-align: center;
+}
+.t3d-download-card { width: min(100%, 420px); display: grid; justify-items: center; gap: 8px; padding: clamp(10px, 2vw, 22px); }
+.t3d-download-card strong { font-size: clamp(1rem, 2.6vw, 1.45rem); color: inherit; line-height: 1.2; }
+.t3d-download-kicker { font-size: .65rem; letter-spacing: .12em; font-weight: 750; }
+.t3d-download-size { font-size: clamp(1.15rem, 3vw, 1.8rem); font-weight: 750; font-variant-numeric: tabular-nums; }
+.t3d-download-card p, .t3d-download-card small { font-size: .8rem; line-height: 1.35; margin: 0; }
+.t3d-download-card progress { width: 100%; height: 10px; accent-color: var(--cab-loading-progress, #c51e31); }
+.t3d-download-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.t3d-download-actions button { min-height: 40px; padding: 6px 13px; border: 1px solid #858b94; border-radius: 7px; background: #292e36; color: #fff; font: inherit; font-size: .8rem; cursor: pointer; }
+.t3d-download-actions button:last-child:not(:first-child) { background: #9e1727; border-color: #cf3948; }
+.t3d-download-actions button:focus-visible { outline: 2px solid #e5bd54; outline-offset: 2px; }
+@media (max-width: 600px) { .t3d-download-card { gap: 5px; padding: 6px; } .t3d-download-card p { font-size: .74rem; } }
 /* Unity viewport and mobile camera controls. Shared session HUD is styled by simulator2d.css. */
 .trainex-simulator-3d {
   width: 100%;
