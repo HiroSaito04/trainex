@@ -1,60 +1,14 @@
+import { unpackTrainGLB } from "./trainShowcaseUnpack.js";
+export { unpackTrainGLB };
 // Homepage showcase transport. TXB1 is a lossless byte layout, not a
 // simplified mesh: restore standard GLB bytes before passing to GLTFLoader.
 const BASE = import.meta.env.BASE_URL;
-const URL = BASE + "models/trainex-showcase-lossless-v3.glb.gz";
+const PACKED_URL = BASE + "models/trainex-showcase-lossless-v3.glb.gz";
 const CACHE = "trainex-showcase-v3";
 let pending;
+const READY_CACHE="trainex-showcase-decoded-v3";
+const READY_URL=PACKED_URL+"?decoded=1";
 
-export function unpackTrainGLB(buffer) {
-  const view = new DataView(buffer);
-  if (buffer.byteLength < 28 || view.getUint32(4,true)!==2 ||
-      view.getUint32(8,true)!==buffer.byteLength) throw new Error("Invalid showcase header");
-  const magic=view.getUint32(0,true);
-  if (magic===0x46546c67) return buffer;
-  if (magic!==0x31425854) throw new Error("Unknown showcase format");
-  const jsonLength=view.getUint32(12,true);
-  const binStart=28+jsonLength;
-  if(binStart>buffer.byteLength || view.getUint32(16,true)!==0x4e4f534a ||
-     view.getUint32(24+jsonLength,true)!==0x004e4942 ||
-     view.getUint32(20+jsonLength,true)!==buffer.byteLength-binStart)
-    throw new Error("Invalid showcase chunks");
-  const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,jsonLength)));
-  const lanes={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};
-  const seen=new Set();
-  for (const a of doc.accessors) {
-    const v=doc.bufferViews[a.bufferView];
-    const width=a.componentType===5123?2:4;
-    const stride=width*lanes[a.type], n=a.count;
-    const len=n*stride, start=binStart+(v.byteOffset||0);
-    if(!stride || ![5123,5125,5126].includes(a.componentType) ||
-       v.buffer!==0 || v.byteStride || a.byteOffset || a.sparse ||
-       seen.has(a.bufferView) || len>v.byteLength || start<binStart ||
-       start+len>buffer.byteLength) throw new Error("Invalid showcase packing");
-    seen.add(a.bufferView);
-    const target=new Uint8Array(buffer,start,len);
-    const packed=target.slice();
-    for(let i=0;i<n;i++){
-      const o=i*stride;
-      for(let k=0;k<stride;k++)target[o+k]=packed[k*n+i];
-    }
-    if(a.componentType!==5126){
-      let prev=0;
-      if(width===2){
-        for(let i=0;i<n;i++){
-          const off=start+i*2; prev=(prev+view.getUint16(off,true))&65535;
-          view.setUint16(off,prev,true);
-        }
-      }else{
-        for(let i=0;i<n;i++){
-          const off=start+i*4; prev=(prev+view.getUint32(off,true))>>>0;
-          view.setUint32(off,prev,true);
-        }
-      }
-    }
-  }
-  view.setUint32(0,0x46546c67,true);
-  return buffer;
-}
 async function decodeResponse(response) {
   if(!response.ok)throw new Error(`Train model HTTP ${response.status}`);
   if(!response.body || typeof DecompressionStream!=="function"){
@@ -102,38 +56,95 @@ async function request(url,cacheName) {
   try{return {store,hit:false,copy,bytes:await decodeResponse(response)};}
   catch(error){copy?.body?.cancel().catch(()=>{});throw error;}
 }
+// A decoded cache hit must be a standard GLB, not the TXB1 transport.
+function validateReady(bytes) {
+  if (bytes.byteLength < 28 || new DataView(bytes).getUint32(0,true)!==0x46546c67)
+    throw new Error("Invalid decoded train cache");
+  return unpackTrainGLB(bytes);
+}
+let workerDisabled = false;
+async function unpackAsync(bytes) {
+  if (bytes.byteLength < 4 || new DataView(bytes).getUint32(0,true)!==0x31425854 ||
+      workerDisabled || typeof Worker!=="function") return unpackTrainGLB(bytes);
+  let worker;
+  try { worker=new Worker(new URL("./trainShowcaseDecode.worker.js",import.meta.url),{type:"module"}); }
+  catch { workerDisabled=true; return unpackTrainGLB(bytes); }
+  return new Promise((resolve,reject)=>{
+    let timer;
+    const finish=(error,result)=>{
+      clearTimeout(timer);worker.terminate();
+      if(error)reject(error);else resolve(result);
+    };
+    worker.onmessage=({data})=>{
+      if(data.error)finish(new Error(data.error));
+      else { try { finish(null,validateReady(data.bytes)); } catch(error){finish(error);} }
+    };
+    worker.onerror=()=>{workerDisabled=true;finish(new Error("Showcase worker unavailable"));};
+    worker.onmessageerror=()=>{workerDisabled=true;finish(new Error("Showcase worker message failed"));};
+    timer=setTimeout(()=>{workerDisabled=true;finish(new Error("Showcase worker timed out"));},15000);
+    try { worker.postMessage(bytes,[bytes]); }
+    catch(error){workerDisabled=true;finish(error);}
+  });
+}
 async function validated(url,cacheName,early){
   let result=early?await early:await request(url,cacheName);
+  // Do not rewrite a 53 MB decoded cache entry on every page load.
+  if(result.readyHit) {
+    try{return {bytes:validateReady(result.bytes),url,readyHit:true};}
+    catch {
+      try{await (await caches.open(READY_CACHE)).delete(READY_URL);}catch{}
+      result=await request(url,cacheName);
+    }
+  }
   let bytes;
-  try{bytes=unpackTrainGLB(result.bytes);}
+  try{bytes=await unpackAsync(result.bytes);}
   catch(error){
     result.copy?.body?.cancel().catch(()=>{});
-    if(!result.hit)throw error;
-    await result.store?.delete(url).catch(()=>{});
+    if(!result.hit&&!workerDisabled)throw error;
+    if(result.hit&&!workerDisabled)await result.store?.delete(url).catch(()=>{});
     result=await request(url,cacheName);
+    // A worker that cannot start must never prevent normal loading.
     try{bytes=unpackTrainGLB(result.bytes);}
     catch(e){result.copy?.body?.cancel().catch(()=>{});throw e;}
   }
   if(result.copy)result.store.put(url,result.copy).catch(()=>{});
-  return {bytes,url};
+  return {bytes,url,readyHit:false};
 }
 export function loadPlainTrainAsset(){
   return validated(BASE+"models/trainex-showcase-7c7a34e77001.glb");
 }
 async function load(){
   const early=globalThis.__trainexEarlyAsset;
-  if(early?.url===URL)delete globalThis.__trainexEarlyAsset;
+  if(early?.url===PACKED_URL)delete globalThis.__trainexEarlyAsset;
+  else {
+    // In-app navigation also benefits from the decoded cache.
+    try {
+      const store=await globalThis.caches?.open(READY_CACHE);
+      const hit=await store?.match(READY_URL);
+      if(hit){
+        try{return {bytes:validateReady(await hit.arrayBuffer()),url:PACKED_URL,readyHit:true};}
+        catch{await store.delete(READY_URL);}
+      }
+    }catch{}
+  }
+  const result=await loadPacked(early);
+  if(!result.readyHit && result.url===PACKED_URL && globalThis.caches){
+    // Keep writes off the critical loading path. Only a cache miss writes.
+    // Cache storage failures (private mode/quota) are non-fatal.
+    caches.open(READY_CACHE).then(store=>store.put(READY_URL,new Response(result.bytes,{headers:{"Content-Type":"model/gltf-binary"}}))).catch(()=>{});
+  }
+  return result;
+}
+async function loadPacked(early){
   try {
-    if(typeof DecompressionStream!=="function")return await loadPlainTrainAsset();
-    // Reuse the transfer AND decompression that started in the HTML head.
-    if(early?.url===URL){
-      try{return await validated(URL,CACHE,early.task);}
+    if(early?.url===PACKED_URL){
+      try{return await validated(PACKED_URL,CACHE,early.task);}
       catch(error){console.warn("TRAINEX early model retry",error);}
     }
-    return await validated(URL,CACHE);
+    if(typeof DecompressionStream!=="function")return await loadPlainTrainAsset();
+    return await validated(PACKED_URL,CACHE);
   }catch(error){
     console.warn("TRAINEX packed model unavailable; using original-quality fallback",error);
-    // Previous local replacement remains a valid offline fallback.
     if(typeof DecompressionStream==="function"){
       try{return await validated(BASE+"models/trainex-showcase-compact-v2.glb.gz","trainex-showcase-v1");}
       catch{}

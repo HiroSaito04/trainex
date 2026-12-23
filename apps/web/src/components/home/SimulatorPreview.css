@@ -1,0 +1,230 @@
+/* Isolated homepage cabin directory. Inherits TRAINEX's light/dark tokens. */
+.trainex-home .home-cabin-section.tx-cab {
+  --cab-line: var(--border);
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  gap: clamp(1.5rem, 3.4vw, 3rem);
+  align-items: center;
+  margin-top: clamp(1.5rem, 3.5vw, 3rem);
+  padding-block: clamp(1.5rem, 3vw, 2.6rem) 0;
+  border-top: 1px solid var(--border);
+}
+.tx-cab-copy, .tx-cab-panel { min-width: 0; }
+.tx-cab .tx-cab-kicker {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin: 0 0 .55rem;
+  color: var(--accent-text);
+  font-size: .69rem;
+  line-height: 1.35;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.tx-cab-kicker > span {
+  width: 1.2rem;
+  height: 3px;
+  flex: none;
+  background: var(--brand-red);
+  border-radius: 2px;
+}
+.tx-cab .tx-cab-copy h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(1.7rem, 3.5vw, 2.8rem);
+  line-height: 1.08;
+  letter-spacing: -.045em;
+}
+.tx-cab-copy h2 > span { white-space: nowrap; }
+.tx-cab .tx-cab-lead {
+  margin: .7rem 0 1.15rem;
+  max-width: 46ch;
+  color: var(--muted);
+  font-size: clamp(.88rem, 1.3vw, 1.04rem);
+  line-height: 1.55;
+}
+.tx-cab-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: .5rem;
+}
+.tx-cab .tx-cab-actions .btn {
+  min-height: 44px;
+  min-width: 0;
+  padding: .55rem .8rem;
+  font-size: .82rem;
+  line-height: 1.3;
+  border-radius: 7px;
+}
+.tx-cab-panel {
+  position: relative;
+  padding: clamp(.7rem, 1.4vw, 1.1rem);
+  border: 1px solid var(--cab-line);
+  border-radius: 13px;
+  background: var(--surface-alt);
+  background: linear-gradient(145deg, var(--surface-alt), var(--surface));
+  box-shadow: inset 0 1px var(--metal-line);
+}
+.tx-cab-panel::before {
+  content: "";
+  position: absolute;
+  inset: -1px auto auto 1rem;
+  width: 2.4rem;
+  height: 3px;
+  border-radius: 0 0 2px 2px;
+  background: var(--brand-red);
+  pointer-events: none;
+}
+.tx-cab-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .15rem .1rem .65rem;
+}
+.tx-cab .tx-cab-panel-head h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: .87rem;
+  font-weight: 750;
+  letter-spacing: -.01em;
+}
+.tx-cab-count {
+  color: var(--muted);
+  font-size: .69rem;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.tx-cab-count > span { font-weight: 500; }
+.tx-cab-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .45rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tx-cab-tile {
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+  min-width: 0;
+  min-height: 100%;
+  padding: .65rem;
+  border: 1px solid var(--cab-line);
+  border-radius: 8px;
+  background: var(--metal-panel);
+  box-shadow: inset 0 1px var(--metal-line);
+}
+.tx-cab-tile-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: .3rem;
+}
+.tx-cab-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  color: var(--accent-text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+.tx-cab-icon svg { width: 24px; height: 24px; }
+.tx-cab-number {
+  color: var(--muted);
+  font-size: .66rem;
+  line-height: 1.2;
+  font-weight: 750;
+  letter-spacing: .05em;
+  font-variant-numeric: tabular-nums;
+}
+.tx-cab-name {
+  color: var(--text);
+  font-size: .81rem;
+  line-height: 1.28;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+/* Narrow desktop / tablet: preserve legibility, not a squeezed four-column row. */
+@media (max-width: 1100px) {
+  .tx-cab-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tx-cab-tile { flex-direction: row; align-items: center; gap: .55rem; }
+  .tx-cab-tile-top { flex-direction: column; align-items: center; gap: .2rem; }
+}
+@media (max-width: 900px) {
+  .trainex-home .home-cabin-section.tx-cab { grid-template-columns: minmax(0, 1fr); gap: .95rem; }
+  .tx-cab-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tx-cab-tile { flex-direction: column; align-items: stretch; }
+  .tx-cab-tile-top { flex-direction: row; align-items: flex-start; }
+}
+@media (max-width: 650px) {
+  .trainex-home .home-cabin-section.tx-cab { margin-top: 1.15rem; padding-top: 1.1rem; gap: .85rem; }
+  .tx-cab .tx-cab-kicker { font-size: .62rem; letter-spacing: .075em; margin-bottom: .45rem; }
+  .tx-cab .tx-cab-copy h2 { font-size: clamp(1.6rem, 6.3vw, 2rem); }
+  .tx-cab .tx-cab-lead { margin: .5rem 0 .75rem; font-size: .87rem; line-height: 1.5; }
+  .tx-cab-actions { display: grid; grid-template-columns: 1.1fr 1fr; gap: .4rem; }
+  .tx-cab .tx-cab-actions .btn { padding: .45rem .35rem; font-size: .75rem; }
+  .tx-cab-panel { padding: .55rem; border-radius: 11px; }
+  .tx-cab-panel-head { padding: .2rem .15rem .5rem; }
+  .tx-cab-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; }
+  .tx-cab-tile { padding: .48rem .5rem; gap: .28rem; }
+  .tx-cab-icon { width: 29px; height: 29px; border-radius: 6px; }
+  .tx-cab-icon svg { width: 20px; height: 20px; }
+  .tx-cab-name { font-size: .76rem; line-height: 1.25; }
+  .trainex-home:has(.tx-cab) { padding-bottom: .6rem; }
+  .trainex-home .home-content:has(> .tx-cab) { padding-bottom: .8rem; }
+}
+@media (max-width: 340px) {
+  .tx-cab .tx-cab-actions .btn { font-size: .7rem; }
+  .tx-cab-name { font-size: .72rem; }
+}
+
+/* One-time entrance: only transform/opacity, no layout or scroll animation loop.
+   Unarmed elements are visible by default, including without JS or observer support. */
+@media (prefers-reduced-motion: no-preference) {
+  .tx-cab [data-cab-motion] {
+    --cab-enter-delay: 0ms;
+    --cab-enter-distance: 12px;
+  }
+  .tx-cab [data-cab-motion="heading"] { --cab-enter-delay: 45ms; }
+  .tx-cab [data-cab-motion="lead"] { --cab-enter-delay: 90ms; }
+  .tx-cab [data-cab-motion="actions"] { --cab-enter-delay: 135ms; }
+  .tx-cab [data-cab-motion="tile"] { --cab-enter-distance: 15px; }
+  .tx-cab .tx-cab-tile:nth-child(4n + 1) { --cab-enter-delay: 35ms; }
+  .tx-cab .tx-cab-tile:nth-child(4n + 2) { --cab-enter-delay: 85ms; }
+  .tx-cab .tx-cab-tile:nth-child(4n + 3) { --cab-enter-delay: 135ms; }
+  .tx-cab .tx-cab-tile:nth-child(4n + 4) { --cab-enter-delay: 185ms; }
+  .tx-cab [data-cab-reveal="pending"] {
+    opacity: 0;
+    transform: translateY(var(--cab-enter-distance));
+  }
+  .tx-cab [data-cab-reveal="entered"] {
+    animation: tx-cab-enter 480ms cubic-bezier(.22, .72, .22, 1) var(--cab-enter-delay) backwards;
+  }
+  .tx-cab [data-cab-reveal]:focus-within {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+  @keyframes tx-cab-enter {
+    from { opacity: 0; transform: translateY(var(--cab-enter-distance)); }
+    to { opacity: 1; transform: none; }
+  }
+}
+@media (max-width: 650px) and (prefers-reduced-motion: no-preference),
+       (min-width: 901px) and (max-width: 1100px) and (prefers-reduced-motion: no-preference) {
+  .tx-cab .tx-cab-tile:nth-child(2n + 1) { --cab-enter-delay: 25ms; }
+  .tx-cab .tx-cab-tile:nth-child(2n) { --cab-enter-delay: 90ms; }
+  .tx-cab [data-cab-motion="tile"] { --cab-enter-distance: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tx-cab [data-cab-reveal] { opacity: 1; transform: none; animation: none; }
+}

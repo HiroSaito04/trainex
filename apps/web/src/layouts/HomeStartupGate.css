@@ -1,0 +1,27 @@
+/* Keep the existing branded splash opaque until the real renderer settles.
+   Never use its old time-based 4.95s fade or artificial completed progress. */
+.tx-home-ready-gate .trainex-splash {
+  animation: none !important;
+  opacity: 1;
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+.tx-home-ready-gate .trainex-splash__progress-fill {
+  width: 38%;
+  transform-origin: center;
+  animation: tx-gate-progress 1.3s ease-in-out infinite;
+}
+.tx-home-ready-gate .trainex-splash__train {
+  animation-iteration-count: infinite;
+}
+@keyframes tx-gate-progress {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(365%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tx-home-ready-gate .trainex-splash__progress-fill {
+    animation: none;
+    transform: none;
+    width: 100%;
+  }
+}

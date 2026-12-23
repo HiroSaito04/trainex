@@ -75,26 +75,36 @@
   max-height: none;
   display: flex;
   flex-direction: column;
-  overflow: visible;
-  padding: clamp(0.85rem, 1.3vw, 1.25rem);
-  border-radius: 18px 18px 6px 6px;
-  border-bottom: 5px solid var(--brand-red);
-  box-shadow: none;
+  position: relative;
+  overflow: hidden;
+  padding: clamp(0.95rem, 1.3vw, 1.25rem);
+  border: 1px solid var(--border);
+  border-radius: 16px 16px 10px 10px;
+  background: var(--metal-panel);
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--border-strong) 48%, transparent);
+  isolation: isolate;
 }
-.trainex-home .tx-car .home-feature::before {
-  height: 5px;
-  border-radius: 18px 18px 0 0;
+/* A small painted detail, entirely inside the carriage shell. */
+.trainex-home .tx-car .home-feature::before,
+.trainex-home .tx-car .home-feature:is(:hover, :focus-visible)::before {
+  content: "";
+  position: absolute;
+  inset: 0.4rem auto auto 1rem;
+  width: 28px;
+  height: 3px;
+  border-radius: 3px;
   transform: none;
-  background: linear-gradient(
-    90deg,
-    var(--brand-red),
-    color-mix(in srgb, var(--brand-red) 24%, transparent)
-  );
+  background: var(--brand-red);
+  pointer-events: none;
 }
 .trainex-home .tx-car .home-feature:is(:hover, :focus-visible) {
   transform: none;
   border-color: var(--border-strong);
-  border-bottom-color: var(--brand-red);
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--border-strong) 48%, transparent);
+}
+.trainex-home .tx-car .home-feature:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: -4px;
 }
 .trainex-home .tx-car .home-feature-top {
   flex: none;
@@ -217,7 +227,7 @@
     }
   }
   .trainex-home .tx-car .home-feature {
-    padding: 0.85rem 1rem;
+    padding: 1rem 1rem 0.85rem;
   }
   .trainex-home .tx-car .home-feature h3 {
     font-size: 1.12rem;
