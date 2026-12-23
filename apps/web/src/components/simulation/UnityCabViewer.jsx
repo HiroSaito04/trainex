@@ -494,6 +494,8 @@ export default function UnityCabViewer({
   const fatalRef = useRef(false);
   const consentResolver = useRef(null);
   const resetInProgress = useRef(false);
+  const actionLock = useRef(false);
+  const assetsReady = useRef(false);
   const previousSessionStatus = useRef(sessionStatus);
   const [consent, setConsent] = useState(null);
   const [download, setDownload] = useState(null);
@@ -509,6 +511,7 @@ export default function UnityCabViewer({
     resolveConsent(false);
     pointerRef.current?.cancel();
     pendingStart.current = false;
+    assetsReady.current = false;
     bootLock.current = false;
     setBooting(false);
     setLoaded(false);
@@ -660,7 +663,8 @@ export default function UnityCabViewer({
     window.addEventListener("trainex-unity-ready", onUnityReady);
     async function initialize() {
       try {
-        await priorShutdown;
+        setPhase("Waiting for previous 3D runtime to release…");
+        await deadline(priorShutdown, 30000, "Previous runtime is still releasing. Wait a moment and press Start again.");
         if (canceled) return;
         if (unityReloadRequired) throw new Error("The previous Unity runtime did not finish shutting down. Reload this page before starting again.");
         const result = await fetch("/unity/trainex-manifest.json", {
@@ -702,6 +706,9 @@ export default function UnityCabViewer({
           if (!canceled) setDownload({ total: plan.total, missing: plan.missing, received, complete: false });
         }, objectUrls);
         if (canceled) return;
+        if (!startupKeys.every((key) => prepared.assets[key])) throw new Error("Simulator download incomplete.");
+        assetsReady.current = true;
+        cabLog("All startup assets validated; initialization allowed");
         setDownload({ total: plan.total, missing: plan.missing, received: plan.missing, complete: true });
         setCacheWarning(!prepared.allSaved);
         setPhase("Initializing 3D runtime…");
@@ -799,6 +806,7 @@ export default function UnityCabViewer({
       // WASM heaps/contexts overlapping on a route change or rapid restart.
       const cleanup = (async () => {
         await initTask;
+        await priorShutdown;
         if (instance) {
           cabLog("Quitting Unity playback runtime");
           await instance.Quit();
@@ -813,11 +821,9 @@ export default function UnityCabViewer({
         loadedFactory = null;
         cabLog("Playback resources released; simulator download cache retained", { reloadRequired: unityReloadRequired });
       })();
-      unityShutdown = deadline(cleanup, 20000, "Unity teardown did not finish").catch((error) => {
+      unityShutdown = cleanup.catch((error) => {
         unityReloadRequired = true;
-        console.warn("[TRAINEX 3D] Reload required before another launch", error);
-        // Never start a second runtime on top of an unconfirmed first one.
-        // The original cleanup continues if Unity eventually responds.
+        console.warn("[TRAINEX 3D] Runtime cleanup failed", error);
       });
     };
   }, [bootAttempt]);
@@ -888,7 +894,7 @@ export default function UnityCabViewer({
     if (!ready) pointerRef.current?.cancel();
   }, [ready]);
   useEffect(() => {
-    if (!loaded || !sceneReady || !pendingStart.current) return;
+    if (!assetsReady.current || !loaded || !sceneReady || !pendingStart.current) return;
     pendingStart.current = false;
     bootLock.current = false;
     setBooting(false);
@@ -900,9 +906,18 @@ export default function UnityCabViewer({
     const wasActive = ["RUNNING", "PAUSED"].includes(previousSessionStatus.current);
     previousSessionStatus.current = sessionStatus;
     if (wasActive && ["ENDED", "IDLE"].includes(sessionStatus) && !resetInProgress.current && bootAttempt)
-      stopViewer("shared session ended");
+      clearSessionPlayback("shared session ended");
   }, [sessionStatus, bootAttempt]);
+  function clearSessionPlayback(reason) {
+    pendingStart.current = false;
+    previousPayload.current = "";
+    pointerRef.current?.cancel();
+    void releaseRef.current();
+    audioService.cancelCabinAudioV3();
+    cabLog("Session cleared; initialized runtime and download cache retained", { reason });
+  }
   async function invoke(action) {
+    if (actionLock.current || bootLock.current) return;
     if (action === "start" && !loaded) {
       if (fatalRef.current) {
         fatalRef.current = false;
@@ -910,6 +925,7 @@ export default function UnityCabViewer({
       if (bootLock.current) return;
       bootLock.current = true;
       pendingStart.current = true;
+      assetsReady.current = false;
       // Unlock audio on the actual user gesture, not after the download.
       void audioService.enable().catch(() => {});
       setError("");
@@ -923,8 +939,10 @@ export default function UnityCabViewer({
       setBootAttempt((n) => n + 1);
       return;
     }
+    if (!assetsReady.current || !loaded || !sceneReady || !unityRef.current) return;
     const callback = sessionActions?.[action];
     if (typeof callback !== "function") return;
+    actionLock.current = true;
     // The shared audio service announces only after Start is accepted.
     setBusy(true);
     setError("");
@@ -942,7 +960,7 @@ export default function UnityCabViewer({
         setError(result.reason ?? "Session rejected.");
         cabLog("Session rejected", { action });
       } else if (action === "end") {
-        stopViewer("End accepted");
+        clearSessionPlayback("End accepted");
       } else if (action === "reset") {
         previousPayload.current = "";
         cabLog("Reset: session input and audio cleared; runtime retained for immediate replay");
@@ -953,8 +971,9 @@ export default function UnityCabViewer({
     } finally {
       if (action === "reset") {
         resetInProgress.current = false;
-        if (["ENDED", "IDLE"].includes(getTrainexSnapshot().sessionStatus)) stopViewer("reset ended without restart");
+        if (["ENDED", "IDLE"].includes(getTrainexSnapshot().sessionStatus)) clearSessionPlayback("reset ended without restart");
       }
+      actionLock.current = false;
       setBusy(false);
     }
   }
