@@ -1,0 +1,8 @@
+using UnityEditor;
+using UnityEngine;
+namespace Trainex.Modular {
+ public static class Particles {
+ public static void Apply()=>VisualCore.Run("Particles",ApplyCore);
+ internal static void ApplyCore(){const string name="TRAINEX_Modular_ExteriorDust",folder=VisualCore.Base+"Environment/Particles/Generated";if(VisualCore.Find(name)){Debug.Log("TRAINEX Particles: existing emitter preserved.");return;}var cam=VisualCore.Find("TRAINEX_Driver_Camera");var shader=Shader.Find("Universal Render Pipeline/Particles/Unlit");if(!cam||!shader)throw new System.InvalidOperationException("Camera or URP particle shader missing");var cfg=VisualCore.Settings();var g=VisualCore.NewRoot(name);g.transform.position=cam.transform.position+cam.transform.forward*25+Vector3.up*2;var ps=Undo.AddComponent<ParticleSystem>(g);ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);var main=ps.main;main.loop=true;main.startLifetime=5;main.startSpeed=.12f;main.startSize=new ParticleSystem.MinMaxCurve(.025f,.06f);main.startColor=new Color(.76f,.79f,.75f,.45f);main.maxParticles=Mathf.Clamp(cfg.particleCount,1,80);main.simulationSpace=ParticleSystemSimulationSpace.World;var emission=ps.emission;emission.rateOverTime=main.maxParticles/5f;var shape=ps.shape;shape.shapeType=ParticleSystemShapeType.Box;shape.scale=new Vector3(8,3,12);var r=ps.GetComponent<ParticleSystemRenderer>();var path=folder+"/Dust.mat";var mat=AssetDatabase.LoadAssetAtPath<Material>(path);if(!mat){mat=new Material(shader);mat.SetColor("_BaseColor",new Color(.75f,.78f,.72f,1));VisualCore.NewAsset(mat,path);}r.sharedMaterial=mat;Debug.Log("TRAINEX Particles: one local exterior emitter, "+main.maxParticles+" cap; not a route-wide particle system.");}
+ }
+}

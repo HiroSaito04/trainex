@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: DaylightClouds
+  m_Shader: {fileID: 4800000, guid: a2eeaa85e249bce4891a92c4187d9001, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _CloudNoise:
+        m_Texture: {fileID: 2800000, guid: 7598f310834f0d445a5b281758e0c54b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Cirrus: 0.28
+    - _CloudScale: 0.62
+    - _Coverage: 0.53
+    - _Exposure: 1
+    - _RayStrength: 0.085
+    - _SunGlow: 0.28
+    - _VolcanoHeight: 0.145
+    - _VolcanoWidth: 0.31
+    m_Colors:
+    - _Below: {r: 0.50999993, g: 0.59, b: 0.63, a: 1}
+    - _CloudLight: {r: 0.96999997, g: 0.97999996, b: 1, a: 1}
+    - _CloudShade: {r: 0.6, g: 0.67, b: 0.76, a: 1}
+    - _Horizon: {r: 0.73, g: 0.82, b: 0.88, a: 1}
+    - _SunColor: {r: 1, g: 0.94, b: 0.8, a: 1}
+    - _SunDirection: {r: 0.42625037, g: 0.6691307, b: -0.60874856, a: 0}
+    - _VolcanoDirection: {r: 0.91858447, g: 0, b: -0.3952248, a: 0}
+    - _Wind: {r: 0.0012, g: 0.00055, b: 0, a: 0}
+    - _Zenith: {r: 0.19999996, g: 0.42999998, b: 0.7, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

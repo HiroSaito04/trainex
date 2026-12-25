@@ -17,14 +17,14 @@ test('Web viewer uses bounded Unity update rate and DPI',()=>{
   assert.match(s,/id="trainex-unity-canvas"/);
 });
 test('Unity TMS retains original screen art and updates tiny textures',()=>{
-  const s=read('unity/TRAINEX-Unity-Web/Assets/TRAINEX/Scripts/TrainexTmsDisplay.cs');
+  const s=read('unity/TRAINEX-Unity-Web/Assets/TRAINEX/Scene/Cabin/Runtime/TrainexTmsDisplay.cs');
   assert.match(s,/originalArt/);
   assert.match(s,/AddPatch/);
   assert.match(s,/unlitTemplate/);
   assert.doesNotMatch(s,/originalArt\.GetPixels32/);
 });
 test('Existing scene repair enables TMS without refreshing cabin or camera',()=>{
-  const s=read('unity/TRAINEX-Unity-Web/Assets/TRAINEX/Editor/TrainexWebRepairTools.cs');
+  const s=read('unity/TRAINEX-Unity-Web/Assets/TRAINEX/Model/Preservation/Editor/TrainexWebRepairTools.cs');
   assert.match(s,/screen\.createOverlay=true/);
   assert.match(s,/TMS_PANEL_Screen_01/);
   assert.match(s,/TMS_PANEL_Screen_02/);
@@ -32,7 +32,7 @@ test('Existing scene repair enables TMS without refreshing cabin or camera',()=>
   assert.doesNotMatch(s,/SetPositionAndRotation/);
 });
 test('Model optimization culls only distant environment renderers',()=>{
-  const s=read('unity/TRAINEX-Unity-Web/Assets/TRAINEX/Scripts/TrainexWebEnvironmentCuller.cs');
+  const s=read('unity/TRAINEX-Unity-Web/Assets/TRAINEX/Optimization/Culling/Runtime/TrainexWebEnvironmentCuller.cs');
   assert.match(s,/StartsWith\("CUT_"/);
   assert.match(s,/StartsWith\("ENV_"/);
   assert.match(s,/maxObjectDimension/);

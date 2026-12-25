@@ -1,0 +1,6 @@
+{
+  "sunIntensity": 1.2, "shadowStrength": 0.78, "fillIntensity": 2.0, "fillRange": 4.5,
+  "exposure": 0.10, "contrast": 2, "fogDensity": 0.0016,
+  "grassClumps": 24000, "grassWidth": 42, "grassHeight": 0.32, "treeCount": 600,
+  "seed": 1729, "particleCount": 45
+}
