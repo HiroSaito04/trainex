@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Beams
+  m_Shader: {fileID: 4800000, guid: 7601eae89a6c25443bbe7b34c964f890, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _BeamMode: 1
+    - _Opacity: 0.115
+    m_Colors:
+    - _SunDirection: {r: 0.42625037, g: 0.6691307, b: -0.60874856, a: 0}
+    - _Tint: {r: 1, g: 0.85, b: 0.62, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

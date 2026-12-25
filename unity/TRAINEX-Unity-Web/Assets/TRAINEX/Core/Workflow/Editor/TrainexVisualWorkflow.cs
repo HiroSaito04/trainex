@@ -1,0 +1,46 @@
+using UnityEditor;
+using UnityEngine;
+namespace Trainex.Modular {
+ public static class Workflow {
+ public static void ApplyAll(){if(!VisualCore.Ready())return;/* TRAINEX_COVERAGE_V3: Foliage owns validation and replacement of legacy generated cover. */if(!EditorUtility.DisplayDialog("TRAINEX modular enhancements","Apply sky, ground, railroad, foliage, supplemental trees, lighting, reflections, haze and post-processing independently. Existing manual assets are retained; recognized generated ground cover is replaced only after successful foliage generation. No auto-save/build. Select cabin material finishes and quality separately.","Apply","Cancel"))return;
+ // Stop after a failed dependency; prior completed modules remain available for review.
+ if(!VisualCore.Run("Sky",Sky.ApplyCore))return;if(!VisualCore.Run("Ground",Ground.ApplyCore))return;if(!VisualCore.Run("Railroad",Railroad.ApplyCore))return;if(!VisualCore.Run("Foliage",Foliage.ApplyCore))return;if(!VisualCore.Run("Trees",Trees.ApplyCore))return;if(!VisualCore.Run("Lighting",Lighting.ApplyCore))return;if(!VisualCore.Run("Reflections",Reflections.ApplyCore))return;if(!VisualCore.Run("Atmosphere",Atmosphere.ApplyCore))return;if(!VisualCore.Run("Post Processing",PostProcessing.ApplyCore))return;Audit.Run();}
+ // TRAINEX_CONTROL_PANEL_ONLY_V1: editor UI only; subsystem methods stay separate.
+ static bool cabin=true, railroad=true, environment=true, rendering=true, lighting=true, camera=false, quality=false;
+ static void Button(string label,System.Action action){if(GUILayout.Button(label))action();}
+ public static void Draw(){
+   EditorGUILayout.Space();
+   EditorGUILayout.LabelField("Visual workflow",EditorStyles.boldLabel);
+   Button("Apply All Visual Enhancements",ApplyAll);
+   EditorGUILayout.HelpBox("Individual commands change only their own subsystem. Apply All uses the existing workflow order; it does not save or build.",MessageType.None);
+   cabin=EditorGUILayout.Foldout(cabin,"Cabin materials",true);
+   if(cabin){
+     EditorGUILayout.HelpBox("Select only the opaque cabin surfaces you want to change.",MessageType.None);
+     Button("Apply selected matte surfaces",CabinMaterials.Matte);
+     Button("Apply selected metal surfaces",CabinMaterials.Metal);
+     Button("Reduce cabin glare",CabinMaterials.ReduceGlare);
+     Button("Repair cabin wall seams",CabinMaterials.RepairWallSeams);
+   }
+   railroad=EditorGUILayout.Foldout(railroad,"Railroad",true);
+   if(railroad)Button("Apply Railroad",Railroad.Apply);
+   environment=EditorGUILayout.Foldout(environment,"Environment enhancements",true);
+   if(environment){
+     Button("Apply Sky",Sky.Apply);Button("Apply Ground",Ground.Apply);
+     Button("Apply Foliage",Foliage.Apply);Button("Apply Trees",Trees.Apply);
+     Button("Apply Atmosphere",Atmosphere.Apply);Button("Apply Particles (local)",Particles.Apply);
+   }
+   rendering=EditorGUILayout.Foldout(rendering,"Rendering",true);
+   if(rendering){Button("Apply Reflections",Reflections.Apply);Button("Apply Post Processing",PostProcessing.Apply);}
+   lighting=EditorGUILayout.Foldout(lighting,"Lighting",true);
+   if(lighting)Button("Apply Lighting",Lighting.Apply);
+   camera=EditorGUILayout.Foldout(camera,"Camera",true);
+   if(camera){Button("Sync Camera from Model",CameraCommands.Sync);Button("Restore saved camera",global::TrainexCameraPoseTools.RestoreFromSavedPose);}
+   quality=EditorGUILayout.Foldout(quality,"Optimization / quality profiles",true);
+   if(quality){
+     EditorGUILayout.HelpBox("Explicit Editor/WebGL settings. Low is recommended for initial iPhone tests.",MessageType.None);
+     Button("Low - Mobile",QualityProfiles.Low);Button("Medium - Balanced",QualityProfiles.Medium);
+     Button("High - Desktop",QualityProfiles.High);Button("Ultra - Maximum",QualityProfiles.Ultra);
+   }
+ }
+ }
+}
