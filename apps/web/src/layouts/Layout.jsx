@@ -7,22 +7,18 @@ import ScrollToTop from "../components/common/ScrollToTop.jsx";
 import SplashScreen from "../components/common/SplashScreen.jsx";
 import { getShowcaseReadiness, subscribeShowcaseReadiness } from "../components/home/trainShowcaseReadiness.js";
 import "./HomeStartupGate.css";
-
-const MAX_HOME_WAIT_MS = 25000;
+import SimulatorsPage from "../pages/SimulatorsPage.jsx";
 
 export default function Layout() {
   const { pathname } = useLocation();
   const isHome = pathname === "/";
+  const isSimulator = /^\/simulators\/?$/.test(pathname);
+  const [visitedSimulator, setVisitedSimulator] = useState(isSimulator);
+  useEffect(() => { if (isSimulator) setVisitedSimulator(true); }, [isSimulator]);
   const readiness = useSyncExternalStore(subscribeShowcaseReadiness, getShowcaseReadiness, getShowcaseReadiness);
-  const [expired, setExpired] = useState(false);
-  // Start a new deadline on each Home entry. Do not gate unrelated routes.
-  useEffect(() => {
-    setExpired(false);
-    if (!isHome) return;
-    const timer = window.setTimeout(() => setExpired(true), MAX_HOME_WAIT_MS);
-    return () => window.clearTimeout(timer);
-  }, [isHome]);
-  const waiting = isHome && readiness === "loading" && !expired;
+  // No elapsed-time bypass: reveal only when the model has parsed and rendered.
+  // A real failure offers an explicit retry instead of silently revealing an empty model.
+  const waiting = isHome && readiness !== "ready";
 
   useEffect(() => {
     if (isHome && readiness === "ready") {
@@ -39,7 +35,8 @@ export default function Layout() {
       <div className="app-shell" inert={waiting || undefined} aria-busy={waiting || undefined}>
         <NavBar />
         <main id="main-content" className="main-content">
-          <Outlet />
+          {(isSimulator || visitedSimulator) && <SimulatorsPage active={isSimulator} />}
+          {!isSimulator && <Outlet />}
         </main>
         <Footer />
         <ScrollToTop />
@@ -48,6 +45,10 @@ export default function Layout() {
       {waiting && (
         <div className="tx-home-ready-gate">
           <SplashScreen />
+          {readiness === "failed" && <div className="tx-home-load-failure" role="alert">
+            <p>Unable to open the train preview. Check your connection or graphics support.</p>
+            <button type="button" onClick={() => window.location.reload()}>Retry</button>
+          </div>}
         </div>
       )}
     </>

@@ -4,6 +4,16 @@ let runtime = null;
 let unsubscribeRuntime = null;
 
 const listeners = new Set();
+const playbackEndListeners = new Set();
+export function subscribePlaybackEnd(listener) {
+  playbackEndListeners.add(listener);
+  return () => playbackEndListeners.delete(listener);
+}
+function notifyPlaybackEnd() {
+  for (const listener of [...playbackEndListeners]) {
+    try { listener(); } catch (error) { console.warn("[TRAINEX playback]", error); }
+  }
+}
 
 const unavailableState = Object.freeze({
   speed: null,
@@ -54,6 +64,7 @@ function refreshSnapshot() {
 
   audioService.syncDoorAnnouncements(trainState, sessionStatus, sessionId);
   audioService.syncRailAudio(trainState, sessionStatus);
+  audioService.setVigilanceAlert(sessionStatus === "RUNNING" && trainState?.vigilanceBuzzer === true);
   notifyListeners();
 }
 
@@ -145,12 +156,20 @@ export function resumeTrainexSession() {
   return runtime?.resumeSession?.() ?? unavailable();
 }
 
-export function resetTrainexSession() {
-  return runtime?.resetSession?.() ?? unavailable();
+export async function resetTrainexSession() {
+  try {
+    return await (runtime?.resetSession?.() ?? unavailable());
+  } finally {
+    if (["ENDED", "IDLE"].includes(getTrainexSnapshot().sessionStatus)) notifyPlaybackEnd();
+  }
 }
 
-export function endTrainexSession() {
-  return runtime?.endSession?.() ?? unavailable();
+export async function endTrainexSession() {
+  const result = await (runtime?.endSession?.() ?? unavailable());
+  if (result?.accepted !== false && ["ENDED", "IDLE"].includes(getTrainexSnapshot().sessionStatus)) {
+    notifyPlaybackEnd();
+  }
+  return result;
 }
 
 // Short aliases for existing integrations.

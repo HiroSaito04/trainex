@@ -64,10 +64,10 @@ public static class TrainexLandscape
             c*=.78f+.35f*fine; c.a=1;pixels[j*1024+i]=c;
         }
         tex.SetPixels32(pixels);tex.Apply(true);tex.anisoLevel=8;tex.wrapMode=TextureWrapMode.Clamp;
-        string tp=Folder+"/LandscapeColor.asset";var existing=AssetDatabase.LoadAssetAtPath<Texture2D>(tp);
-        if(existing){EditorUtility.CopySerialized(tex,existing);Object.DestroyImmediate(tex);tex=existing;}else AssetDatabase.CreateAsset(tex,tp);
+        string tp=Folder+"/LandscapeColor.asset";var existing=global::Trainex.Modular.MaterialLibrary.Load<Texture2D>(tp);
+        if(existing){EditorUtility.CopySerialized(tex,existing);Object.DestroyImmediate(tex);tex=existing;}else global::Trainex.Modular.MaterialLibrary.Create(tex,tp);
         var soil=Mat("Landscape",shader,Color.white);soil.SetTexture("_BaseMap",tex);
-        var detail=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/TRAINEX/EnvironmentUpgrade/Ground.png");
+        var detail=global::Trainex.Modular.MaterialLibrary.Load<Texture2D>("Assets/TRAINEX/EnvironmentUpgrade/Ground.png");
         if(detail&&soil.HasProperty("_DetailAlbedoMap")){soil.SetTexture("_DetailAlbedoMap",detail);soil.SetTextureScale("_DetailAlbedoMap",new Vector2((maxX-minX)/12,(maxZ-minZ)/12));soil.SetFloat("_DetailAlbedoMapScale",.3f);soil.EnableKeyword("_DETAIL_SCALED");}
         MeshObject(root.transform,"Terrain",v,uv,tris,soil);
         var bark=Mat("TropicalBark",shader,Color.white);
@@ -132,13 +132,13 @@ public static class TrainexLandscape
         Debug.Log("TRAiNEX landscape built: "+trees+" trees, terrain "+nx+" x "+nz+". Save and test.");
     }
     static Material Mat(string n,Shader s,Color c){
-        string p=Folder+"/"+n+".mat";var m=AssetDatabase.LoadAssetAtPath<Material>(p);
-        if(!m){m=new Material(s);AssetDatabase.CreateAsset(m,p);}m.SetColor("_BaseColor",c);m.SetFloat("_Smoothness",.12f);EditorUtility.SetDirty(m);return m;
+        string p=Folder+"/"+n+".mat";var m=global::Trainex.Modular.MaterialLibrary.Load<Material>(p);
+        if(!m){m=new Material(s);global::Trainex.Modular.MaterialLibrary.Create(m,p);}m.SetColor("_BaseColor",c);m.SetFloat("_Smoothness",.12f);EditorUtility.SetDirty(m);return m;
     }
     static void MeshObject(Transform root,string n,Vector3[] v,Vector2[] uv,List<int> t,Material mat){
         var mesh=new Mesh();mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;mesh.vertices=v;if(uv!=null)mesh.uv=uv;mesh.SetTriangles(t,0);mesh.RecalculateNormals();if(uv!=null)mesh.RecalculateTangents();mesh.RecalculateBounds();
-        string p=Folder+"/"+n+".asset";var old=AssetDatabase.LoadAssetAtPath<Mesh>(p);
-        if(old){EditorUtility.CopySerialized(mesh,old);Object.DestroyImmediate(mesh);mesh=old;}else AssetDatabase.CreateAsset(mesh,p);
+        string p=Folder+"/"+n+".asset";var old=global::Trainex.Modular.MaterialLibrary.Load<Mesh>(p);
+        if(old){EditorUtility.CopySerialized(mesh,old);Object.DestroyImmediate(mesh);mesh=old;}else global::Trainex.Modular.MaterialLibrary.Create(mesh,p);
         var go=new GameObject(n);go.transform.SetParent(root,false);go.AddComponent<MeshFilter>().sharedMesh=mesh;var r=go.AddComponent<MeshRenderer>();r.sharedMaterial=mat;
         if(n.StartsWith("Grove"))r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
     }
@@ -201,9 +201,9 @@ public static class TrainexLandscape
             px[j*n+i]=c;
         }
         tex.SetPixels32(px);tex.Apply(true);tex.wrapMode=TextureWrapMode.Clamp;tex.anisoLevel=4;
-        string p=Folder+"/"+name+".asset";var old=AssetDatabase.LoadAssetAtPath<Texture2D>(p);
+        string p=Folder+"/"+name+".asset";var old=global::Trainex.Modular.MaterialLibrary.Load<Texture2D>(p);
         if(old){EditorUtility.CopySerialized(tex,old);Object.DestroyImmediate(tex);return old;}
-        AssetDatabase.CreateAsset(tex,p);return tex;
+        global::Trainex.Modular.MaterialLibrary.Create(tex,p);return tex;
     }
     public static void Remove(){
         if(EditorApplication.isPlaying||SceneManager.GetActiveScene().name!="TRAINEX_DriverCab")return;

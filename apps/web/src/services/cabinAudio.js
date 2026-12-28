@@ -104,6 +104,21 @@ export function createCabinAudio({
   }
   function enqueue(key) {
     if (!isEnabled() || !phrases[key]) return;
+    const side = /^(left|right)-/.exec(key)?.[1];
+    if (side) {
+      // Only the current accepted state is relevant. Never announce an old door
+      // transition after its corresponding completion or reversal.
+      for (let i = queue.length - 1; i >= 0; i--)
+        if (queue[i].startsWith(side + "-")) queue.splice(i, 1);
+      if (active && (active.key.startsWith(side + "-") || active.key === "welcome")) {
+        const previous = active;
+        active = null;
+        if (previous.timer !== null) unschedule(previous.timer);
+        if (previous.utterance) { try { speech()?.cancel(); } catch {} }
+        if (previous.node) { try { previous.node.stop(); } catch {} }
+        previous.stopVoice?.();
+      }
+    }
     queue.push(key);
     pump();
   }
@@ -176,7 +191,7 @@ export function createCabinAudio({
     // Allow time for a blocked media job to retry on the next user gesture.
     job.timer = schedule(
       () => fallbackSpeech(Error("PA playback timed out")),
-      12000,
+      4000,
     );
     if (playVoiceClip) {
       try {
@@ -282,14 +297,12 @@ export function createCabinAudio({
       if (next.left === "OPEN" || next.right === "OPEN") {
         introTimer = schedule(() => {
           introTimer = null;
-          if (
-            state?.status === "RUNNING" &&
-            state.sessionId === sessionId &&
-            (state.left === "OPEN" || state.right === "OPEN")
-          )
-            if (state.left === "OPEN") enqueue("left-open");
-          if (state.right === "OPEN") enqueue("right-open");
-        }, 2000);
+          if (state?.status !== "RUNNING" || state.sessionId !== sessionId) return;
+          // Initial status follows welcome, never interrupts it.
+          if (state.left === "OPEN") queue.push("left-open");
+          if (state.right === "OPEN") queue.push("right-open");
+          pump();
+        }, 100);
       }
       return;
     }

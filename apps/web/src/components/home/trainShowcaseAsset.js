@@ -8,6 +8,9 @@ const CACHE = "trainex-showcase-v3";
 let pending;
 const READY_CACHE="trainex-showcase-decoded-v3";
 const READY_URL=PACKED_URL+"?decoded=1";
+const compactStorage = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1) ||
+  (navigator.deviceMemory && navigator.deviceMemory<=4);
 
 async function decodeResponse(response) {
   if(!response.ok)throw new Error(`Train model HTTP ${response.status}`);
@@ -107,11 +110,16 @@ async function validated(url,cacheName,early){
     try{bytes=unpackTrainGLB(result.bytes);}
     catch(e){result.copy?.body?.cancel().catch(()=>{});throw e;}
   }
-  if(result.copy)result.store.put(url,result.copy).catch(()=>{});
+  // Save the original response before releasing the download promise. Cache quota
+  // failures are nonfatal, but are reported; never clear valid resources on unmount.
+  if(result.copy) {
+    try { await result.store.put(url,result.copy); }
+    catch(error) { console.warn("TRAINEX showcase source cache write failed", error); }
+  }
   return {bytes,url,readyHit:false};
 }
 export function loadPlainTrainAsset(){
-  return validated(BASE+"models/trainex-showcase-7c7a34e77001.glb");
+  return validated(BASE+"models/trainex-showcase-7c7a34e77001.glb",CACHE);
 }
 async function load(){
   const early=globalThis.__trainexEarlyAsset;
@@ -128,10 +136,22 @@ async function load(){
     }catch{}
   }
   const result=await loadPacked(early);
-  if(!result.readyHit && result.url===PACKED_URL && globalThis.caches){
-    // Keep writes off the critical loading path. Only a cache miss writes.
-    // Cache storage failures (private mode/quota) are non-fatal.
-    caches.open(READY_CACHE).then(store=>store.put(READY_URL,new Response(result.bytes,{headers:{"Content-Type":"model/gltf-binary"}}))).catch(()=>{});
+  if(!result.readyHit && result.url===PACKED_URL && globalThis.caches && !compactStorage()){
+    // Await the first cache write; never rewrite a valid decoded cache hit.
+    try { const store=await caches.open(READY_CACHE); await store.put(READY_URL,new Response(result.bytes,{headers:{"Content-Type":"model/gltf-binary"}})); }
+    catch(error) { console.warn("TRAINEX decoded showcase cache write failed",error); }
+  }
+  if (result.url===PACKED_URL && !result.readyHit && globalThis.caches) {
+    try {
+      const source=await caches.open(CACHE);
+      const hit=await source.match(PACKED_URL);
+      if(hit) {
+        if(hit.body) void hit.body.cancel().catch(()=>{});
+        // Retire known older showcase cache only after current model is decoded successfully.
+        await caches.delete("trainex-showcase-v1");
+        if(compactStorage()) await caches.delete(READY_CACHE);
+      }
+    } catch(error) { console.warn("TRAINEX showcase housekeeping",error); }
   }
   return result;
 }

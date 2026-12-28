@@ -14,6 +14,9 @@
 .tx-home-ready-gate .trainex-splash__train {
   animation-iteration-count: infinite;
 }
+/* Failure stays on the gate, above the existing splash. */
+.tx-home-load-failure { position: fixed; z-index: 2147483647; top: 52%; left: 50%; transform: translate(-50%, -50%); width: min(90vw, 26rem); padding: 1rem; border-radius: .75rem; background: #fff; color: #252525; text-align: center; box-shadow: 0 3px 24px #0003; }
+.tx-home-load-failure button { margin-top: .6rem; padding: .6rem 1.3rem; border: 0; border-radius: .4rem; background: #800000; color: white; cursor: pointer; }
 @keyframes tx-gate-progress {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(365%); }
@@ -25,3 +28,32 @@
     width: 100%;
   }
 }
+
+/* TRAINEX_SPLASH_ISOLATION START
+   Keep the mounted app measurable for the showcase's first WebGL frame.
+   Only the loading shell is hidden; never use display:none on the canvas. */
+.app-shell[inert][aria-busy="true"] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* An opaque, independent viewport layer protects the splash from global
+   main { background: transparent !important } and page stacking contexts. */
+.tx-home-ready-gate {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483646 !important;
+  overflow: hidden;
+  isolation: isolate;
+  opacity: 1 !important;
+  background: #0c0e11 radial-gradient(
+    ellipse at 50% 35%, #353a41 0%, #171a1f 42%, #0c0e11 82%
+  ) !important;
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+.tx-home-ready-gate .trainex-splash {
+  opacity: 1 !important;
+  animation: none !important;
+}
+/* TRAINEX_SPLASH_ISOLATION END */

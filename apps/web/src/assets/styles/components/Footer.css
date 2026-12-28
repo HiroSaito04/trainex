@@ -193,3 +193,12 @@
 .trainex-footer-logo .brand-wordmark {
   width: 156px;
 }
+
+
+/* Keep the footer on the same neutral page canvas, with a deliberate divider. */
+.trainex-footer, :root[data-theme="dark"] .trainex-footer {
+  --footer-bg: var(--site-bg);
+  --footer-text: var(--text);
+  --footer-muted: var(--muted);
+  --footer-border: var(--border);
+}

@@ -27,7 +27,7 @@ const sessionActions = {
   reset: resetTrainexSession,
   end: endTrainexSession,
 };
-export default function Trainex3DConnected() {
+export default function Trainex3DConnected({ visible = true }) {
   const snap = useSyncExternalStore(
     subscribeTrainex,
     getTrainexSnapshot,
@@ -41,5 +41,5 @@ export default function Trainex3DConnected() {
     sendInput: sendTrainexInput,
     sessionActions,
   };
-  return <UnityCabViewer {...shared} />;
+  return <UnityCabViewer {...shared} visible={visible} />;
 }

@@ -1,0 +1,104 @@
+/* TRAINEX site-wide silver canvas.
+   One background owner; no colored page overlays or section-sized backdrops.
+   Brand accents, status colors, splash art and simulator imagery are untouched. */
+:root,
+:root[data-theme="light"] {
+  --site-bg: #e5e5e5;
+  --site-mid: #ededed;
+  --site-glow: #fafafa;
+  --bg: var(--site-bg);
+  --surface: #fafafa;
+  --surface-alt: #ededed;
+  --raised: #dcdcdc;
+  --soft: #e5e5e5;
+  --text: #202020;
+  --muted: #505050;
+  --border: #a7a7a7;
+  --border-strong: #777777;
+  --accent: #c6c6c6;
+  --accent-hover: #dedede;
+  --accent-text: #353535;
+  --header: rgba(245,245,245,.97);
+  --hero-start: var(--site-glow);
+  --hero-end: var(--site-bg);
+  --edu-section-cool: #e3e3e3;
+  --edu-number-bg: #e0e0e0;
+  --trainex-line: #a7a7a7;
+  --trainex-line-strong: #777777;
+  --trainex-section-separator: #bfbfbf;
+  --metal-panel: linear-gradient(145deg,#ffffff,#eeeeee 55%,#e0e0e0);
+  --home-hero-text: #202020;
+  --home-hero-muted: #404040;
+  --home-hero-kicker: #484848;
+  --home-hero-link: #303030;
+  --home-secondary-text: #242424;
+  --home-secondary-bg: rgba(255,255,255,.78);
+  --home-secondary-border: #777777;
+  --home-secondary-hover: #e0e0e0;
+  --site-hero-wash: 245,245,245;
+}
+:root[data-theme="dark"] {
+  --site-bg: #151515;
+  --site-mid: #202020;
+  --site-glow: #303030;
+  --bg: var(--site-bg);
+  --surface: #202020;
+  --surface-alt: #282828;
+  --raised: #343434;
+  --soft: #2d2d2d;
+  --text: #f2f2f2;
+  --muted: #bdbdbd;
+  --border: #565656;
+  --border-strong: #828282;
+  --accent: #c6c6c6;
+  --accent-hover: #e5e5e5;
+  --accent-text: #dedede;
+  --header: rgba(21,21,21,.97);
+  --hero-start: var(--site-glow);
+  --hero-end: var(--site-bg);
+  --edu-section-cool: #282828;
+  --edu-number-bg: #343434;
+  --trainex-line: #565656;
+  --trainex-line-strong: #828282;
+  --trainex-section-separator: #454545;
+  --metal-panel: linear-gradient(145deg,#333333,#272727 55%,#1e1e1e);
+  --home-hero-text: #f5f5f5;
+  --home-hero-muted: #d0d0d0;
+  --home-hero-kicker: #cccccc;
+  --home-hero-link: #e0e0e0;
+  --home-secondary-text: #f5f5f5;
+  --home-secondary-bg: rgba(26,26,26,.8);
+  --home-secondary-border: #a3a3a3;
+  --home-secondary-hover: #353535;
+  --site-hero-wash: 21,21,21;
+}
+
+/* A single, viewport-sized highlight, like the original splash art.
+   No pseudo-element, blur, texture, or separate painted page sections. */
+html { background-color: var(--site-bg); }
+body {
+  background-color: var(--site-bg);
+  background-image: radial-gradient(ellipse at 50% 35%,var(--site-glow) 0%,var(--site-mid) 45%,var(--site-bg) 88%);
+  background-repeat: no-repeat;
+  background-size: 100% 100vh;
+  background-attachment: fixed;
+}
+@supports (height: 100svh) {
+  body { background-size: 100% 100svh; }
+}
+/* Mobile browsers have historically had fixed-background repaint problems. */
+@media (hover: none), (pointer: coarse) {
+  body { background-attachment: scroll; }
+}
+#root, .app-shell, #main-content,
+.trainex-home, .trainex-home .home-content,
+.page, .edu-page, .edu-reading-page, .hardware-page, .tx-training {
+  background: transparent;
+}
+/* Keep the footer on the same canvas; its divider and brand stripe remain. */
+.trainex-footer, :root[data-theme="dark"] .trainex-footer {
+  --footer-bg: var(--site-bg);
+  --footer-text: var(--text);
+  --footer-muted: var(--muted);
+  --footer-border: var(--border);
+}

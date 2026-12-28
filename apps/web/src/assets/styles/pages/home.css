@@ -674,3 +674,41 @@
     }
   }
 }
+
+/* The photo and its contrast wash fade into the shared silver page canvas.
+   Never fade the hero text, controls, or the following train model. */
+.trainex-home .home-hero { background: transparent; }
+.trainex-home .home-hero-image,
+.trainex-home .home-hero-overlay {
+  -webkit-mask-image: linear-gradient(to bottom,#000 0%,#000 78%,transparent 100%);
+  mask-image: linear-gradient(to bottom,#000 0%,#000 78%,transparent 100%);
+}
+.trainex-home .home-hero-overlay {
+  background: linear-gradient(90deg,
+    rgba(var(--site-hero-wash),.98) 0%,
+    rgba(var(--site-hero-wash),.92) 29%,
+    rgba(var(--site-hero-wash),.66) 46%,
+    rgba(var(--site-hero-wash),.18) 74%,
+    rgba(var(--site-hero-wash),.04) 100%);
+}
+:root:not([data-theme="dark"]) .home-hero .hero-wordmark {
+  --logo-top: #555555;
+  --logo-middle: #222222;
+  --logo-bottom: #666666;
+  --logo-edge: #333333;
+}
+.trainex-home .home-hero a:focus-visible { outline-color: var(--trainex-focus); }
+@media (max-width: 650px) {
+  .trainex-home .home-hero-image {
+    -webkit-mask-image: linear-gradient(to bottom,#000 0%,#000 28%,transparent 100%);
+    mask-image: linear-gradient(to bottom,#000 0%,#000 28%,transparent 100%);
+  }
+  .trainex-home .home-hero-overlay {
+    background: linear-gradient(to bottom,
+      rgba(var(--site-hero-wash),0) 0px,
+      rgba(var(--site-hero-wash),.95) clamp(175px,48vw,265px),
+      rgba(var(--site-hero-wash),.97) clamp(210px,56vw,300px),
+      rgba(var(--site-hero-wash),.97) 83%,
+      rgba(var(--site-hero-wash),0) 100%);
+  }
+}

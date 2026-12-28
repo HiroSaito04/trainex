@@ -39,7 +39,7 @@ public static class TrainexEnvironmentUpgrade
             if(k=="Ground" || k=="Ballast" || k=="Concrete") {
                 var source=mf.sharedMesh;
                 string path=Root+"/UV_"+n+".asset";
-                var mesh=AssetDatabase.LoadAssetAtPath<Mesh>(path);
+                var mesh=global::Trainex.Modular.MaterialLibrary.Load<Mesh>(path);
                 if(!mesh) {
                     if(!source.isReadable) { Debug.LogWarning("TRAiNEX: unreadable environment mesh "+n); skipped++; continue; }
                     mesh=Object.Instantiate(source);
@@ -52,7 +52,7 @@ public static class TrainexEnvironmentUpgrade
                         uv[i]=(a.y>=a.x && a.y>=a.z?new Vector2(p.x,p.z):a.x>=a.z?new Vector2(p.z,p.y):new Vector2(p.x,p.y))/tile;
                     }
                     mesh.uv=uv; mesh.name="Environment UV "+n;
-                    AssetDatabase.CreateAsset(mesh,path);
+                    global::Trainex.Modular.MaterialLibrary.Create(mesh,path);
                 }
                 Undo.RecordObject(mf,"Environment UV"); mf.sharedMesh=mesh;
                 PrefabUtility.RecordPrefabInstancePropertyModifications(mf);
@@ -61,7 +61,7 @@ public static class TrainexEnvironmentUpgrade
             PrefabUtility.RecordPrefabInstancePropertyModifications(r); changed++;
         }
         var sky=Make("CloudSky",skyShader,null,0,0,Color.white);
-        sky.SetTexture("_MainTex",AssetDatabase.LoadAssetAtPath<Texture2D>(Root+"/Sky.jpg"));
+        sky.SetTexture("_MainTex",global::Trainex.Modular.MaterialLibrary.Load<Texture2D>(Root+"/Sky.jpg"));
         sky.SetFloat("_Exposure",1f); sky.SetFloat("_Mapping",1f);
         EditorUtility.SetDirty(sky);
         RenderSettings.skybox=sky;
@@ -73,17 +73,17 @@ public static class TrainexEnvironmentUpgrade
     static Material Make(string name,Shader shader,string texture,float metallic,float smooth,Color color)
     {
         string path=Root+"/"+name+".mat";
-        var m=AssetDatabase.LoadAssetAtPath<Material>(path);
-        if(!m){m=new Material(shader);AssetDatabase.CreateAsset(m,path);}
+        var m=global::Trainex.Modular.MaterialLibrary.Load<Material>(path);
+        if(!m){m=new Material(shader);global::Trainex.Modular.MaterialLibrary.Create(m,path);}
         m.shader=shader;
         if(m.HasProperty("_BaseColor")) m.SetColor("_BaseColor",color);
         if(m.HasProperty("_Metallic")) m.SetFloat("_Metallic",metallic);
         if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",smooth);
         if(texture!=null){
             string tp=Root+"/"+texture+".png";
-            var imp=AssetImporter.GetAtPath(tp) as TextureImporter;
+            var imp=global::Trainex.Modular.MaterialLibrary.Importer(tp) as TextureImporter;
             if(imp!=null){imp.wrapMode=TextureWrapMode.Repeat;imp.anisoLevel=8;imp.mipmapEnabled=true;imp.SaveAndReimport();}
-            m.SetTexture("_BaseMap",AssetDatabase.LoadAssetAtPath<Texture2D>(tp));
+            m.SetTexture("_BaseMap",global::Trainex.Modular.MaterialLibrary.Load<Texture2D>(tp));
         }
         EditorUtility.SetDirty(m);return m;
     }

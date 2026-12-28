@@ -12,31 +12,31 @@ namespace Trainex.Modular {
   sealed class Sheets {
    internal readonly List<Vector3> v=new List<Vector3>();readonly List<Vector2> uv=new List<Vector2>();readonly List<int> tris=new List<int>();
    internal void Quad(Transform land,Vector3 a,Vector3 b,Vector3 c,Vector3 d){int n=v.Count;v.AddRange(new[]{land.InverseTransformPoint(a),land.InverseTransformPoint(b),land.InverseTransformPoint(c),land.InverseTransformPoint(d)});uv.AddRange(new[]{Vector2.zero,Vector2.right,Vector2.up,Vector2.one});tris.AddRange(new[]{n,n+1,n+2,n+2,n+1,n+3});}
-   internal Mesh Get(string path){var m=AssetDatabase.LoadAssetAtPath<Mesh>(path);if(m){if(m.vertexCount!=v.Count)throw new InvalidOperationException("Generated mesh mismatch: "+path);return m;}m=new Mesh{name=System.IO.Path.GetFileNameWithoutExtension(path)};m.SetVertices(v);m.SetUVs(0,uv);m.SetTriangles(tris,0);m.RecalculateBounds();return VisualCore.NewAsset(m,path);}
+   internal Mesh Get(string path){var m=global::Trainex.Modular.MaterialLibrary.Load<Mesh>(path);if(m){if(m.vertexCount!=v.Count)throw new InvalidOperationException("Generated mesh mismatch: "+path);return m;}m=new Mesh{name=System.IO.Path.GetFileNameWithoutExtension(path)};m.SetVertices(v);m.SetUVs(0,uv);m.SetTriangles(tris,0);m.RecalculateBounds();return VisualCore.NewAsset(m,path);}
   }
   static float R(System.Random r)=>(float)r.NextDouble();
   static GameObject[] OwnedRoots(Transform land){var roots=VisualCore.All<Transform>().Where(t=>t.name==MistRoot||t.name==BeamRoot).ToArray();foreach(var t in roots){
    var mf=t.GetComponent<MeshFilter>();var mr=t.GetComponent<MeshRenderer>();
    if(t.parent!=land||t.childCount!=0||!mf||!mf.sharedMesh||!mr||mr.sharedMaterials.Length!=1||t.GetComponents<Component>().Any(c=>!c||(!(c is Transform)&&!(c is MeshFilter)&&!(c is MeshRenderer))))throw new InvalidOperationException("Unknown atmosphere content preserved: "+t.name);
-   var mesh=AssetDatabase.GetAssetPath(mf.sharedMesh);var mat=AssetDatabase.GetAssetPath(mr.sharedMaterial);
+   var mesh=global::Trainex.Modular.MaterialLibrary.Logical(mf.sharedMesh);var mat=global::Trainex.Modular.MaterialLibrary.Logical(mr.sharedMaterial);
    string prior=VisualCore.Base+"Environment/Atmosphere/Generated";
    bool old=t.name==MistRoot&&((mesh==prior+"V5/MistSheets.asset"&&mat==prior+"V5/Mist.mat")||(mesh==prior+"V6/MistSheets.asset"&&mat==prior+"V6/Mist.mat"));
    bool current=mesh.StartsWith(Folder+"/",StringComparison.Ordinal)&&mat.StartsWith(Folder+"/",StringComparison.Ordinal)&&mesh.EndsWith(t.name==MistRoot?"/MistSheets.asset":"/Sunbeams.asset",StringComparison.Ordinal)&&mat.EndsWith(t.name==MistRoot?"/Mist.mat":"/Beams.mat",StringComparison.Ordinal);
    if(!old&&!current)throw new InvalidOperationException("Unknown atmosphere assets preserved: "+t.name);
   }return roots.Select(t=>t.gameObject).ToArray();}
-  static Material Mat(string path,Shader shader,Vector3 sun,bool beam){var m=AssetDatabase.LoadAssetAtPath<Material>(path);if(m){if(m.shader!=shader)throw new InvalidOperationException("Unexpected atmosphere material: "+path);return m;}m=new Material(shader){name=beam?"TRAINEX warm sun shafts":"TRAINEX light valley mist"};m.SetColor("_Tint",beam?new Color(1,.85f,.62f):new Color(.70f,.73f,.70f));m.SetFloat("_Opacity",beam ? .115f : .042f);m.SetFloat("_BeamMode",beam?1:0);m.SetVector("_SunDirection",new Vector4(sun.x,sun.y,sun.z,0));return VisualCore.NewAsset(m,path);}
+  static Material Mat(string path,Shader shader,Vector3 sun,bool beam){var m=global::Trainex.Modular.MaterialLibrary.Load<Material>(path);if(m){if(m.shader!=shader)throw new InvalidOperationException("Unexpected atmosphere material: "+path);return m;}m=new Material(shader){name=beam?"TRAINEX warm sun shafts":"TRAINEX light valley mist"};m.SetColor("_Tint",beam?new Color(1,.85f,.62f):new Color(.70f,.73f,.70f));m.SetFloat("_Opacity",beam ? .115f : .042f);m.SetFloat("_BeamMode",beam?1:0);m.SetVector("_SunDirection",new Vector4(sun.x,sun.y,sun.z,0));return VisualCore.NewAsset(m,path);}
   static void Add(string name,Transform land,Mesh mesh,Material mat){var g=VisualCore.NewRoot(name,land);g.transform.localPosition=Vector3.zero;g.transform.localRotation=Quaternion.identity;g.transform.localScale=Vector3.one;g.AddComponent<MeshFilter>().sharedMesh=mesh;var r=g.AddComponent<MeshRenderer>();r.sharedMaterial=mat;r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;r.lightProbeUsage=LightProbeUsage.Off;r.reflectionProbeUsage=ReflectionProbeUsage.Off;}
   internal static void ApplyCore(){
    var land=VisualCore.Find("TRAINEX_Landscape3D");if(!land||!land.activeInHierarchy)throw new InvalidOperationException("Active tropical landscape required");
-   var shader=AssetDatabase.LoadAssetAtPath<Shader>(VisualCore.Base+"Environment/Atmosphere/Shaders/TrainexSoftValleyMist.shader");if(!shader||!shader.isSupported)throw new InvalidOperationException("Mist shader unsupported");
+   var shader=global::Trainex.Modular.MaterialLibrary.Load<Shader>(VisualCore.Base+"Environment/Atmosphere/Shaders/TrainexSoftValleyMist.shader");if(!shader||!shader.isSupported)throw new InvalidOperationException("Mist shader unsupported");
    var sun=RenderSettings.sun;if(!sun||sun.type!=LightType.Directional)throw new InvalidOperationException("Apply Lighting first: directional sun missing.");
    Vector3 dir=-sun.transform.forward;if(dir.y<.10f)throw new InvalidOperationException("Sun is below or too close to horizon; review lighting.");
    var old=OwnedRoots(land.transform);var ground=Ground.Surface();var rng=new System.Random(719);var mist=new Sheets();var beams=new Sheets();int mistCount=0,beamCount=0;
    var centers=new List<Vector3>();string signature;
    using(var sample=new GroundSampler()){
     if(!sample.HasGuide)throw new InvalidOperationException("Route guide missing; atmosphere preserved.");
-    string path=AssetDatabase.GetAssetPath(ground.sharedMesh);
-    signature=Ground.Key("atmosphere-v7.1",path,AssetDatabase.GetAssetDependencyHash(path).ToString(),Ground.Matrix(ground.transform),Ground.Matrix(land.transform),Ground.Vector(dir),sample.GuideKey(),sample.RailKey());
+    string path=global::Trainex.Modular.MaterialLibrary.Logical(ground.sharedMesh);
+    signature=Ground.Key("atmosphere-v7.1",path,global::Trainex.Modular.MaterialLibrary.DependencyHash(path).ToString(),Ground.Matrix(ground.transform),Ground.Matrix(land.transform),Ground.Vector(dir),sample.GuideKey(),sample.RailKey());
     var b=sample.Terrain;
     for(int i=0;i<1600&&(mistCount<18||beamCount<12);i++){
      float x=Mathf.Lerp(b.min.x+35,b.max.x-35,R(rng)),z=Mathf.Lerp(b.min.z+35,b.max.z-35,R(rng));float d=sample.RouteDistance(x,z);

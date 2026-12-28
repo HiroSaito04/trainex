@@ -10,7 +10,10 @@ const specs = {
   master2: { file: "cab-master-detent.wav" },
   master3: { file: "cab-master-detent.wav" },
   test: { file: "cab-test-tone.wav" },
-  voice: { file: "cab-voice-welcome.wav" },
+  ...Object.fromEntries(["welcome","left-opening","left-open","left-closing","left-closed",
+    "right-opening","right-open","right-closing","right-closed"].map(key =>
+      ["voice-" + key, { file: "cab-voice-" + key + ".wav" }])),
+
 };
 export function createCabinEffects({
   makeAudio = (src) => new Audio(src),
@@ -103,7 +106,7 @@ export function createCabinEffects({
         !t.loop &&
         t.wanted &&
         !(
-          t.key === "voice" &&
+          t.key.startsWith("voice-") &&
           ["NotAllowedError", "AbortError"].includes(error?.name)
         )
       )

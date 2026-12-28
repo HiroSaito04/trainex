@@ -1,0 +1,236 @@
+{
+  "profiles": [
+    {
+      "name": "V25_Wall",
+      "rough": 0.55,
+      "metal": 0,
+      "bump": 0.21,
+      "tile": 12,
+      "color": [
+        0.6,
+        0.6,
+        0.575
+      ]
+    },
+    {
+      "name": "V25_Ceiling",
+      "rough": 0.52,
+      "metal": 0,
+      "bump": 0.16,
+      "tile": 12,
+      "color": [
+        0.83,
+        0.82,
+        0.785
+      ]
+    },
+    {
+      "name": "V25_Floor",
+      "rough": 0.78,
+      "metal": 0,
+      "bump": 0.35,
+      "tile": 8,
+      "color": [
+        0.22,
+        0.22,
+        0.215
+      ]
+    },
+    {
+      "name": "V25_Fabric",
+      "rough": 0.87,
+      "metal": 0,
+      "bump": 0.42,
+      "tile": 10,
+      "color": [
+        0.23,
+        0.228,
+        0.22
+      ]
+    },
+    {
+      "name": "V25_Vinyl",
+      "rough": 0.73,
+      "metal": 0,
+      "bump": 0.27,
+      "tile": 12,
+      "color": [
+        0.19,
+        0.19,
+        0.18
+      ]
+    },
+    {
+      "name": "V25_DeskTop",
+      "rough": 0.43,
+      "metal": 0,
+      "bump": 0.3,
+      "tile": 8,
+      "color": [
+        0.38,
+        0.375,
+        0.365
+      ]
+    },
+    {
+      "name": "V25_DeskSide",
+      "rough": 0.48,
+      "metal": 0,
+      "bump": 0.26,
+      "tile": 9,
+      "color": [
+        0.28,
+        0.278,
+        0.27
+      ]
+    },
+    {
+      "name": "V25_DeskBody",
+      "rough": 0.52,
+      "metal": 0,
+      "bump": 0.27,
+      "tile": 9,
+      "color": [
+        0.24,
+        0.24,
+        0.23
+      ]
+    },
+    {
+      "name": "V25_DeskTrim",
+      "rough": 0.37,
+      "metal": 0,
+      "bump": 0.2,
+      "tile": 9,
+      "color": [
+        0.265,
+        0.265,
+        0.255
+      ]
+    },
+    {
+      "name": "V25_DeskPanel",
+      "rough": 0.44,
+      "metal": 0,
+      "bump": 0.22,
+      "tile": 9,
+      "color": [
+        0.32,
+        0.315,
+        0.305
+      ]
+    },
+    {
+      "name": "V25_Desk",
+      "rough": 0.49,
+      "metal": 0,
+      "bump": 0.23,
+      "tile": 10,
+      "color": [
+        0.34,
+        0.338,
+        0.33
+      ]
+    },
+    {
+      "name": "V25_Tread",
+      "rough": 0.35,
+      "metal": 0.82,
+      "bump": 0.82,
+      "tile": 6,
+      "color": [
+        0.72,
+        0.71,
+        0.68
+      ]
+    },
+    {
+      "name": "V25_SeatPlastic",
+      "rough": 0.62,
+      "metal": 0,
+      "bump": 0.2,
+      "tile": 12,
+      "color": [
+        0.21,
+        0.21,
+        0.2
+      ]
+    },
+    {
+      "name": "V25_Blind",
+      "rough": 0.75,
+      "metal": 0,
+      "bump": 0.25,
+      "tile": 10,
+      "color": [
+        0.38,
+        0.38,
+        0.37
+      ]
+    },
+    {
+      "name": "V25_Brushed",
+      "rough": 0.31,
+      "metal": 0.85,
+      "bump": 0.18,
+      "tile": 10,
+      "color": []
+    },
+    {
+      "name": "V25_Polished",
+      "rough": 0.22,
+      "metal": 0.92,
+      "bump": 0.08,
+      "tile": 16,
+      "color": []
+    },
+    {
+      "name": "V25_Powder",
+      "rough": 0.55,
+      "metal": 0,
+      "bump": 0.24,
+      "tile": 10,
+      "color": []
+    },
+    {
+      "name": "V25_Plastic",
+      "rough": 0.49,
+      "metal": 0,
+      "bump": 0.18,
+      "tile": 12,
+      "color": []
+    },
+    {
+      "name": "V25_Rubber",
+      "rough": 0.82,
+      "metal": 0,
+      "bump": 0.24,
+      "tile": 12,
+      "color": []
+    },
+    {
+      "name": "V25_Painted",
+      "rough": 0.46,
+      "metal": 0,
+      "bump": 0.16,
+      "tile": 12,
+      "color": []
+    },
+    {
+      "name": "V25_Dark",
+      "rough": 0.68,
+      "metal": 0,
+      "bump": 0.15,
+      "tile": 12,
+      "color": []
+    },
+    {
+      "name": "V25_Diffuser",
+      "rough": 0.49,
+      "metal": 0,
+      "bump": 0.06,
+      "tile": 10,
+      "color": []
+    }
+  ]
+}

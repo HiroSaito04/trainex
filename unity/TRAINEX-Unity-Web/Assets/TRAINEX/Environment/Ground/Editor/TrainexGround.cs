@@ -39,19 +39,19 @@ namespace Trainex.Modular {
   internal static float CoverWeight(float x,float z){var b=Biome(x,z);return Mathf.Clamp01(b.x+b.y*.78f+b.z*.26f+b.w*.18f);}
   internal static void ApplyCore(){
    var f=Surface();var r=f.GetComponent<MeshRenderer>();if(!r||r.sharedMaterials.Length!=1)throw new InvalidOperationException("Unexpected terrain material slots");
-   string meshPath=AssetDatabase.GetAssetPath(f.sharedMesh),matPath=AssetDatabase.GetAssetPath(r.sharedMaterial);
+   string meshPath=global::Trainex.Modular.MaterialLibrary.Logical(f.sharedMesh),matPath=global::Trainex.Modular.MaterialLibrary.Logical(r.sharedMaterial);
    if(meshPath!=SourceMesh&&!OwnedGeneration(meshPath))throw new InvalidOperationException("Custom ground mesh preserved: "+meshPath);
    if(matPath!=OriginalMaterial&&matPath!=VisualCore.Base+"GeneratedFidelity/Landscape_Surface.mat"&&matPath!=VisualCore.Base+"Environment/Ground/Generated/Landscape.mat"&&!OwnedGeneration(matPath))throw new InvalidOperationException("Custom ground material preserved: "+matPath);
-   var original=AssetDatabase.LoadAssetAtPath<Mesh>(SourceMesh);var originalMat=AssetDatabase.LoadAssetAtPath<Material>(OriginalMaterial);var shader=Shader.Find("Universal Render Pipeline/Lit");
+   var original=global::Trainex.Modular.MaterialLibrary.Load<Mesh>(SourceMesh);var originalMat=global::Trainex.Modular.MaterialLibrary.Load<Material>(OriginalMaterial);var shader=Shader.Find("Universal Render Pipeline/Lit");
    if(!original||!original.isReadable||!originalMat||!shader)throw new InvalidOperationException("Original readable terrain or URP Lit missing.");
    if(f.GetComponents<Collider>().Length!=0)throw new InvalidOperationException("Ground has an authored collider; review before changing visual elevation.");
    var rails=GroundSampler.RailRenderers();var protection=new RailProtection(rails);
    var world=original.vertices.Select(v=>f.transform.TransformPoint(v)).ToArray();if(world.Length==0)throw new InvalidOperationException("Empty terrain mesh");
    var b=new Bounds(world[0],Vector3.zero);foreach(var p in world)b.Encapsulate(p);if(b.size.x<1||b.size.z<1)throw new InvalidOperationException("Invalid terrain bounds");
-   string signature=Key("ground-v4.0",AssetDatabase.GetAssetDependencyHash(SourceMesh).ToString(),Matrix(f.transform),GroundSampler.GeometryKey(rails));
+   string signature=Key("ground-v4.0",global::Trainex.Modular.MaterialLibrary.DependencyHash(SourceMesh).ToString(),Matrix(f.transform),GroundSampler.GeometryKey(rails));
    string folder=Generated+"/"+signature;
    string derivedPath=folder+"/TerrainRelief.asset",dest=folder+"/Landscape.mat";
-   var derived=AssetDatabase.LoadAssetAtPath<Mesh>(derivedPath);float maxRaise=0;
+   var derived=global::Trainex.Modular.MaterialLibrary.Load<Mesh>(derivedPath);float maxRaise=0;
    if(!derived){
     var verts=new Vector3[world.Length];var uv=new Vector2[world.Length];
     for(int i=0;i<world.Length;i++){
@@ -64,7 +64,7 @@ namespace Trainex.Modular {
     }
     derived=UnityEngine.Object.Instantiate(original);derived.name="TRAINEX ground relief V4";derived.vertices=verts;derived.uv=uv;derived.RecalculateNormals();derived.RecalculateTangents();derived.RecalculateBounds();VisualCore.NewAsset(derived,derivedPath);
    }
-   var material=AssetDatabase.LoadAssetAtPath<Material>(dest);
+   var material=global::Trainex.Modular.MaterialLibrary.Load<Material>(dest);
    if(!material){
     var macro=LandscapeMap.Get(folder,"BiomeColor",2048,2048,true,false,false,(x,y)=>GroundColor(Mathf.Lerp(b.min.x,b.max.x,(x+.5f)/2048),Mathf.Lerp(b.min.z,b.max.z,(y+.5f)/2048)));
     var detail=LandscapeMap.Get(folder,"SeamlessGrain",256,256,false,false,true,(x,y)=>{float h=Micro(x,y);return new Color(h,h,h,1);});
@@ -90,11 +90,11 @@ namespace Trainex.Modular {
  }
  internal static class LandscapeMap {
   internal static Texture2D Get(string folder,string name,int width,int height,bool srgb,bool normal,bool repeat,Func<int,int,Color> pixel,bool alpha=false){
-   string path=folder+"/"+name+".png";var old=AssetDatabase.LoadAssetAtPath<Texture2D>(path);if(old)return old;if(File.Exists(path))throw new InvalidOperationException("Unimported texture preserved: "+path);
+   string path=folder+"/"+name+".png";var old=global::Trainex.Modular.MaterialLibrary.Load<Texture2D>(path);if(old)return old;if(global::Trainex.Modular.MaterialLibrary.Exists(path))throw new InvalidOperationException("Unimported texture preserved: "+path);
    VisualCore.Folder(folder);var t=new Texture2D(width,height,TextureFormat.RGBA32,false,true);
-   try{var data=new Color32[width*height];for(int y=0;y<height;y++)for(int x=0;x<width;x++)data[y*width+x]=pixel(x,y);t.SetPixels32(data);t.Apply();File.WriteAllBytes(path,t.EncodeToPNG());}finally{UnityEngine.Object.DestroyImmediate(t);}   
-   AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);var imp=AssetImporter.GetAtPath(path) as TextureImporter;if(!imp)throw new InvalidOperationException("Texture import failed: "+path);
-   imp.textureType=normal?TextureImporterType.NormalMap:TextureImporterType.Default;imp.sRGBTexture=srgb;imp.wrapMode=repeat?TextureWrapMode.Repeat:TextureWrapMode.Clamp;imp.mipmapEnabled=true;imp.isReadable=false;imp.maxTextureSize=Mathf.Max(width,height);imp.textureCompression=TextureImporterCompression.Compressed;imp.anisoLevel=4;imp.alphaSource=alpha?TextureImporterAlphaSource.FromInput:TextureImporterAlphaSource.None;imp.alphaIsTransparency=alpha;if(alpha){imp.mipMapsPreserveCoverage=true;imp.alphaTestReferenceValue=.4f;}imp.SaveAndReimport();return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+   try{var data=new Color32[width*height];for(int y=0;y<height;y++)for(int x=0;x<width;x++)data[y*width+x]=pixel(x,y);t.SetPixels32(data);t.Apply();global::Trainex.Modular.MaterialLibrary.WriteBytes(path,t.EncodeToPNG());}finally{UnityEngine.Object.DestroyImmediate(t);}   
+   global::Trainex.Modular.MaterialLibrary.Import(path,ImportAssetOptions.ForceSynchronousImport);var imp=global::Trainex.Modular.MaterialLibrary.Importer(path) as TextureImporter;if(!imp)throw new InvalidOperationException("Texture import failed: "+path);
+   imp.textureType=normal?TextureImporterType.NormalMap:TextureImporterType.Default;imp.sRGBTexture=srgb;imp.wrapMode=repeat?TextureWrapMode.Repeat:TextureWrapMode.Clamp;imp.mipmapEnabled=true;imp.isReadable=false;imp.maxTextureSize=Mathf.Max(width,height);imp.textureCompression=TextureImporterCompression.Compressed;imp.anisoLevel=4;imp.alphaSource=alpha?TextureImporterAlphaSource.FromInput:TextureImporterAlphaSource.None;imp.alphaIsTransparency=alpha;if(alpha){imp.mipMapsPreserveCoverage=true;imp.alphaTestReferenceValue=.4f;}imp.SaveAndReimport();return global::Trainex.Modular.MaterialLibrary.Load<Texture2D>(path);
   }
  }
 }

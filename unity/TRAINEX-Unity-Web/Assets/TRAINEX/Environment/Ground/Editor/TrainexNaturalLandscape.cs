@@ -64,7 +64,7 @@ public class TrainexNaturalLandscape : EditorWindow
         var layers=new TerrainLayer[3];
         for(int i=0;i<3;i++){
             var l=new TerrainLayer();l.diffuseTexture=colors[i];l.normalMapTexture=normals[i];l.tileSize=Vector2.one*(i==1?5:8);l.smoothness=.08f;
-            AssetDatabase.CreateAsset(l,AssetDatabase.GenerateUniqueAssetPath(folder+"/GroundLayer"+i+".terrainlayer"));layers[i]=l;
+            global::Trainex.Modular.MaterialLibrary.Create(l,global::Trainex.Modular.MaterialLibrary.Unique(folder+"/GroundLayer"+i+".terrainlayer"));layers[i]=l;
         }
         data.terrainLayers=layers;
         var weights=new float[512,512,3];
@@ -75,7 +75,7 @@ public class TrainexNaturalLandscape : EditorWindow
             weights[j,i,0]=(1-grove)*(1-dirt);weights[j,i,1]=dirt;weights[j,i,2]=grove*(1-dirt);
         }
         data.SetAlphamaps(0,0,weights);
-        AssetDatabase.CreateAsset(data,AssetDatabase.GenerateUniqueAssetPath(folder+"/Terrain.asset"));
+        global::Trainex.Modular.MaterialLibrary.Create(data,global::Trainex.Modular.MaterialLibrary.Unique(folder+"/Terrain.asset"));
         var root=new GameObject("TRAINEX_NaturalCountryside");Undo.RegisterCreatedObjectUndo(root,"Natural countryside");
         var terrain=Terrain.CreateTerrainGameObject(data);terrain.transform.SetParent(root.transform);terrain.transform.position=new Vector3(x0,b.max.y,z0);
         var tr=terrain.GetComponent<Terrain>();tr.drawInstanced=true;tr.heightmapPixelError=8;
