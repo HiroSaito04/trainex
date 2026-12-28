@@ -23,6 +23,7 @@ function SimulationMenuIcon({ name }) {
       {name === "play" && (
         <path d="m8 5 12 7-12 7Z" fill="currentColor" stroke="none" />
       )}
+      {name === "download" && <path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4" />}
       {name === "pause" && <path d="M8 5v14M16 5v14" strokeWidth="4" />}
       {name === "reset" && (
         <>
@@ -55,6 +56,10 @@ export default function SimulatorOverlay({
   loaded,
   busy,
   booting = false,
+  launchLabel = "START SIMULATION",
+  launchAction = "start",
+  launchDisabled = false,
+  launchHint = "",
   status,
   onAction,
   viewport,
@@ -111,15 +116,15 @@ export default function SimulatorOverlay({
             <button
               type="button"
               className="t3d-start-button"
-              disabled={busy}
-              onClick={() => action("start")}
+              disabled={busy || launchDisabled}
+              onClick={() => action(launchAction)}
             >
-              <SimulationMenuIcon name="play" />
-              <span>START SIMULATION</span>
+              <SimulationMenuIcon name={launchAction === "download" ? "download" : "play"} />
+              <span>{launchLabel}</span>
               <span className="t3d-launch-chevron" aria-hidden="true"></span>
             </button>
             <span className="t3d-launch-hint">
-              {busy ? "Starting Session…" : ""}
+              {busy ? "Starting Session…" : launchHint}
             </span>
           </div>
         </div>

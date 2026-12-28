@@ -5,6 +5,6 @@
   "frameworkUrl": "/unity/trainex/Build/trainex.framework.js",
   "codeUrl": "/unity/trainex/Build/trainex.wasm",
   "streamingAssetsUrl": "/unity/trainex/StreamingAssets",
-  "buildId": "a36af008bde7f9d7ab1b59b945d208182d182297624d0e622f6e89a58b4b14bf",
-  "assetBytes": {"loaderUrl":27914,"frameworkUrl":327430,"dataUrl":100446803,"codeUrl":19650871}
+  "buildId": "ca190f414439185f498a6cd3dc5561a8dffcea5717bee41d16bb7c3c4c6a485e",
+  "assetBytes": {"loaderUrl":27914,"frameworkUrl":327430,"dataUrl":106462653,"codeUrl":19650947}
 }

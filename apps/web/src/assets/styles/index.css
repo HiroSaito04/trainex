@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
 
 /* App-wide primitives only. Component and page styles are imported by owners. */
 @import "./tokens.css";
@@ -9,6 +9,7 @@
 @import "./components/forms.css";
 @import "./components/status.css";
 @import "./pages/content.css";
+@import "./trainex-background-overrides.css";
 
 /* Prevent document-level sideways drift; local scrollable controls remain usable. */
 html,
@@ -29,3 +30,8 @@ body {
     overflow-x: hidden;
   }
 }
+
+/* TRAINEX_SCOPED_TAILWIND_V1: scan UI source, never WebGL or model binaries. */
+@source "../../**/*.{js,jsx,ts,tsx,mjs,cjs,html,md,mdx}";
+@source "../../../index.html";
+@source "../../../../../packages/*/src/**/*.{js,jsx,ts,tsx,mjs,cjs,html,md,mdx}";

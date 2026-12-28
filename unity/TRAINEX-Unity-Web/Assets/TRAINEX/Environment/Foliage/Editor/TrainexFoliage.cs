@@ -23,8 +23,8 @@ namespace Trainex.Modular {
     foreach(Transform c in root){var mf=c.GetComponent<MeshFilter>();var mr=c.GetComponent<MeshRenderer>();
      bool v2=legacy&&Indexed(c.name,"FidelityGrass_");bool old=!legacy&&Indexed(c.name,"GrassStrip_");bool current=!legacy&&System.Text.RegularExpressions.Regex.IsMatch(c.name,@"^CoverTile_\d+_\d+$");
      if(!Identity(c)||c.childCount!=0||!mf||!mf.sharedMesh||!mr||!(v2||old||current)||c.GetComponents<Component>().Any(a=>!a||(!(a is Transform)&&!(a is MeshFilter)&&!(a is MeshRenderer)&&!(current&&a is LODGroup))))throw new InvalidOperationException("Possible manual addition in ground cover; preserved: "+c.name);
-     string mesh=AssetDatabase.GetAssetPath(mf.sharedMesh);bool valid=v2?mesh.StartsWith(OldV2+"Cover_",StringComparison.Ordinal):old?mesh.StartsWith(OldFolder+"Strip_",StringComparison.Ordinal):OwnedGeneration(mesh)&&mesh.EndsWith(".asset",StringComparison.Ordinal);
-     if(!valid||mr.sharedMaterials.Length==0||mr.sharedMaterials.Any(m=>!m||!MaterialOwned(AssetDatabase.GetAssetPath(m),v2,old)))throw new InvalidOperationException("Custom or unknown ground-cover asset; preserved: "+c.name);
+     string mesh=global::Trainex.Modular.MaterialLibrary.Logical(mf.sharedMesh);bool valid=v2?mesh.StartsWith(OldV2+"Cover_",StringComparison.Ordinal):old?mesh.StartsWith(OldFolder+"Strip_",StringComparison.Ordinal):OwnedGeneration(mesh)&&mesh.EndsWith(".asset",StringComparison.Ordinal);
+     if(!valid||mr.sharedMaterials.Length==0||mr.sharedMaterials.Any(m=>!m||!MaterialOwned(global::Trainex.Modular.MaterialLibrary.Logical(m),v2,old)))throw new InvalidOperationException("Custom or unknown ground-cover asset; preserved: "+c.name);
     }
    }return roots.Select(t=>t.gameObject).ToArray();}
   static bool MaterialOwned(string p,bool legacy,bool old)=>legacy?p==OldV2+"Grass.mat":old?p.StartsWith(OldFolder+"Grass_",StringComparison.Ordinal)&&p.EndsWith(".mat",StringComparison.Ordinal):OwnedGeneration(p)&&p.EndsWith("/GroundCover.mat",StringComparison.Ordinal);
@@ -41,7 +41,7 @@ namespace Trainex.Modular {
      float weight=(x1-x0)*(z1-z0)*(.72f+biome*.78f)*(1+near*15f);sum+=weight;plans.Add(new TilePlan{x=x,z=z,x0=x0,x1=x1,z0=z0,z1=z1,near=near,weight=weight});
     }
     int assigned=0;foreach(var t in plans){t.n=Mathf.FloorToInt(target*t.weight/sum);assigned+=t.n;}foreach(var t in plans.OrderByDescending(t=>target*t.weight/sum-t.n).Take(target-assigned))t.n++;
-    string groundPath=AssetDatabase.GetAssetPath(ground.sharedMesh);string signature=Ground.Key("foliage-v4.0",groundPath,AssetDatabase.GetAssetDependencyHash(groundPath).ToString(),Ground.Matrix(ground.transform),Ground.Matrix(land),sampler.RailKey(),sampler.GuideKey(),cfg.seed.ToString(),target.ToString(),Ground.Number(nearRadius),Ground.Number(cfg.grassHeight));string generation=Folder+"/"+signature;
+    string groundPath=global::Trainex.Modular.MaterialLibrary.Logical(ground.sharedMesh);string signature=Ground.Key("foliage-v4.0",groundPath,global::Trainex.Modular.MaterialLibrary.DependencyHash(groundPath).ToString(),Ground.Matrix(ground.transform),Ground.Matrix(land),sampler.RailKey(),sampler.GuideKey(),cfg.seed.ToString(),target.ToString(),Ground.Number(nearRadius),Ground.Number(cfg.grassHeight));string generation=Folder+"/"+signature;
     var mat=MaterialFor(shader,generation);var chunks=new List<KeyValuePair<TilePlan,Mesh>>();int total=0,nearCount=0,farCount=0,left=0,right=0,attempted=0;float axisMid=sampler.Track.center.x;bool alongZ=sampler.Track.size.z>=sampler.Track.size.x;if(!alongZ)axisMid=sampler.Track.center.z;
     foreach(var t in plans){if(t.n==0)continue;var rng=new System.Random(unchecked(cfg.seed+t.x*73856093+t.z*19349663));var v=new List<Vector3>();var uv=new List<Vector2>();var normals=new List<Vector3>();var indices=new List<int>();int accepted=0;
      int cells=Mathf.Max(1,Mathf.CeilToInt(Mathf.Sqrt(t.n*1.7f)));var order=Enumerable.Range(0,cells*cells).ToArray();for(int i=order.Length-1;i>0;i--){int j=rng.Next(i+1);int temp=order[i];order[i]=order[j];order[j]=temp;}
@@ -56,7 +56,7 @@ namespace Trainex.Modular {
       }
       accepted++;total++;if(t.near>.25f)nearCount++;else farCount++;if((alongZ?x:z)<axisMid)left++;else right++;
      }
-     if(accepted==0)continue;string path=generation+"/Tile_"+t.x+"_"+t.z+".asset";var mesh=AssetDatabase.LoadAssetAtPath<Mesh>(path);
+     if(accepted==0)continue;string path=generation+"/Tile_"+t.x+"_"+t.z+".asset";var mesh=global::Trainex.Modular.MaterialLibrary.Load<Mesh>(path);
      if(mesh){if(mesh.vertexCount!=v.Count||mesh.GetIndexCount(0)!=(uint)indices.Count)throw new InvalidOperationException("Existing generated mesh does not match deterministic budget: "+path);} 
      else{mesh=new Mesh{name="Ground cover tile "+t.x+"_"+t.z,indexFormat=v.Count>65535?IndexFormat.UInt32:IndexFormat.UInt16};mesh.SetVertices(v);mesh.SetNormals(normals);mesh.SetUVs(0,uv);mesh.SetTriangles(indices,0);mesh.RecalculateBounds();VisualCore.NewAsset(mesh,path);}chunks.Add(new KeyValuePair<TilePlan,Mesh>(t,mesh));
     }
@@ -66,7 +66,7 @@ namespace Trainex.Modular {
     Debug.Log("TRAINEX Foliage V4: clean replace of legacy/owned cover; clumps="+total+"/"+target+", near="+nearCount+", field="+farCount+", route-axis halves="+left+"/"+right+", tiles="+chunks.Count+", triangles="+(total*4)+", attempted samples="+attempted+". Original trees/manual objects untouched.");
    }
   }
-  static Material MaterialFor(Shader shader,string folder){string path=folder+"/GroundCover.mat";var old=AssetDatabase.LoadAssetAtPath<Material>(path);if(old)return old;var pixels=TuftAtlas();var tex=LandscapeMap.Get(folder,"TuftAtlas",512,256,true,false,false,(x,y)=>pixels[y*512+x],true);var m=new Material(shader){name="TRAINEX grass and weeds V4"};m.SetTexture("_BaseMap",tex);m.SetColor("_BaseColor",Color.white);m.SetFloat("_Metallic",0);m.SetFloat("_Smoothness",.02f);m.SetFloat("_Cull",0);m.SetFloat("_Surface",0);m.SetFloat("_AlphaClip",1);m.SetFloat("_Cutoff",.4f);m.EnableKeyword("_ALPHATEST_ON");m.SetOverrideTag("RenderType","TransparentCutout");m.renderQueue=(int)RenderQueue.AlphaTest;m.enableInstancing=true;return VisualCore.NewAsset(m,path);}  
+  static Material MaterialFor(Shader shader,string folder){string path=folder+"/GroundCover.mat";var old=global::Trainex.Modular.MaterialLibrary.Load<Material>(path);if(old)return old;var pixels=TuftAtlas();var tex=LandscapeMap.Get(folder,"TuftAtlas",512,256,true,false,false,(x,y)=>pixels[y*512+x],true);var m=new Material(shader){name="TRAINEX grass and weeds V4"};m.SetTexture("_BaseMap",tex);m.SetColor("_BaseColor",Color.white);m.SetFloat("_Metallic",0);m.SetFloat("_Smoothness",.02f);m.SetFloat("_Cull",0);m.SetFloat("_Surface",0);m.SetFloat("_AlphaClip",1);m.SetFloat("_Cutoff",.4f);m.EnableKeyword("_ALPHATEST_ON");m.SetOverrideTag("RenderType","TransparentCutout");m.renderQueue=(int)RenderQueue.AlphaTest;m.enableInstancing=true;return VisualCore.NewAsset(m,path);}  
   static Color[] TuftAtlas(){var pixels=new Color[512*256];for(int i=0;i<pixels.Length;i++)pixels[i]=new Color(.28f,.39f,.15f,0);var rng=new System.Random(93215);
    for(int variant=0;variant<2;variant++){int offset=variant*256;for(int blade=0;blade<42;blade++){float root=Mathf.Lerp(40,216,R(rng)),height=Mathf.Lerp(84,236,R(rng)),bend=Mathf.Lerp(-76,76,R(rng)),width=Mathf.Lerp(3.5f,10.5f,R(rng));if(variant==1&&blade%4==0)width*=2.9f;
      var dark=Color.Lerp(new Color(.18f,.32f,.10f),new Color(.37f,.44f,.19f),R(rng));var tip=Color.Lerp(new Color(.35f,.48f,.16f),new Color(.58f,.60f,.30f),R(rng));

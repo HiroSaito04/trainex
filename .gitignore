@@ -4,7 +4,7 @@ dist/
 __pycache__/
 services/cycles-renderer/.cycles-cache/
 
-# TRAiNEX generated files and private configuration
+# TRAINEX generated files and private configuration
 .pio/
 .vite/
 .env

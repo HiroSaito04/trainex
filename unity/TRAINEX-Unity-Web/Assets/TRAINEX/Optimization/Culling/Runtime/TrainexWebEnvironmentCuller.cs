@@ -41,6 +41,11 @@ namespace Trainex {
             foreach(var renderer in renderers){
                 // Trees V5 have a dedicated LODGroup; do not toggle their Renderer.enabled state.
                 if(renderer.GetComponentInParent<Trainex.Modular.TrainexTreeWind>()!=null)continue;
+                bool keepFacility=false;
+                for(var p=renderer.transform; p!=null; p=p.parent){
+                    if(p.name=="TRAINEX_Modular_RailwayFacilities"){keepFacility=true;break;}
+                }
+                if(keepFacility)continue;
                 if(!renderer.enabled || !(IsEnvironment(renderer.transform,modelRoot) || (landscape != null && renderer.transform.IsChildOf(landscape.transform))))continue;
                 var size=renderer.bounds.size;
                 if(Mathf.Max(size.x,Mathf.Max(size.y,size.z))>maxObjectDimension)continue;

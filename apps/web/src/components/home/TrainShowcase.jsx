@@ -18,14 +18,15 @@ export default function TrainShowcase(){
  useEffect(()=>{
  publishShowcaseReadiness("loading");
  let readyFrame=0;
- const task=preloadTrainAsset();
+ let task=preloadTrainAsset();
+ const releaseTask=()=>{const current=task;task=null;if(current)current.then(()=>releaseTrainAsset(current),()=>releaseTrainAsset(current));};
  const el=stage.current; let renderer, dead=false, frame=0, visible=true, model, angle=THREE.MathUtils.degToRad(matchMedia("(max-width:800px)").matches?16:25), targetAngle=THREE.MathUtils.degToRad(matchMedia("(max-width:800px)").matches?16:25), progress=0;
  let travelLimit=4.8, approachDistance=0, perspectiveUnit=1, headOnFade=0;
   let renderWidth=1, fitHeight=1, renderHeight=1;
  const mobile=matchMedia("(max-width:800px), (max-height:500px) and (orientation:landscape)");
  const leaves=[], targets=[], scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(38,1,.02,1200);
  const reduced=matchMedia("(prefers-reduced-motion: reduce)");
- try{renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});}catch{task.then(()=>{window.setTimeout(()=>releaseTrainAsset(task),30000);},()=>{});setStatus("failed");notifyShowcaseSettled("failed");return()=>publishShowcaseReadiness("loading");}
+ try{renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});}catch{releaseTask();setStatus("failed");notifyShowcaseSettled("failed");return()=>publishShowcaseReadiness("loading");}
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,matchMedia("(max-width:800px)").matches?1.5:2));renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.57;
  let env, renderDirty=true, contextLost=false;
@@ -159,7 +160,7 @@ export default function TrainShowcase(){
  const mat=(color,metalness=0,roughness=.45)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
  const red=mat(0xa91320), silver=mat(0xb3b8bd,.55,.34), black=mat(0x181d23), glass=mat(0x243b49,.15,.18); glass.transparent=true;glass.opacity=.72;glass.depthWrite=false;
  function box(parent,w,h,d,x,y,z,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);parent.add(o);return o;}
- function dispose(root){const materials=new Set(),textures=new Set(),geos=new Set();root.traverse(o=>{if(o.geometry)geos.add(o.geometry);for(const m of (Array.isArray(o.material)?o.material:o.material?[o.material]:[])){materials.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);}});geos.forEach(x=>x.dispose());materials.forEach(x=>x.dispose());textures.forEach(x=>x.dispose());}
+ function dispose(root){const materials=new Set(),textures=new Set(),geos=new Set();root.traverse(o=>{if(o.geometry)geos.add(o.geometry);for(const m of (Array.isArray(o.material)?o.material:o.material?[o.material]:[])){materials.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);}});geos.forEach(x=>x.dispose());materials.forEach(x=>x.dispose());const bitmaps=new Set();textures.forEach(x=>{const image=x.source?.data;if(typeof ImageBitmap!=="undefined"&&image instanceof ImageBitmap)bitmaps.add(image);x.dispose();});bitmaps.forEach(x=>x.close());}
  setStatus("loading");
  const trainRoot=new THREE.Group();scene.add(trainRoot);
  const loader=new GLTFLoader();
@@ -171,7 +172,7 @@ export default function TrainShowcase(){
      // copy of the same GLB after a parser/GPU failure can worsen memory pressure.
      return await loader.parseAsync(asset.bytes,new window.URL(".",new window.URL(asset.url,location.href)).href);
    } finally {
-     if(!dead)releaseTrainAsset(task);
+     releaseTask();
    }
  }
  loadModel().then(g=>{
@@ -341,11 +342,11 @@ export default function TrainShowcase(){
  }
  }tick();
  const lost=e=>{e.preventDefault();contextLost=true;setStatus("failed");notifyShowcaseSettled("failed");};renderer.domElement.addEventListener("webglcontextlost",lost);
- return()=>{dead=true;cancelAnimationFrame(readyFrame);publishShowcaseReadiness("loading");task.then(()=>{window.setTimeout(()=>releaseTrainAsset(task),30000);},()=>{});cancelAnimationFrame(frame);window.removeEventListener("scroll",scroll);window.removeEventListener("resize",resize);document.removeEventListener("visibilitychange",visibilityChanged);io.disconnect();ro.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("pointerup",up);canvas.removeEventListener("pointercancel",cancel);canvas.removeEventListener("keydown",keydown);dispose(scene);env?.dispose();renderer.domElement.removeEventListener("webglcontextlost",lost);renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();api.current=null;};
+ return()=>{dead=true;cancelAnimationFrame(readyFrame);publishShowcaseReadiness("loading");releaseTask();cancelAnimationFrame(frame);window.removeEventListener("scroll",scroll);window.removeEventListener("resize",resize);document.removeEventListener("visibilitychange",visibilityChanged);io.disconnect();ro.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("pointerup",up);canvas.removeEventListener("pointercancel",cancel);canvas.removeEventListener("keydown",keydown);dispose(scene);env?.dispose();renderer.domElement.removeEventListener("webglcontextlost",lost);renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();api.current=null;};
  },[]);
  return <div ref={track} className="tx-show-track"><section ref={section} className="tx-showcase" aria-labelledby="tx-show-title">
- <div className="tx-show-backdrop" aria-hidden="true"><span className="tx-show-word">TRAiNEX</span></div>
- <div className="tx-show-head"><p className="tx-show-kicker">TRAiNEX SIMULATOR</p><h2 id="tx-show-title">Learn. Practise.<br/><em>Operate.</em></h2><p>Explore basic railway operations and driver controls through interactive 2D and 3D simulations.</p></div>
+ <div className="tx-show-backdrop" aria-hidden="true"><span className="tx-show-word">TRAINEX</span></div>
+ <div className="tx-show-head"><p className="tx-show-kicker">TRAINEX SIMULATOR</p><h2 id="tx-show-title">Learn. Practise.<br/><em>Operate.</em></h2><p>Explore basic railway operations and driver controls through interactive 2D and 3D simulations.</p></div>
  <div className="tx-show-stage" ref={stage}/>
  {status!=="ready"&&<div className="tx-show-status" role="status">{status==="failed"?"Unable to load the 3D preview. Reload to retry.":"Loading train model…"}</div>}
 

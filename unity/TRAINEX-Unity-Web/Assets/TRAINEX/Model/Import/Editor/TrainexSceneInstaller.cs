@@ -52,17 +52,17 @@ public static partial class TrainexSceneInstaller {
     internal static Material PrepareTmsMaterial() {
         const string path="Assets/TRAINEX/Settings/TRAINEX_TMS_URP_Unlit.mat";
         Directory.CreateDirectory("Assets/TRAINEX/Settings");
-        var existing=AssetDatabase.LoadAssetAtPath<Material>(path);
+        var existing=global::Trainex.Modular.MaterialLibrary.Load<Material>(path);
         if(existing!=null)return existing;
         var shader=Shader.Find("Universal Render Pipeline/Unlit");
         if(shader==null)throw new InvalidOperationException("TRAINEX requires URP/Unlit for TMS screens");
         var material=new Material(shader){name="TRAINEX_TMS_URP_Unlit"};
-        AssetDatabase.CreateAsset(material,path);
+        global::Trainex.Modular.MaterialLibrary.Create(material,path);
         return material;
     }
     internal static Texture2D PrepareTms(string filename) {
         string path=TmsPath+filename;
-        var importer=AssetImporter.GetAtPath(path) as TextureImporter;
+        var importer=global::Trainex.Modular.MaterialLibrary.Importer(path) as TextureImporter;
         if (importer != null) {
             var defaults=importer.GetDefaultPlatformTextureSettings();
             var web=importer.GetPlatformTextureSettings("WebGL");
@@ -91,7 +91,7 @@ public static partial class TrainexSceneInstaller {
                 importer.SaveAndReimport();
             }
         }
-        return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        return global::Trainex.Modular.MaterialLibrary.Load<Texture2D>(path);
     }
     [Serializable]
     class BlenderCameraPose {
@@ -120,7 +120,7 @@ public static partial class TrainexSceneInstaller {
         // Legacy GLB: lacks cameras. This JSON is extracted from the uploaded
         // 2026-11-22 .blend rather than guessed from desk geometry.
         const string posePath = "Assets/TRAINEX/Settings/DriverCameraPose.json";
-        var file = AssetDatabase.LoadAssetAtPath<TextAsset>(posePath);
+        var file = global::Trainex.Modular.MaterialLibrary.Load<TextAsset>(posePath);
         if (file == null) {
             Debug.LogError("TRAINEX missing User_Default_POV and Blender camera pose JSON. Camera cannot be matched safely.");
             return false;
@@ -194,7 +194,7 @@ public static partial class TrainexSceneInstaller {
     public static void CreateCabin() {
         if (EditorApplication.isPlayingOrWillChangePlaymode) return;
         if (!CheckUrp()) return;
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
+        var prefab = global::Trainex.Modular.MaterialLibrary.Load<GameObject>(ModelPath);
         if (prefab == null) {
             EditorUtility.DisplayDialog("TRAINEX model not imported",
                 "Wait for glTFast to finish importing TRAINEX_Cabin.glb, then retry.", "OK");
@@ -349,7 +349,7 @@ public static partial class TrainexSceneInstaller {
         Debug.Log("TRAINEX: screen-local overlays opted in; original GLB geometry and materials unchanged.");
     }
     public static void VerifyMeshes() {
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
+        var prefab = global::Trainex.Modular.MaterialLibrary.Load<GameObject>(ModelPath);
         var instance = UnityEngine.Object.FindObjectsByType<TrainexGlassPreserver>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         if (prefab == null || instance.Length == 0 || instance[0].importedModel == null) {
             EditorUtility.DisplayDialog("TRAINEX", "First open or create the TRAINEX_DriverCab scene.", "OK");

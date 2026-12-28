@@ -1,0 +1,102 @@
+{
+  "profiles": [
+    {
+      "name": "Wall",
+      "rough": 0.68,
+      "metal": 0,
+      "bump": 0.11,
+      "tile": 8
+    },
+    {
+      "name": "Ceiling",
+      "rough": 0.74,
+      "metal": 0,
+      "bump": 0.1,
+      "tile": 8
+    },
+    {
+      "name": "Desk",
+      "rough": 0.64,
+      "metal": 0,
+      "bump": 0.15,
+      "tile": 10
+    },
+    {
+      "name": "Powder",
+      "rough": 0.59,
+      "metal": 0,
+      "bump": 0.13,
+      "tile": 10
+    },
+    {
+      "name": "Plastic",
+      "rough": 0.53,
+      "metal": 0,
+      "bump": 0.1,
+      "tile": 14
+    },
+    {
+      "name": "Rubber",
+      "rough": 0.84,
+      "metal": 0,
+      "bump": 0.14,
+      "tile": 14
+    },
+    {
+      "name": "Floor",
+      "rough": 0.81,
+      "metal": 0,
+      "bump": 0.26,
+      "tile": 6
+    },
+    {
+      "name": "Fabric",
+      "rough": 0.88,
+      "metal": 0,
+      "bump": 0.24,
+      "tile": 10
+    },
+    {
+      "name": "Vinyl",
+      "rough": 0.7,
+      "metal": 0,
+      "bump": 0.18,
+      "tile": 10
+    },
+    {
+      "name": "Brushed",
+      "rough": 0.4,
+      "metal": 0.83,
+      "bump": 0.12,
+      "tile": 12
+    },
+    {
+      "name": "Polished",
+      "rough": 0.24,
+      "metal": 0.9,
+      "bump": 0.045,
+      "tile": 16
+    },
+    {
+      "name": "Painted",
+      "rough": 0.48,
+      "metal": 0,
+      "bump": 0.075,
+      "tile": 12
+    },
+    {
+      "name": "Dark",
+      "rough": 0.76,
+      "metal": 0,
+      "bump": 0.075,
+      "tile": 12
+    },
+    {
+      "name": "Diffuser",
+      "rough": 0.61,
+      "metal": 0,
+      "bump": 0.04,
+      "tile": 10
+    }
+  ]
+}

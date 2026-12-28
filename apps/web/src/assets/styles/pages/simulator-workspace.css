@@ -61,3 +61,16 @@
     width: 100%;
   }
 }
+
+/* Keep a mounted canvas measurable, but remove hidden 3D from layout/input.
+   A smaller offscreen viewport reduces hidden rendering cost. */
+.simulator-workspace[data-inactive="true"] {
+  position: absolute; width: 0; height: 0; overflow: visible;
+  pointer-events: none;
+}
+.tx-retained-3d[data-inactive="true"] {
+  position: fixed; top: 0; left: -10000px;
+  width: 320px; height: 240px; overflow: hidden;
+  visibility: hidden; pointer-events: none;
+}
+.tx-retained-3d > .page { padding-block-start: .5rem; }

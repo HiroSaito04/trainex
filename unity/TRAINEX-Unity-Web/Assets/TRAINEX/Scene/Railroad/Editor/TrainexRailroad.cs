@@ -20,7 +20,7 @@ namespace Trainex.Modular
             foreach (string kind in Kinds)
             {
                 string path = VisualCore.Base + "EnvironmentUpgrade/" + kind + ".mat";
-                var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+                var mat = global::Trainex.Modular.MaterialLibrary.Load<Material>(path);
                 if (!mat || !mat.shader || mat.shader.name != "Universal Render Pipeline/Lit")
                     throw new InvalidOperationException("Original railroad material missing or incompatible: " + path);
                 if ((kind == "Ballast" || kind == "Concrete") &&
@@ -40,7 +40,7 @@ namespace Trainex.Modular
                 for (int i = 0; i < mats.Length; i++)
                 {
                     if (!mats[i]) continue;
-                    string path = AssetDatabase.GetAssetPath(mats[i]);
+                    string path = global::Trainex.Modular.MaterialLibrary.Logical(mats[i]);
                     string kind = null;
                     foreach (string k in Kinds)
                     {

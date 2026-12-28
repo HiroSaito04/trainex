@@ -7,7 +7,6 @@ import {
 } from "react-router-dom";
 import Layout from "./layouts/Layout.jsx";
 import HomePage from "./pages/HomePage.jsx";
-import SimulatorsPage from "./pages/SimulatorsPage.jsx";
 import LegacySimulatorRedirect from "./components/common/LegacySimulatorRedirect.jsx";
 import TrainingPage from "./pages/TrainingPage.jsx";
 import LearningPage from "./pages/LearningPage.jsx";
@@ -24,7 +23,7 @@ const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { path: "/", element: <HomePage /> },
-      { path: "/simulators", element: <SimulatorsPage /> },
+      { path: "/simulators", element: <></> },
       {
         path: "/simulators/2d",
         element: <LegacySimulatorRedirect view="2d" />,

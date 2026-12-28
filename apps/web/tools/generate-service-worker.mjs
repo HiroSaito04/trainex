@@ -38,31 +38,56 @@ const files = (await walk(distDir))
     return !relative.startsWith("unity/") && !/^models\/trainex-showcase[^/]*\.glb(?:\.gz)?$/i.test(relative);
   })
   .sort();
-const cacheUrls = [
-  "/",
-  ...files.map(
-    (file) => "/" + path.relative(distDir, file).split(path.sep).join("/"),
-  ),
-];
+const cacheUrls = files.map(file => "/" + path.relative(distDir, file).split(path.sep).join("/"));
+const assetHashes = Object.fromEntries(await Promise.all(files.map(async (file, index) =>
+  [cacheUrls[index], createHash("sha256").update(await readFile(file)).digest("hex")])));
+
 const fingerprint = createHash("sha256");
 for (const file of files) {
   fingerprint.update(path.relative(distDir, file));
-  fingerprint.update(await readFile(file));
+  fingerprint.update(assetHashes["/" + path.relative(distDir, file).split(path.sep).join("/")]);
 }
 const revision = fingerprint.digest("hex").slice(0, 16);
 
 const serviceWorker = `/* Generated automatically by tools/generate-service-worker.mjs. */
-const CACHE_NAME = "trainex-precache-${revision}-svg-navigation-v2-unity-single-cache-v1";
+const CACHE_NAME = "trainex-precache-${revision}-incremental-v2";
 const CACHE_PREFIX = "trainex-precache-";
 const PRECACHE_URLS = ${JSON.stringify(cacheUrls, null, 2)};
 const PRECACHE_PATHS = new Set(PRECACHE_URLS);
+const ASSET_HASHES = ${JSON.stringify(assetHashes)};
+const HASH_INDEX = "/__trainex_offline_hash_index__";
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    // Only mark the new service worker installed after all local assets are cached.
-    await cache.addAll(PRECACHE_URLS);
-    await self.skipWaiting();
+    // Reuse unchanged bytes from the previous completed shell rather than
+    // redownloading every image, audio clip and lesson after an app update.
+    const previous = [];
+    for (const key of await caches.keys()) {
+      if (!key.startsWith(CACHE_PREFIX) || key === CACHE_NAME) continue;
+      const old = await caches.open(key);
+      const index = await old.match(HASH_INDEX);
+      if (index) { try { previous.push({old, hashes:await index.json()}); } catch {} }
+    }
+    let cursor = 0;
+    async function copyOrFetch() {
+      while (cursor < PRECACHE_URLS.length) {
+        const url = PRECACHE_URLS[cursor++];
+        let response;
+        for (const {old,hashes} of previous) {
+          if (hashes[url] !== ASSET_HASHES[url]) continue;
+          response = await old.match(url);
+          if (response) break;
+        }
+        if (!response) response = await fetch(url, {cache:"reload"});
+        if (!response.ok || (url !== "/index.html" && /text\\/html/i.test(response.headers.get("Content-Type") || "")))
+          throw new Error("Offline asset unavailable: " + url);
+        await cache.put(url,response);
+      }
+    }
+    await Promise.all(Array.from({length:4},copyOrFetch));
+    await cache.put(HASH_INDEX,new Response(JSON.stringify(ASSET_HASHES),{headers:{"Content-Type":"application/json"}}));
+    // Let old tabs finish with their original shell; activate on normal worker lifecycle.
   })());
 });
 
@@ -75,20 +100,38 @@ self.addEventListener("activate", (event) => {
   })());
 });
 
+self.addEventListener("message", (event) => {
+  if (event.data === "TRAINEX_SAVED_ROUTE_CHECK")
+    event.ports[0]?.postMessage("TRAINEX_SAVED_ROUTE_V1");
+});
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname === "/sw.js") return;
-  // Bypass app-shell caching and SPA fallback for all Unity requests.
-  if (url.pathname.startsWith("/unity/")) return;
+  // Versioned, explicitly opted-in reads of the user's existing download cache.
+  // Never fall through to the network when a saved file has been evicted.
+  if (url.pathname.startsWith("/unity/trainex/Build/") && url.searchParams.get("trainexSaved")==="1") {
+    event.respondWith((async () => {
+      const build = url.searchParams.get("trainexBuild");
+      if (!/^[a-f0-9]{64}$/.test(build || "")) return new Response("Invalid saved build", {status:400});
+      url.searchParams.delete("trainexSaved");
+      const cache = await caches.open("trainex-unity-download-v1-"+build);
+      const hit = await cache.match(url.href);
+      return hit || new Response("Saved simulator file missing", {status:404});
+    })());
+    return;
+  }
+  // Bypass app-shell caching and SPA fallback for ordinary Unity requests.
+  if (url.pathname.startsWith("/unity/") || url.pathname.startsWith("/models/trainex-showcase")) return;
 
   // Important: <object data="...svg"> may be requested as a document NAVIGATION.
   // An SVG asset must be served from its own cache entry, not replaced by the
   // index.html SPA fallback. Handle ALL known static resources first.
   if (PRECACHE_PATHS.has(url.pathname) && url.pathname !== "/" && url.pathname !== "/index.html") {
     event.respondWith((async () => {
-      const cached = await caches.match(url.pathname);
+      const cached = await (await caches.open(CACHE_NAME)).match(url.pathname);
       // Media elements can request byte ranges, including while offline.
       const range = request.headers.get("range");
       if (cached && range && url.pathname.startsWith("/audio/")) {
@@ -126,7 +169,7 @@ self.addEventListener("fetch", (event) => {
       try {
         return await fetch(request);
       } catch (error) {
-        return await caches.match("/index.html") || await caches.match("/") ||
+        return await (await caches.open(CACHE_NAME)).match("/index.html") ||
           new Response("TRAINEX is unavailable offline until its files have been saved.",
             { status: 503, headers: { "Content-Type": "text/plain" } });
       }
@@ -134,12 +177,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (!PRECACHE_PATHS.has(url.pathname)) return;
-  event.respondWith((async () => {
-    const cached = await caches.match(request, { ignoreSearch: true });
-    if (cached) return cached;
-    return fetch(request);
-  })());
+  if (url.pathname === "/index.html") {
+    event.respondWith((async () => (await (await caches.open(CACHE_NAME)).match("/index.html")) || fetch(request))());
+  }
 });
 `;
 

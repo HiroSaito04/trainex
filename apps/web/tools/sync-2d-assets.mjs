@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../..");
-const source = resolve(root, "models/exports/2d/trainex-driver-cab.svg");
+const source = resolve(root, "packages/simulator-2d/src/assets/TRAINEX-Driver-Cab-2D.svg");
 const destination = resolve(
   root,
   "apps/web/public/models/2d/trainex-driver-cab.svg",

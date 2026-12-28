@@ -57,7 +57,7 @@ public static class TrainexWebRepairTools {
             screen.createOverlay=true;
             screen.driverCamera=camera;
             screen.originalScreenMesh=screenNode.GetComponent<MeshFilter>();
-            screen.originalArt=AssetDatabase.LoadAssetAtPath<Texture2D>(TmsPath+spec.Art);
+            screen.originalArt=global::Trainex.Modular.MaterialLibrary.Load<Texture2D>(TmsPath+spec.Art);
             screen.unlitTemplate=TrainexSceneInstaller.PrepareTmsMaterial();
             if(screen.originalArt==null)Debug.LogError("TRAINEX TMS image not found: "+TmsPath+spec.Art);
             if(cabin!=null){
@@ -135,7 +135,7 @@ public static class TrainexWebRepairTools {
         }
         // Linear lighting is required for physically based color and reflection calculations.
         if(PlayerSettings.colorSpace!=ColorSpace.Linear)PlayerSettings.colorSpace=ColorSpace.Linear;
-        var atlasImporter=AssetImporter.GetAtPath("Assets/TRAINEX/Resources/TrainexTmsAtlas.png") as TextureImporter;
+        var atlasImporter=global::Trainex.Modular.MaterialLibrary.Importer("Assets/TRAINEX/Resources/TrainexTmsAtlas.png") as TextureImporter;
         if(atlasImporter!=null){
             atlasImporter.textureCompression=TextureImporterCompression.Uncompressed;
             atlasImporter.maxTextureSize=2048;
@@ -170,7 +170,7 @@ public static class TrainexDaylightRepair
     {
         if (!material || !material.name.StartsWith(Prefix, StringComparison.Ordinal))
             return false;
-        return AssetDatabase.GetAssetPath(material).StartsWith(
+        return global::Trainex.Modular.MaterialLibrary.Logical(material).StartsWith(
             Folder + "/", StringComparison.Ordinal);
     }
 
@@ -212,10 +212,10 @@ public static class TrainexDaylightRepair
             AssetDatabase.CreateFolder("Assets/TRAINEX", "Materials");
 
         // Existing native glass asset is reused. No new glass runtime component.
-        var glass = AssetDatabase.LoadAssetAtPath<Material>(GlassPath);
+        var glass = global::Trainex.Modular.MaterialLibrary.Load<Material>(GlassPath);
         if (glass == null) {
             glass = new Material(shader);
-            AssetDatabase.CreateAsset(glass, GlassPath);
+            global::Trainex.Modular.MaterialLibrary.Create(glass, GlassPath);
         }
         Undo.RecordObject(glass, "TRAINEX window material");
         glass.shader = shader;
@@ -316,7 +316,7 @@ public static class TrainexDaylightRepair
     // TRAINEX REALISTIC EXTERIOR BEGIN
     static void RestoreExteriorMaterials(Transform model, Shader shader)
     {
-        var glass = AssetDatabase.LoadAssetAtPath<Material>(GlassPath);
+        var glass = global::Trainex.Modular.MaterialLibrary.Load<Material>(GlassPath);
         int restored = 0;
         foreach (var renderer in model.GetComponentsInChildren<MeshRenderer>(true)) {
             if (renderer.name.StartsWith("CUT_", StringComparison.OrdinalIgnoreCase)) continue;
@@ -334,7 +334,7 @@ public static class TrainexDaylightRepair
                 if (!original) continue;
                 var previous = current[i];
                 bool generated = previous && previous.name.StartsWith("TRAINEX_Exterior_", StringComparison.Ordinal)
-                    && AssetDatabase.GetAssetPath(previous).StartsWith("Assets/TRAINEX/Settings/", StringComparison.Ordinal);
+                    && global::Trainex.Modular.MaterialLibrary.Logical(previous).StartsWith("Assets/TRAINEX/Settings/", StringComparison.Ordinal);
                 if (IsCabGlass(original) && glass) {
                     if (previous != glass) { current[i] = glass; dirty = true; }
                 } else if (generated || IsLegacyOpaque(previous) || !previous) {
@@ -381,8 +381,8 @@ public static class TrainexDaylightRepair
         var skyShader=Shader.Find("Skybox/Procedural");
         if(skyShader){
             const string skyPath="Assets/TRAINEX/Settings/TRAINEX_Daylight_Sky.mat";
-            var sky=AssetDatabase.LoadAssetAtPath<Material>(skyPath);
-            if(!sky){sky=new Material(skyShader){name="TRAINEX_Daylight_Sky"};AssetDatabase.CreateAsset(sky,skyPath);}
+            var sky=global::Trainex.Modular.MaterialLibrary.Load<Material>(skyPath);
+            if(!sky){sky=new Material(skyShader){name="TRAINEX_Daylight_Sky"};global::Trainex.Modular.MaterialLibrary.Create(sky,skyPath);}
             Undo.RecordObject(sky,"TRAINEX daylight sky");
             sky.SetColor("_SkyTint",new Color(.55f,.61f,.68f));
             sky.SetColor("_GroundColor",new Color(.33f,.32f,.30f));
@@ -488,7 +488,7 @@ internal static class TrainexMaterialAudit {
     }
     public static void AuditMaterials()
     {
-        var source = AssetDatabase.LoadAssetAtPath<GameObject>(SourcePrefab);
+        var source = global::Trainex.Modular.MaterialLibrary.Load<GameObject>(SourcePrefab);
         if (source == null)
         {
             Debug.LogWarning("TRAINEX: missing source GLB prefab at " + SourcePrefab);

@@ -30,7 +30,7 @@ const cabinAudio = createCabinAudio({
   isEnabled: () => enabled,
   getReady: () => Promise.resolve(),
   playVoiceClip: (key, done) =>
-    effects.oneShot("voice", 0.7, done, "cab-voice-" + key + ".wav"),
+    effects.oneShot("voice-" + key, 0.7, done),
 });
 function unlockOnGesture() {
   if (enabled && globalThis.navigator?.userActivation?.isActive !== false)

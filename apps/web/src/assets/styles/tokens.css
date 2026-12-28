@@ -75,7 +75,7 @@
 :root,
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: var(--palette-hex-e8eaed);
+  --bg: #e7e8ea;
   --surface: var(--palette-hex-f9fafb);
   --surface-alt: var(--palette-hex-e9ebee);
   --raised: var(--palette-hex-dce0e4);
@@ -121,7 +121,7 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: var(--brand-black);
+  --bg: #151618;
   --surface: var(--palette-hex-1c1f24);
   --surface-alt: var(--palette-hex-24272d);
   --raised: var(--palette-hex-30343b);

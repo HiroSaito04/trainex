@@ -5,7 +5,7 @@ namespace Trainex.Modular {
  public static class CabinMaterials {
  public static void Matte()=>Apply(false);
  public static void Metal()=>Apply(true);
- static void Apply(bool metal){if(!VisualCore.Ready())return;var selected=Selection.gameObjects;if(selected.Length==0){Debug.LogWarning("TRAINEX: select opaque cabin panel/floor/seat mesh objects only.");return;}if(!EditorUtility.DisplayDialog("Cabin material overrides","Apply "+(metal?"metal":"matte dielectric")+" finish to selected opaque URP Lit slots? Glass, screens, labels and controls must not be selected. Originals will be retained.","Apply","Cancel"))return;VisualCore.Run("Cabin Materials",()=>{var root=VisualCore.Find("TRAINEX_Cabin_Source_GLTF");if(!root)throw new InvalidOperationException("Cabin source root missing");int count=0;foreach(var g in selected){if(g.scene!=VisualCore.Scene||!g.transform.IsChildOf(root.transform))continue;var r=g.GetComponent<MeshRenderer>();if(!r)continue;string name=g.name.ToLowerInvariant();if(name.Contains("glass")||name.Contains("glaz")||name.Contains("tms")||name.Contains("display")||name.Contains("label")||name.Contains("button")||name.Contains("lamp")||name.Contains("rail")||name.Contains("ground"))continue;var mats=r.sharedMaterials;bool changed=false;for(int i=0;i<mats.Length;i++){var m=mats[i];if(!m||m.shader.name!="Universal Render Pipeline/Lit"||m.GetFloat("_Surface")!=0||m.IsKeywordEnabled("_EMISSION")||m.IsKeywordEnabled("_ALPHATEST_ON"))continue;string src=AssetDatabase.GetAssetPath(m);if(src.StartsWith(VisualCore.Base+"Scene/Cabin/Generated/"))continue;if(!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(m,out string guid,out long id))continue;string folder=VisualCore.Base+"Scene/Cabin/Generated/"+(metal?"Metal":"Matte"),path=folder+"/"+guid+"_"+id+".mat";var copy=AssetDatabase.LoadAssetAtPath<Material>(path);if(!copy){copy=new Material(m);copy.SetFloat("_Metallic",metal?.75f:0);copy.SetFloat("_Smoothness",metal?.42f:.25f);if(!metal&&!copy.GetTexture("_BumpMap"))SurfaceMaps.Detail(copy,folder,false,.12f);VisualCore.NewAsset(copy,path);}mats[i]=copy;changed=true;count++;}if(changed){Undo.RecordObject(r,"Cabin material override");r.sharedMaterials=mats;VisualCore.SetDirty(r);}}Debug.Log("TRAINEX Cabin: "+count+" selected material slots updated; originals preserved.");});}
+ static void Apply(bool metal){if(!VisualCore.Ready())return;var selected=Selection.gameObjects;if(selected.Length==0){Debug.LogWarning("TRAINEX: select opaque cabin panel/floor/seat mesh objects only.");return;}if(!EditorUtility.DisplayDialog("Cabin material overrides","Apply "+(metal?"metal":"matte dielectric")+" finish to selected opaque URP Lit slots? Glass, screens, labels and controls must not be selected. Originals will be retained.","Apply","Cancel"))return;VisualCore.Run("Cabin Materials",()=>{var root=VisualCore.Find("TRAINEX_Cabin_Source_GLTF");if(!root)throw new InvalidOperationException("Cabin source root missing");int count=0;foreach(var g in selected){if(g.scene!=VisualCore.Scene||!g.transform.IsChildOf(root.transform))continue;var r=g.GetComponent<MeshRenderer>();if(!r)continue;string name=g.name.ToLowerInvariant();if(name.Contains("glass")||name.Contains("glaz")||name.Contains("tms")||name.Contains("display")||name.Contains("label")||name.Contains("button")||name.Contains("lamp")||name.Contains("rail")||name.Contains("ground"))continue;var mats=r.sharedMaterials;bool changed=false;for(int i=0;i<mats.Length;i++){var m=mats[i];if(!m||m.shader.name!="Universal Render Pipeline/Lit"||m.GetFloat("_Surface")!=0||m.IsKeywordEnabled("_EMISSION")||m.IsKeywordEnabled("_ALPHATEST_ON"))continue;string src=global::Trainex.Modular.MaterialLibrary.Logical(m);if(src.StartsWith(VisualCore.Base+"Scene/Cabin/Generated/"))continue;if(!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(m,out string guid,out long id))continue;string folder=VisualCore.Base+"Scene/Cabin/Generated/"+(metal?"Metal":"Matte"),path=folder+"/"+guid+"_"+id+".mat";var copy=global::Trainex.Modular.MaterialLibrary.Load<Material>(path);if(!copy){copy=new Material(m);copy.SetFloat("_Metallic",metal?.75f:0);copy.SetFloat("_Smoothness",metal?.42f:.25f);if(!metal&&!copy.GetTexture("_BumpMap"))SurfaceMaps.Detail(copy,folder,false,.12f);VisualCore.NewAsset(copy,path);}mats[i]=copy;changed=true;count++;}if(changed){Undo.RecordObject(r,"Cabin material override");r.sharedMaterials=mats;VisualCore.SetDirty(r);}}Debug.Log("TRAINEX Cabin: "+count+" selected material slots updated; originals preserved.");});}
 
  // TRAINEX_CABIN_GLARE_V4: exact imported screen cover and interior surface names only.
  public static void ReduceGlare(){
@@ -25,7 +25,7 @@ namespace Trainex.Modular {
    foreach(var r in root.GetComponentsInChildren<MeshRenderer>(true)){
      var mats=r.sharedMaterials;bool changed=false;
      for(int i=0;i<mats.Length;i++){
-       var m=mats[i];if(!m)continue;string src=AssetDatabase.GetAssetPath(m);
+       var m=mats[i];if(!m)continue;string src=global::Trainex.Modular.MaterialLibrary.Logical(m);
        if(src.StartsWith(folder+"/",StringComparison.Ordinal)){existing++;continue;}
        if(!GlareTarget(m.name,out bool screen))continue;
        // Only authoritative imported/known authored materials, never generated overrides or runtime textures.
@@ -37,7 +37,7 @@ namespace Trainex.Modular {
        if(!screen&&((urp&&m.GetFloat("_Smoothness")<=1-rough)||(gltf&&m.GetFloat("roughnessFactor")>=rough)))continue;
        if(!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(m,out string guid,out long id)){skipped++;continue;}
        string path=folder+"/"+guid+"_"+id+".mat";
-       var copy=AssetDatabase.LoadAssetAtPath<Material>(path);
+       var copy=global::Trainex.Modular.MaterialLibrary.Load<Material>(path);
        if(!copy){copy=new Material(m);copy.name=m.name+"_TRAINEX_AntiGlareV4";
          if(urp){copy.SetFloat("_Smoothness",Mathf.Min(m.GetFloat("_Smoothness"),1-rough));if(screen&&copy.HasProperty("_SpecularHighlights")){copy.SetFloat("_SpecularHighlights",0);copy.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");}if(screen&&copy.HasProperty("_EnvironmentReflections")){copy.SetFloat("_EnvironmentReflections",0);copy.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");}}
          else copy.SetFloat("roughnessFactor",Mathf.Max(m.GetFloat("roughnessFactor"),rough));
@@ -81,10 +81,10 @@ namespace Trainex.Modular {
  }
  static void ReportWallState(Transform root,Transform shell){
    var f=shell.GetComponent<MeshFilter>();var r=shell.GetComponent<MeshRenderer>();
-   Debug.Log("TRAINEX Wall V9 live: shell="+AssetDatabase.GetAssetPath(f.sharedMesh)+", vertices="+(f.sharedMesh?f.sharedMesh.vertexCount:0)+", cast="+r.shadowCastingMode+", receive="+r.receiveShadows);
-   var mats=r.sharedMaterials;for(int i=0;i<mats.Length;i++){var m=mats[i];Debug.Log("TRAINEX Wall V9 live slot "+i+": "+(m?m.name+" / "+(m.shader?m.shader.name:"missing shader")+" / "+AssetDatabase.GetAssetPath(m):"null"));}
+   Debug.Log("TRAINEX Wall V9 live: shell="+global::Trainex.Modular.MaterialLibrary.Logical(f.sharedMesh)+", vertices="+(f.sharedMesh?f.sharedMesh.vertexCount:0)+", cast="+r.shadowCastingMode+", receive="+r.receiveShadows);
+   var mats=r.sharedMaterials;for(int i=0;i<mats.Length;i++){var m=mats[i];Debug.Log("TRAINEX Wall V9 live slot "+i+": "+(m?m.name+" / "+(m.shader?m.shader.name:"missing shader")+" / "+global::Trainex.Modular.MaterialLibrary.Logical(m):"null"));}
    foreach(var t in root.GetComponentsInChildren<Transform>(true))if(t.name=="CUT_Cab_Shell_B"||t.name=="CUT_Cab_Shell_B_Cavity"||t.name=="TRAINEX_WallShadowBackingV6"||t.name=="DoorFittings"||t.name=="WallTrims"){
-     var mf=t.GetComponent<MeshFilter>();var mr=t.GetComponent<MeshRenderer>();Debug.Log("TRAINEX Wall V9 live candidate: "+t.name+", active="+t.gameObject.activeInHierarchy+", renderer="+(mr?mr.enabled.ToString():"none")+", forceOff="+(mr?mr.forceRenderingOff.ToString():"n/a")+", shadows="+(mr?mr.shadowCastingMode.ToString():"n/a")+", mesh="+(mf&&mf.sharedMesh?AssetDatabase.GetAssetPath(mf.sharedMesh):"none"),t);
+     var mf=t.GetComponent<MeshFilter>();var mr=t.GetComponent<MeshRenderer>();Debug.Log("TRAINEX Wall V9 live candidate: "+t.name+", active="+t.gameObject.activeInHierarchy+", renderer="+(mr?mr.enabled.ToString():"none")+", forceOff="+(mr?mr.forceRenderingOff.ToString():"n/a")+", shadows="+(mr?mr.shadowCastingMode.ToString():"n/a")+", mesh="+(mf&&mf.sharedMesh?global::Trainex.Modular.MaterialLibrary.Logical(mf.sharedMesh):"none"),t);
    }
    var cam=VisualCore.Find("TRAINEX_Driver_Camera");var c=cam?cam.GetComponent<Camera>():null;if(c)Debug.Log("TRAINEX Wall V9 camera: near="+c.nearClipPlane+", far="+c.farClipPlane+", FOV="+c.fieldOfView+". Active pipeline="+UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline);
  }
@@ -96,15 +96,15 @@ namespace Trainex.Modular {
  }
  static void RepairMeasuredWall(Transform root,Transform shell){
    var f=shell.GetComponent<MeshFilter>();var r=shell.GetComponent<MeshRenderer>();var current=f.sharedMesh;
-   var baseline=AssetDatabase.LoadAssetAtPath<Mesh>(VerifiedV6);
+   var baseline=global::Trainex.Modular.MaterialLibrary.Load<Mesh>(VerifiedV6);
    if(!Counts(baseline,111385,new[]{134781,11193,47667})||!r||r.sharedMaterials.Length!=3)throw new InvalidOperationException("Verified V6 baseline or shell material slots differ. Nothing repaired.");
-   string currentPath=AssetDatabase.GetAssetPath(current);
+   string currentPath=global::Trainex.Modular.MaterialLibrary.Logical(current);
    if(current!=baseline&&!(currentPath==KnownV8&&Counts(current,159052,new[]{134781,11193,47667})))throw new InvalidOperationException("Unrecognized current shell mesh preserved: "+currentPath);
    if(current!=baseline){Undo.RecordObject(f,"Restore inspected V6 shell");f.sharedMesh=baseline;VisualCore.SetDirty(f);}
    int disabled=0;foreach(string name in new[]{"CUT_Cab_Shell_B","CUT_Cab_Shell_B_Cavity"}){
      var t=WallNode(root,name);if(!t){Debug.Log("TRAINEX Wall V9: helper absent: "+name);continue;}
      var mf=t.GetComponent<MeshFilter>();int expected=name.EndsWith("_Cavity",StringComparison.Ordinal)?78828:7284;
-     if(!mf||!mf.sharedMesh||AssetDatabase.GetAssetPath(mf.sharedMesh)!=WallRepairSource||mf.sharedMesh.subMeshCount!=1||mf.sharedMesh.GetIndexCount(0)!=(uint)expected){Debug.LogWarning("TRAINEX Wall V9: custom cutter preserved: "+name);continue;}
+     if(!mf||!mf.sharedMesh||global::Trainex.Modular.MaterialLibrary.Logical(mf.sharedMesh)!=WallRepairSource||mf.sharedMesh.subMeshCount!=1||mf.sharedMesh.GetIndexCount(0)!=(uint)expected){Debug.LogWarning("TRAINEX Wall V9: custom cutter preserved: "+name);continue;}
      foreach(var renderer in t.GetComponents<MeshRenderer>()){if(!renderer.enabled)continue;Undo.RecordObject(renderer,"Hide verified overlapping cutter");renderer.enabled=false;VisualCore.SetDirty(renderer);disabled++;}
    }
    Debug.Log("TRAINEX Wall V9: verified V6 shell retained; overlapping cutter renderers newly disabled="+disabled+". Shadow-only backing and materials unchanged.");
@@ -113,10 +113,10 @@ namespace Trainex.Modular {
  static bool RepairDoorClearance(Transform root,Transform shell){
    var door=WallNode(root,"DoorFittings");if(!door){Debug.LogWarning("TRAINEX Wall V9: DoorFittings missing; preserved.");return false;}
    var f=door.GetComponent<MeshFilter>();var r=door.GetComponent<MeshRenderer>();if(!f||!r||!f.sharedMesh||r.sharedMaterials.Length!=6||door.childCount!=0||door.GetComponents<Collider>().Length!=0||door.GetComponents<MonoBehaviour>().Length!=0){Debug.LogWarning("TRAINEX Wall V9: custom or interactive DoorFittings preserved.");return false;}
-   string currentPath=AssetDatabase.GetAssetPath(f.sharedMesh);if(currentPath!=WallRepairSource&&currentPath!=DoorOutput){Debug.LogWarning("TRAINEX Wall V9: custom door mesh preserved: "+currentPath);return false;}
+   string currentPath=global::Trainex.Modular.MaterialLibrary.Logical(f.sharedMesh);if(currentPath!=WallRepairSource&&currentPath!=DoorOutput){Debug.LogWarning("TRAINEX Wall V9: custom door mesh preserved: "+currentPath);return false;}
    var sourceFilter=PrefabUtility.GetCorrespondingObjectFromSource(f);var source=sourceFilter?sourceFilter.sharedMesh:null;
    int[] counts={19920,1368,1344,2352,864,7080};
-   if(!Counts(source,8692,counts)||AssetDatabase.GetAssetPath(source)!=WallRepairSource||source.blendShapeCount!=0||source.bindposes.Length!=0||(currentPath==WallRepairSource&&f.sharedMesh!=source)){Debug.LogWarning("TRAINEX Wall V9: door source signature mismatch; preserved.");return false;}
+   if(!Counts(source,8692,counts)||global::Trainex.Modular.MaterialLibrary.Logical(source)!=WallRepairSource||source.blendShapeCount!=0||source.bindposes.Length!=0||(currentPath==WallRepairSource&&f.sharedMesh!=source)){Debug.LogWarning("TRAINEX Wall V9: door source signature mismatch; preserved.");return false;}
    var toShell=shell.worldToLocalMatrix*door.localToWorldMatrix;var toDoor=door.worldToLocalMatrix*shell.localToWorldMatrix;
    var vertices=source.vertices;var signs=new int[vertices.Length];var positions=new Vector3[vertices.Length];var bounds=new Bounds(toShell.MultiplyPoint3x4(vertices[0]),Vector3.zero);int left=0,right=0;
    for(int i=0;i<vertices.Length;i++){
@@ -127,7 +127,7 @@ namespace Trainex.Modular {
    if(left==0||right==0||Mathf.Abs(bounds.min.x-6.309f)>.02f||Mathf.Abs(bounds.max.x-7.056627f)>.02f||Mathf.Abs(bounds.min.y-1.617f)>.02f||Mathf.Abs(bounds.max.y-3.417f)>.02f||Mathf.Abs(bounds.min.z+1.444098f)>.02f||Mathf.Abs(bounds.max.z-1.444094f)>.02f){Debug.LogWarning("TRAINEX Wall V9: measured door bounds differ; preserved: "+bounds);return false;}
    for(int s=0;s<source.subMeshCount;s++){var ids=source.GetIndices(s);for(int i=0;i<ids.Length;i+=3)if(signs[ids[i]]!=signs[ids[i+1]]||signs[ids[i]]!=signs[ids[i+2]]){Debug.LogWarning("TRAINEX Wall V9: cross-side triangle; door preserved.");return false;}}
    var generated=UnityEngine.Object.Instantiate(source);generated.name="DoorFittings_TRAINEX_ClearanceV9";generated.vertices=positions;generated.RecalculateBounds();
-   var saved=AssetDatabase.LoadAssetAtPath<Mesh>(DoorOutput);
+   var saved=global::Trainex.Modular.MaterialLibrary.Load<Mesh>(DoorOutput);
    if(saved){if(!SamePositionsAndIndices(saved,generated)){UnityEngine.Object.DestroyImmediate(generated);Debug.LogWarning("TRAINEX Wall V9: existing derived door was modified; preserved.");return false;}UnityEngine.Object.DestroyImmediate(generated);}
    else{try{saved=VisualCore.NewAsset(generated,DoorOutput);}catch{if(generated&&!AssetDatabase.Contains(generated))UnityEngine.Object.DestroyImmediate(generated);throw;}}
    if(f.sharedMesh!=saved){Undo.RecordObject(f,"Apply measured side door clearance");f.sharedMesh=saved;VisualCore.SetDirty(f);}

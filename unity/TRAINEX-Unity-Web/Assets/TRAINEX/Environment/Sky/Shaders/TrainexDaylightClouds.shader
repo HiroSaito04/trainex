@@ -51,6 +51,15 @@ Shader "TRAINEX/Sky/Daylight Clouds"
                 o.ray=mul((float3x3)unity_ObjectToWorld,v.vertex.xyz);
                 return o;
             }
+            // TRAINEX_CLOUD_HORIZON_V20: bounded perspective at low elevations.
+            // Preserve the previous upper sky; gradually increase the spatial frequency
+            // toward the horizon instead of stretching a flat cloud plane to infinity.
+            float2 CloudPlane(float3 dir)
+            {
+                float elevation=max(dir.y,0.0);
+                float denominator=0.19+elevation+0.31*smoothstep(0.08,0.48,elevation);
+                return dir.xz/denominator;
+            }
             half4 frag(v2f i) : SV_Target
             {
                 float3 d=normalize(i.ray);
@@ -62,24 +71,29 @@ Shader "TRAINEX/Sky/Daylight Clouds"
                 half visibleSun=smoothstep(0,0.04,sun.y);
                 half halo=pow(sunDot,18)*_SunGlow*visibleSun;
                 sky+=_SunColor.rgb*halo;
-                // Project a single continuous cloud field onto the upper hemisphere.
-                // Horizon fade avoids extreme texture stretching and distant aliasing.
-                float2 plane=d.xz/(0.50+max(y,0.0));
+                // The existing periodic, mipmapped texture remains continuous at every bearing.
+                // A finite projection and narrow horizon fade avoid a blank lower sky band.
+                float2 plane=CloudPlane(d);
                 float2 drift=_Wind.xy*_Time.y;
                 float2 uv=plane*(_CloudScale*2.25)+drift;
                 float2 highUV=plane*(_CloudScale*1.45)*float2(0.65,1.8)+drift*0.53+float2(0.27,0.41);
                 half high=tex2D(_CloudNoise,highUV).g;
-                half skyFade=smoothstep(0.10,0.40,y);
-                half veil=smoothstep(0.48,0.79,high)*_Cirrus*skyFade;
-                sky=lerp(sky,_CloudLight.rgb,veil);
+                float skyFade=smoothstep(0.002,0.085,y);
+                float distanceHaze=smoothstep(0.015,0.42,y);
+                // Thin distant cloud banks, soft and pale rather than a white horizon wall.
+                half veil=smoothstep(0.43,0.77,high)*(_Cirrus+0.12*(1-distanceHaze))*skyFade;
+                half3 highCloud=lerp(_Horizon.rgb,_CloudLight.rgb,0.42+0.58*distanceHaze);
+                sky=lerp(sky,highCloud,veil);
                 half density=tex2D(_CloudNoise,uv).r;
                 half threshold=lerp(0.82,0.23,_Coverage);
-                half opacity=smoothstep(threshold,threshold+0.19,density)*skyFade;
+                // Slightly fuller distant cloud cover, with the original coverage aloft.
+                half localThreshold=threshold-0.065*(1-distanceHaze);
+                half opacity=smoothstep(localThreshold,localThreshold+0.19,density)*skyFade;
                 // Offset sample approximates brighter sun-facing cloud edges.
                 half offsetDensity=tex2D(_CloudNoise,uv+sun.xz*0.021).r;
                 half shade=saturate(0.68+(density-offsetDensity)*2.3-(density-threshold)*0.64);
                 half3 cloud=lerp(_CloudShade.rgb,_CloudLight.rgb,shade);
-                cloud=lerp(_Horizon.rgb,cloud,smoothstep(0.10,0.50,y));
+                cloud=lerp(_Horizon.rgb,cloud,0.38+0.62*distanceHaze);
                 half disk=smoothstep(0.99970,0.99996,sunDot)*visibleSun;
                 sky+=_SunColor.rgb*disk*0.75;
                 sky=lerp(sky,cloud,opacity);
@@ -90,10 +104,10 @@ Shader "TRAINEX/Sky/Daylight Clouds"
                 float3 q1=normalize(lerp(d,sun,.44));
                 float3 q2=normalize(lerp(d,sun,.66));
                 float3 q3=normalize(lerp(d,sun,.88));
-                float c0=tex2D(_CloudNoise,q0.xz/(.50+max(q0.y,0.0))*(_CloudScale*2.25)+drift).r;
-                float c1=tex2D(_CloudNoise,q1.xz/(.50+max(q1.y,0.0))*(_CloudScale*2.25)+drift).r;
-                float c2=tex2D(_CloudNoise,q2.xz/(.50+max(q2.y,0.0))*(_CloudScale*2.25)+drift).r;
-                float c3=tex2D(_CloudNoise,q3.xz/(.50+max(q3.y,0.0))*(_CloudScale*2.25)+drift).r;
+                float c0=tex2D(_CloudNoise,CloudPlane(q0)*(_CloudScale*2.25)+drift).r;
+                float c1=tex2D(_CloudNoise,CloudPlane(q1)*(_CloudScale*2.25)+drift).r;
+                float c2=tex2D(_CloudNoise,CloudPlane(q2)*(_CloudScale*2.25)+drift).r;
+                float c3=tex2D(_CloudNoise,CloudPlane(q3)*(_CloudScale*2.25)+drift).r;
                 float cloudGap=1-(smoothstep(threshold,threshold+.18,c0)+smoothstep(threshold,threshold+.18,c1)+smoothstep(threshold,threshold+.18,c2)+smoothstep(threshold,threshold+.18,c3))*.25;
                 float3 tangent=normalize(cross(float3(0,1,0),sun)+float3(.0001,0,0));
                 float3 bitangent=cross(sun,tangent);

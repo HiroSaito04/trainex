@@ -148,8 +148,8 @@ using Object = UnityEngine.Object;
                 if(m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap",texture);
                 if(m.HasProperty("_MainTex")) m.SetTexture("_MainTex",texture);
             }
-            string path=AssetDatabase.GenerateUniqueAssetPath(Folder+"/"+name+".mat");
-            AssetDatabase.CreateAsset(m,path);created.Add(path);return m;
+            string path=global::Trainex.Modular.MaterialLibrary.Unique(Folder+"/"+name+".mat");
+            global::Trainex.Modular.MaterialLibrary.Create(m,path);created.Add(path);return m;
         }
         static MeshRenderer AddMesh(Transform root,string name,List<Vector3> vertices,List<int>[] triangles,List<Vector2> uv,
             Material[] materials,List<string> created)
@@ -163,8 +163,8 @@ using Object = UnityEngine.Object;
             mesh.subMeshCount=triangles.Length;
             for(int i=0;i<triangles.Length;i++) mesh.SetTriangles(triangles[i],i);
             mesh.RecalculateNormals();mesh.RecalculateBounds();
-            string path=AssetDatabase.GenerateUniqueAssetPath(Folder+"/"+name+".asset");
-            AssetDatabase.CreateAsset(mesh,path);created.Add(path);
+            string path=global::Trainex.Modular.MaterialLibrary.Unique(Folder+"/"+name+".asset");
+            global::Trainex.Modular.MaterialLibrary.Create(mesh,path);created.Add(path);
             go.AddComponent<MeshFilter>().sharedMesh=mesh;
             var renderer=go.AddComponent<MeshRenderer>();renderer.sharedMaterials=materials;
             renderer.shadowCastingMode=ShadowCastingMode.Off;
@@ -269,8 +269,8 @@ using Object = UnityEngine.Object;
             float sx=Vector3.Dot(wall,backRight);
             if(sx+.22f*scale>doorSpan.x && sx-.22f*scale<doorSpan.y)
                 throw new InvalidOperationException("Notice would overlap the rear door.");
-            var notice=AssetDatabase.LoadAssetAtPath<Texture2D>(Folder+"/CabinWallNotice.png");
-            var selector=AssetDatabase.LoadAssetAtPath<Texture2D>(Folder+"/EtcsSelectorFace.png");
+            var notice=global::Trainex.Modular.MaterialLibrary.Load<Texture2D>(Folder+"/CabinWallNotice.png");
+            var selector=global::Trainex.Modular.MaterialLibrary.Load<Texture2D>(Folder+"/EtcsSelectorFace.png");
             if(notice==null||selector==null) throw new InvalidOperationException("Cabin details textures missing. Reinstall the complete design patch.");
             return new CabinDetailsLayout{cabinet=hit,right=right,up=up,normal=normal,cabinetSource=cabinetSource,
                 notice=wall,noticeRight=Vector3.Cross(backNormal,backUp).normalized,noticeUp=backUp,noticeNormal=backNormal,
@@ -358,8 +358,8 @@ using Object = UnityEngine.Object;
             mat.SetOverrideTag("RenderType","Transparent");mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             mat.DisableKeyword("_ALPHATEST_ON");mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
             mat.renderQueue=(int)RenderQueue.Transparent;mat.SetShaderPassEnabled("ShadowCaster",false);
-            string path=AssetDatabase.GenerateUniqueAssetPath(Folder+"/ETCS_Clear_Protective_Glass.mat");
-            AssetDatabase.CreateAsset(mat,path);created.Add(path);return mat;
+            string path=global::Trainex.Modular.MaterialLibrary.Unique(Folder+"/ETCS_Clear_Protective_Glass.mat");
+            global::Trainex.Modular.MaterialLibrary.Create(mat,path);created.Add(path);return mat;
         }
 
         static void RoundedNotice(Transform root,CabinDetailsLayout d,float scale,Material face,Material edge,List<string> created)
@@ -485,7 +485,7 @@ using Object = UnityEngine.Object;
             if(tan.Length==p.Length)mesh.SetTangents(output.Select(v=>v.tangent).ToList());
             if(col.Length==p.Length)mesh.SetColors(output.Select(v=>v.color).ToList());
             mesh.SetTriangles(indices,0);mesh.RecalculateBounds();
-            string path=AssetDatabase.GenerateUniqueAssetPath(Folder+"/"+CutMeshName+".asset");AssetDatabase.CreateAsset(mesh,path);created.Add(path);
+            string path=global::Trainex.Modular.MaterialLibrary.Unique(Folder+"/"+CutMeshName+".asset");global::Trainex.Modular.MaterialLibrary.Create(mesh,path);created.Add(path);
             var previous=source.Find(CutMeshName);if(previous!=null)Undo.DestroyObjectImmediate(previous.gameObject);
             var go=new GameObject(CutMeshName);Undo.RegisterCreatedObjectUndo(go,"Create cabinet cut face");go.transform.SetParent(source,false);go.layer=source.gameObject.layer;
             go.AddComponent<MeshFilter>().sharedMesh=mesh;var renderer=go.AddComponent<MeshRenderer>();renderer.sharedMaterials=mr.sharedMaterials;
@@ -709,8 +709,8 @@ using Object = UnityEngine.Object;
                         throw new InvalidOperationException("Speaker detail would overlap an existing control.");
                 }
                 CabinDetailsLayout details=PrepareCabinDetails(model,n,scale);
-                Texture2D dt=AssetDatabase.LoadAssetAtPath<Texture2D>(Folder+"/DoorLabel.png"),bt=AssetDatabase.LoadAssetAtPath<Texture2D>(Folder+"/BrakeLabel.png");
-                Texture2D vt=AssetDatabase.LoadAssetAtPath<Texture2D>(Folder+"/VoiceLabel.png");
+                Texture2D dt=global::Trainex.Modular.MaterialLibrary.Load<Texture2D>(Folder+"/DoorLabel.png"),bt=global::Trainex.Modular.MaterialLibrary.Load<Texture2D>(Folder+"/BrakeLabel.png");
+                Texture2D vt=global::Trainex.Modular.MaterialLibrary.Load<Texture2D>(Folder+"/VoiceLabel.png");
                 if(dt==null||bt==null||vt==null)throw new InvalidOperationException("Label textures are missing. Extract the complete ZIP again.");
                 if(!EditorUtility.DisplayDialog("TRAINEX complete panel fix","Verified exact cabin mesh names. Align the door and brake plates, raise the speaker holes, and add the voice-level nameplate? This also creates real cabinet recess openings, a decorative ETCS selector with a finger opening in its flush glass guard, and a lower readable rear-wall notice. Inspect before saving.","Apply","Cancel"))return;
                 string backupDir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"TRAINEX Backups","CabPanelCompleteV3");
@@ -745,7 +745,7 @@ using Object = UnityEngine.Object;
             catch(Exception ex)
             {
                 if(undo>=0)Undo.RevertAllDownToGroup(undo);
-                foreach(string path in created)AssetDatabase.DeleteAsset(path);
+                foreach(string path in created)global::Trainex.Modular.MaterialLibrary.Delete(path);
                 Debug.LogError("TRAINEX complete cabin panel: "+ex);
                 EditorUtility.DisplayDialog("TRAINEX",ex.Message+"\nNo scene save was performed. See Console for details.","OK");
             }
