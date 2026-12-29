@@ -273,3 +273,41 @@
   outline: 2px solid var(--accent-text);
   outline-offset: 3px;
 }
+
+/* TRAINEX_HOME_RAIL_FULLBLEED_R2 — rail only, no viewport overflow. */
+.trainex-home {
+  --tx-home-normal-width: min(var(--container-width), calc(100% - 2rem));
+}
+@media (max-width: 420px) {
+  .trainex-home {
+    --tx-home-normal-width: calc(100% - 1.5rem);
+  }
+}
+/* Expand only the wrapper that contains the Explore section. */
+.trainex-home .home-content:has(> #home-explore) {
+  width: 100%;
+  max-width: none;
+  padding-inline: 0;
+}
+/* Keep the remaining homepage sections on their original content grid. */
+.trainex-home .home-content:has(> #home-explore) > :not(#home-explore),
+.trainex-home #home-explore > .home-section-heading {
+  width: var(--tx-home-normal-width);
+  margin-inline: auto;
+}
+.trainex-home #home-explore {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+.trainex-home #home-explore > .tx-consist {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+.trainex-home #home-explore .tx-consist-scroll {
+  padding-inline: 0;
+}
+/* End TRAINEX_HOME_RAIL_FULLBLEED_R2 */

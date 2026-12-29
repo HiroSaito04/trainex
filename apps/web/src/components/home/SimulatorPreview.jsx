@@ -7,7 +7,7 @@ const controls = [
   { name: "Master Control Handle (MCH)", icon: "handle" },
   { name: "Vigilance Acknowledgement Button", icon: "vigilance" },
   { name: "All Doors Closed Indicating Lamp", icon: "lamp" },
-  { name: "Emergency Brake Buttons", icon: "brake" },
+  { name: "Emergency Brake", icon: "brake" },
   { name: "Door Control Buttons", icon: "doors" },
   { name: "Horn Button", icon: "horn" },
   { name: "Sound Chime", icon: "chime" },

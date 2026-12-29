@@ -250,3 +250,83 @@
 .trainex-home .tx-show-track .tx-show-hint { color: var(--muted); text-shadow: none; }
 .trainex-home .tx-show-track .tx-show-word { color: color-mix(in srgb,var(--text) 4%,transparent); }
 .trainex-home .tx-show-track .tx-show-head em { color: var(--brand-red); }
+
+/* TRAINEX_SHOWCASE_SILVER_DETAIL_R1_BEGIN
+   Showcase-only transparent technical linework. Theme tokens are not changed. */
+.trainex-home .tx-show-track .tx-show-backdrop {
+  --tx-detail-line: color-mix(in srgb, var(--text) 8%, transparent);
+  --tx-detail-fine: color-mix(in srgb, var(--text) 3.5%, transparent);
+  --tx-detail-edge: color-mix(in srgb, var(--text) 11%, transparent);
+  background: transparent;
+}
+.trainex-home .tx-show-track .tx-show-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 12% 2% 6% 32%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, var(--tx-detail-fine) 1px, transparent 1px) 0 0 / 72px 72px,
+    linear-gradient(0deg, var(--tx-detail-fine) 1px, transparent 1px) 0 0 / 72px 72px,
+    linear-gradient(90deg, transparent 0 9%, var(--tx-detail-line) 9% calc(9% + 1px), transparent calc(9% + 1px) 91%, var(--tx-detail-line) 91% calc(91% + 1px), transparent calc(91% + 1px)),
+    linear-gradient(0deg, transparent 0 12%, var(--tx-detail-line) 12% calc(12% + 1px), transparent calc(12% + 1px) 88%, var(--tx-detail-line) 88% calc(88% + 1px), transparent calc(88% + 1px));
+  -webkit-mask-image: radial-gradient(ellipse at 61% 51%, #000 15%, transparent 76%);
+  mask-image: radial-gradient(ellipse at 61% 51%, #000 15%, transparent 76%);
+}
+.trainex-home .tx-show-track .tx-show-backdrop::after {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: 17% 6% 13% 40%;
+  z-index: 0;
+  pointer-events: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  opacity: 1;
+  transform: skewX(-15deg);
+  background:
+    linear-gradient(var(--tx-detail-edge), var(--tx-detail-edge)) left top / 52px 1px no-repeat,
+    linear-gradient(var(--tx-detail-edge), var(--tx-detail-edge)) left top / 1px 52px no-repeat,
+    linear-gradient(var(--tx-detail-edge), var(--tx-detail-edge)) right bottom / 52px 1px no-repeat,
+    linear-gradient(var(--tx-detail-edge), var(--tx-detail-edge)) right bottom / 1px 52px no-repeat,
+    linear-gradient(90deg, var(--tx-detail-line), var(--tx-detail-line)) left 16px top 16px / 1px calc(100% - 32px) no-repeat,
+    linear-gradient(90deg, var(--tx-detail-line), var(--tx-detail-line)) right 16px top 16px / 1px calc(100% - 32px) no-repeat,
+    linear-gradient(0deg, var(--tx-detail-fine), var(--tx-detail-fine)) center top 16px / calc(100% - 32px) 1px no-repeat,
+    linear-gradient(0deg, var(--tx-detail-fine), var(--tx-detail-fine)) center bottom 16px / calc(100% - 32px) 1px no-repeat;
+}
+.trainex-home .tx-show-track .tx-show-word {
+  z-index: 1;
+}
+/* Keep the original desktop centering transform. Individual translate
+   adds scroll motion without disturbing layout, canvas fit or the train. */
+.trainex-home .tx-show-track .tx-showcase .tx-show-head,
+.trainex-home .tx-show-track .tx-showcase[data-copy-overlap="true"] .tx-show-head,
+.trainex-home .tx-show-track .tx-showcase[data-copy-hidden="true"] .tx-show-head {
+  translate: 0 calc(-1 * var(--tx-overlap-cut, 0px));
+  -webkit-mask-image: none;
+  mask-image: none;
+  clip-path: none;
+  visibility: visible;
+  opacity: 1;
+  filter: none;
+}
+/* Portrait: concentrate decoration behind the model, not the copy. */
+@media (max-width: 800px) and (orientation: portrait) {
+  .trainex-home .tx-show-track .tx-show-backdrop::before {
+    inset: 34% 0 2% 0;
+    background-size: 48px 48px, 48px 48px, 100% 100%, 100% 100%;
+  }
+  .trainex-home .tx-show-track .tx-show-backdrop::after {
+    inset: 42% 10% 8% 10%;
+    transform: skewX(-12deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trainex-home .tx-show-track .tx-showcase .tx-show-head,
+  .trainex-home .tx-show-track .tx-showcase[data-copy-overlap="true"] .tx-show-head,
+  .trainex-home .tx-show-track .tx-showcase[data-copy-hidden="true"] .tx-show-head {
+    translate: none;
+  }
+}
+/* TRAINEX_SHOWCASE_SILVER_DETAIL_R1_END */

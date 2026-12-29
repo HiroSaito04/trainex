@@ -4,6 +4,11 @@ const specs = {
   running: { file: "train-running.wav", loop: true },
   horn: { file: "train-horn.wav", loop: true },
   vigilance: { file: "cab-vigilance-buzzer.wav", loop: true },
+  // Separate channels allow both sides to move while the PA is speaking.
+  "door-left-opening": { file: "cab-door-mechanical-opening.wav" },
+  "door-right-opening": { file: "cab-door-mechanical-opening.wav" },
+  "door-left-closing": { file: "cab-door-mechanical-closing.wav" },
+  "door-right-closing": { file: "cab-door-mechanical-closing.wav" },
   click: { file: "cab-button-click.wav" },
   master0: { file: "cab-master-detent.wav" },
   master1: { file: "cab-master-detent.wav" },
@@ -100,13 +105,13 @@ export function createCabinEffects({
       t.blocked = true;
       t.error = String(error?.message ?? error);
       warn("TRAINEX media playback:", t.key, t.error);
-      // Keep a blocked PA job pending for the next genuine user gesture.
+      // Keep blocked PA and door jobs pending for the next genuine user gesture.
       // Other failures are reported to the announcement queue for fallback.
       if (
         !t.loop &&
         t.wanted &&
         !(
-          t.key.startsWith("voice-") &&
+          (t.key.startsWith("voice-") || t.key.startsWith("door-")) &&
           ["NotAllowedError", "AbortError"].includes(error?.name)
         )
       )
@@ -187,7 +192,7 @@ export function createCabinEffects({
     runningLevel = 0;
     if (tracks.get("running")?.wanted) stopKey("running");
   }
-  function oneShot(key, volume, done = null, file = null) {
+  function oneShot(key, volume, done = null, file = null, timing = null) {
     const t = track(key);
     // A fresh press replaces an unfinished click. No delayed click queue.
     stop(t);
@@ -201,6 +206,12 @@ export function createCabinEffects({
     t.finish = done;
     t.audio.volume = volume;
     rewind(t);
+    if (timing) {
+      t.audio.playbackRate = timing.rate;
+      if ("preservesPitch" in t.audio) t.audio.preservesPitch = true;
+      // Setting currentTime before metadata is available sets the initial seek.
+      try { t.audio.currentTime = timing.offset; } catch {}
+    }
     request(t);
     const job = t.job;
     return () => {

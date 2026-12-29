@@ -15,7 +15,7 @@ export function contextualDriverGuide({state={},sessionStatus='IDLE',ready=false
  if(state.speed>0.5){if(POWER.has(state.masterHandle))return NOTICE('traction','Traction applied','Monitor train speed and permitted conditions.');
  if(BRAKE.has(state.masterHandle))return NOTICE('braking','Service braking','Monitor train speed while braking.');
  return NOTICE('coasting','Coasting','Use service braking to slow down.');}
- return NOTICE('ready','Ready to practise','Enable a door side while stopped, then open/close; or select P1 to depart.');
+ return NOTICE('ready','Ready to practice','Enable a door side while stopped, then open/close; or select P1 to depart.');
 }
 export function driverControlWarning(type,{state={},ready=false,value=null}={}){
  if(!ready)return NOTICE('inactive','Start or resume session','Train controls require a running session.','warning');

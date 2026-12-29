@@ -346,7 +346,7 @@ export default function TrainShowcase(){
  },[]);
  return <div ref={track} className="tx-show-track"><section ref={section} className="tx-showcase" aria-labelledby="tx-show-title">
  <div className="tx-show-backdrop" aria-hidden="true"><span className="tx-show-word">TRAINEX</span></div>
- <div className="tx-show-head"><p className="tx-show-kicker">TRAINEX SIMULATOR</p><h2 id="tx-show-title">Learn. Practise.<br/><em>Operate.</em></h2><p>Explore basic railway operations and driver controls through interactive 2D and 3D simulations.</p></div>
+ <div className="tx-show-head"><p className="tx-show-kicker">TRAINEX SIMULATOR</p><h2 id="tx-show-title">Learn. Practice.<br/><em>Operate.</em></h2><p>Explore basic railway operations and driver controls through interactive 2D and 3D simulations.</p></div>
  <div className="tx-show-stage" ref={stage}/>
  {status!=="ready"&&<div className="tx-show-status" role="status">{status==="failed"?"Unable to load the 3D preview. Reload to retry.":"Loading train model…"}</div>}
 

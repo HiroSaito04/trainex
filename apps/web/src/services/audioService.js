@@ -1,5 +1,6 @@
 import { createCabinAudio } from "./cabinAudio.js";
 import { createCabinEffects } from "./audioEffects.js";
+import { DOOR_CONFIGURATION } from "@trainex/simulation-engine";
 
 // TRAINEX independent media effects v1. The simulation store remains authoritative.
 let enabled = false,
@@ -8,6 +9,46 @@ let lastTrain = null,
   lastStatus = "IDLE",
   vigilanceActive = false;
 let lastDetent = null;
+let lastDoorSnapshot = null;
+const movingDoorKeys = { left: null, right: null };
+// Dedicated 2.5-second, non-vocal mechanical effects.
+const doorClipSeconds = { OPENING: 2.5, CLOSING: 2.5 };
+function stopDoorMotion() {
+  for (const side of ["left", "right"]) {
+    if (movingDoorKeys[side]) effects.stopKey(movingDoorKeys[side]);
+    movingDoorKeys[side] = null;
+  }
+}
+function syncDoorMotion(state, status, sessionId) {
+  if (lastDoorSnapshot?.sessionId !== sessionId) stopDoorMotion();
+  lastDoorSnapshot = { state, status, sessionId };
+  if (!enabled || status !== "RUNNING") {
+    stopDoorMotion();
+    return;
+  }
+  for (const side of ["left", "right"]) {
+    const motion = state?.[side + "DoorState"];
+    const key = motion === "OPENING" || motion === "CLOSING"
+      ? "door-" + side + "-" + motion.toLowerCase() : null;
+    if (movingDoorKeys[side] === key) continue;
+    if (movingDoorKeys[side]) effects.stopKey(movingDoorKeys[side]);
+    movingDoorKeys[side] = key;
+    if (!key) continue;
+    const clip = doorClipSeconds[motion];
+    const seconds = motion === "OPENING"
+      ? DOOR_CONFIGURATION.openingSeconds : DOOR_CONFIGURATION.closingSeconds;
+    const value = state?.[side + "DoorProgress"];
+    const progress = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) :
+      motion === "OPENING" ? 0 : 1;
+    const elapsed = motion === "OPENING" ? progress : 1 - progress;
+    // Match the mechanical effect to the engine's door travel duration.
+    // On pause/resume or unmute, start from the current travel position.
+    if (elapsed < 1) effects.oneShot(key, 0.52, null, null, {
+      rate: clip / seconds,
+      offset: clip * elapsed,
+    });
+  }
+}
 let welcomeEnabled = true;
 const detents = new Set([
   "EB",
@@ -65,6 +106,7 @@ function setVigilanceAlert(active) {
   effects.setLoop("vigilance", enabled && vigilanceActive ? 1 : 0);
 }
 function syncDoorAnnouncements(state, status, sessionId) {
+  syncDoorMotion(state, status, sessionId);
   const handle = state?.masterHandle;
   const previous = lastDetent;
   lastDetent = { handle, status, sessionId };
@@ -97,6 +139,7 @@ export const audioService = {
   cancelCabinIntroV3: () => cabinAudio.cancelIntro(),
   cancelCabinAudioV3: () => {
     cabinAudio.cancel();
+    stopDoorMotion();
     effects.stopKey("click");
     effects.stopMaster();
   },
@@ -124,11 +167,13 @@ export const audioService = {
       console.warn("TRAINEX PA preload:", error);
     }
     syncRailAudio(lastTrain, lastStatus);
+    if (lastDoorSnapshot) syncDoorMotion(lastDoorSnapshot.state, lastDoorSnapshot.status, lastDoorSnapshot.sessionId);
     setVigilanceAlert(vigilanceActive);
   },
   mute() {
     enabled = false;
     cabinAudio.cancel();
+    stopDoorMotion();
     effects.stopAll();
   },
   setVigilanceAlert,

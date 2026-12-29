@@ -4,7 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node tools/verify-unity-assets.mjs --dev",
     "dev": "vite",
+    "unity:repair": "node tools/verify-unity-assets.mjs --repair",
+    "unity:check": "node tools/verify-unity-assets.mjs --check",
+    "prebuild": "node tools/verify-unity-assets.mjs --check",
     "build": "vite build && node tools/generate-service-worker.mjs",
     "preview": "vite preview"
   },

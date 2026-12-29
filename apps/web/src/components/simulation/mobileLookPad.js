@@ -1,5 +1,5 @@
 // Camera-only analog joystick. LookCamera accepts CSS-like pixel deltas.
-export function lookVector(x, y, cx, cy, radius, deadZone = 0.12) {
+export function lookVector(x, y, cx, cy, radius, deadZone = 0.15) {
   if (![x, y, cx, cy, radius].every(Number.isFinite) || radius <= 0)
     return { x: 0, y: 0, dx: 0, dy: 0 };
   const u = (x - cx) / radius,
@@ -7,7 +7,8 @@ export function lookVector(x, y, cx, cy, radius, deadZone = 0.12) {
   const length = Math.hypot(u, v);
   if (length === 0) return { x: 0, y: 0, dx: 0, dy: 0 };
   const visual = Math.min(1, length);
-  const gain = Math.max(0, (visual - deadZone) / (1 - deadZone));
+  const dz = Number.isFinite(deadZone) ? Math.min(0.95, Math.max(0, deadZone)) : 0.15;
+  const gain = Math.pow(Math.max(0, (visual - dz) / (1 - dz)), 1.6);
   return {
     x: (u / length) * gain,
     y: (v / length) * gain,
@@ -20,7 +21,7 @@ export function createLookPad({
   onVector = () => {},
   requestFrame,
   cancelFrame,
-  rate = 220,
+  rate = 180,
 }) {
   let pointer = null,
     vector = lookVector(0, 0, 0, 0, 1),

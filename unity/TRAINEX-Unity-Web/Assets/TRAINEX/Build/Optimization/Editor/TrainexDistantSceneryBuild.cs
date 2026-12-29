@@ -110,10 +110,10 @@ namespace Trainex
         {
             return FileMatches(ModelPath,"2d91035f5eed0f6f69fe274c28fcd7e43f561bb3cffaf290d81ce6fe4195ec93") &&
                 FileMatches(GridPath,"60f74f2ceb5364b04a9c825d9581741c8fd06b8ed67d1eac9c73b2d6b153601a") &&
-                FileMatches("Assets/TRAINEX/Scripts/TrainexFlyCamera.cs","a0ad048d02311b703acdc9c8f5101bf673cec898656e959d6ef13e86d8d8ae6e",true) &&
-                FileMatches("Assets/TRAINEX/Scripts/TrainexCabinRuntime.cs","7b98e5d64ad50bcd2c562e33d0aee6ee8b79728ea66de7b216ff433338e48617",true) &&
-                FileMatches("Assets/TRAINEX/Scripts/TrainexClickableControl.cs","4e48ffce00d87a4a6b20b73f480f8cb5a6463fa7b70c5c30ef1c7995d2579a66",true) &&
-                FileMatches("Assets/TRAINEX/Scripts/TrainexMasterHandleDrag.cs","2a78c028ed430e4f72617d15146f54c4855f1fee03bde0cb5b62ce7db6f3ed1c",true);
+                FileMatches("Assets/TRAINEX/Camera/Runtime/TrainexFlyCamera.cs","a0ad048d02311b703acdc9c8f5101bf673cec898656e959d6ef13e86d8d8ae6e",true) &&
+                FileMatches("Assets/TRAINEX/Scene/Cabin/Runtime/TrainexCabinRuntime.cs","7b98e5d64ad50bcd2c562e33d0aee6ee8b79728ea66de7b216ff433338e48617",true) &&
+                FileMatches("Assets/TRAINEX/Scene/Cabin/Runtime/TrainexClickableControl.cs","4e48ffce00d87a4a6b20b73f480f8cb5a6463fa7b70c5c30ef1c7995d2579a66",true) &&
+                FileMatches("Assets/TRAINEX/Scene/Cabin/Runtime/TrainexMasterHandleDrag.cs","2a78c028ed430e4f72617d15146f54c4855f1fee03bde0cb5b62ce7db6f3ed1c",true);
         }
         static bool Finite(Vector3 p) => !(float.IsNaN(p.x)||float.IsNaN(p.y)||float.IsNaN(p.z)||float.IsInfinity(p.x)||float.IsInfinity(p.y)||float.IsInfinity(p.z));
         static string Relative(Transform t,Transform root)
@@ -247,18 +247,36 @@ namespace Trainex
                 !MatchGeometry(shell,Shell,cavity.transform,sign,imported,source.transform,false) || !OpaqueShell(shell.GetComponent<MeshRenderer>()) ||
                 !InGrid(Mirror(cavity.transform.InverseTransformPoint(cam.transform.position),sign),File.ReadAllBytes(GridPath)))
             {Debug.LogWarning("TRAINEX visibility build: live shell, transform, opacity or camera differs from audited geometry; train geometry retained.");return;}
+            // Only the archived runtime hash authorizes permanent removal.
+            // A newer runtime may still use per-camera visibility proofs checked live.
+            bool canStrip=FileMatches("Assets/TRAINEX/Scene/Cabin/Runtime/TrainexCabinRuntime.cs","7b98e5d64ad50bcd2c562e33d0aee6ee8b79728ea66de7b216ff433338e48617",true);
+            var proofRenderers=new List<MeshRenderer>();var proofMin=new List<Vector3>();var proofMax=new List<Vector3>();
             var refs=SceneReferences(scene);var buttons=cab.sourceModelRoot.GetComponentsInChildren<TrainexClickableControl>(true);
             var remove=new List<KeyValuePair<MeshFilter,Proof>>();var shadowOnly=new List<MeshRenderer>();int skipped=0;
             foreach(var p in Candidates)
             {
                 var f=UniqueAt(cab.sourceModelRoot,p.path);var r=f?f.GetComponent<MeshRenderer>():null;
                 if(!r || !MatchGeometry(f,p,cavity.transform,sign,imported,source.transform,true) || Protected(f,cab,refs,buttons)) {skipped++;continue;}
+                if(p.exterior)
+                {
+                    proofRenderers.Add(r);proofMin.Add(p.proofMin);proofMax.Add(p.proofMax);
+                }
+                if(!canStrip)continue;
                 // Keep larger exterior shadow casters: a mesh invisible through
                 // windows may still cast a visible shadow. Small hidden decals
                 // and below-floor fasteners are excluded from the render data.
                 if(p.exterior && !p.path.StartsWith("DEC_",StringComparison.Ordinal) && r.enabled && r.gameObject.activeInHierarchy && r.shadowCastingMode!=ShadowCastingMode.Off)
                 {shadowOnly.Add(r);continue;}
                 remove.Add(new KeyValuePair<MeshFilter,Proof>(f,p));
+            }
+            if(!canStrip && proofRenderers.Count>0)
+            {
+                var budget=cab.GetComponent<TrainexCabinVisibilityBudget>();
+                if(!budget)budget=cab.gameObject.AddComponent<TrainexCabinVisibilityBudget>();
+                budget.proofShell=shell.GetComponent<MeshRenderer>();budget.proofCavity=cavity.transform;
+                budget.proofSign=sign;budget.proofShellMatrix=cavity.transform.worldToLocalMatrix*shell.transform.localToWorldMatrix;
+                budget.proofExterior=proofRenderers.ToArray();budget.proofMin=proofMin.ToArray();budget.proofMax=proofMax.ToArray();
+                Debug.Log($"TRAINEX runtime proof: {proofRenderers.Count} exterior candidates; permanent removal disabled for changed runtime.");
             }
             int external=0,internalParts=0;long vertices=0,triangles=0;
             foreach(var item in remove)
@@ -312,6 +330,9 @@ namespace Trainex
             // Include the authored camera and a 30 m clearance on each side of
             // every route segment (car length, chord, camera motion and offset).
             var home=new Bounds(cab.driverCamera.transform.position,Vector3.one*60f);segments.Add(home);
+            // Runtime route wraps; protect the closing segment too.
+            var closure=new Bounds(previous,Vector3.zero);closure.Encapsulate(railroad.TransformPoint(route.points[0]));closure.Expand(60f);segments.Add(closure);
+            try { OptimizeGroundAndRocks(scene,segments); } catch(Exception e) { Debug.LogWarning("TRAINEX ground/rock budget skipped: "+e.Message); }
             int[] bands=new int[3];long original=0,reduced=0;
             var used=new HashSet<MeshFilter>();
             foreach(var go in scene.GetRootGameObjects()) foreach(var root in go.GetComponentsInChildren<Transform>(true))
@@ -327,8 +348,8 @@ namespace Trainex
                     float d2=RouteDistanceSquared(renderer.bounds,segments);
                     int band=d2>=350f*350f?2:d2>=200f*200f?1:d2>=120f*120f?0:-1;
                     if(band<0)continue;
-                    int stride=band==2?12:band==1?8:3;
-                    var lod=ThinQuads(mesh,stride,band==2?1.8f:band==1?1.55f:1.25f);
+                    int stride=band==2?40:band==1?14:4;
+                    var lod=ThinQuads(mesh,stride,band==2?2.1f:band==1?1.7f:1.25f);
                     if(!lod)continue;
                     original+=(long)mesh.GetIndexCount(0)/3;reduced+=(long)lod.GetIndexCount(0)/3;
                     mf.sharedMesh=lod;bands[band]++;
@@ -336,6 +357,159 @@ namespace Trainex
             }
             Debug.Log($"TRAINEX WebGL distant foliage: {bands[0]} mid, {bands[1]} far, {bands[2]} very far tiles; {original:N0} -> {reduced:N0} triangles. Near-capable tiles, bark, tracks and textures unchanged.");
         }
+
+        // TRAINEX_ULTRA_DISTANCE_V1. Only the temporary WebGL build scene is edited.
+        // Ground is a validated regular grid. Every tile keeps its full perimeter:
+        // adjacent near/far tiles share the same indices, with no T-junctions.
+        static void OptimizeGroundAndRocks(Scene scene,List<Bounds> route)
+        {
+            var refs=SceneReferences(scene);
+            long before=0,after=0;int ground=0,rocks=0,trees=0;
+            var seen=new HashSet<MeshFilter>();
+            foreach(var go in scene.GetRootGameObjects()) foreach(var land in go.GetComponentsInChildren<Transform>(true))
+            {
+                if(land.name!="TRAINEX_Landscape3D" || !land.gameObject.activeInHierarchy)continue;
+                foreach(var f in land.GetComponentsInChildren<MeshFilter>(false))
+                {
+                    if(!seen.Add(f))continue;
+                    var r=f.GetComponent<MeshRenderer>();var m=f.sharedMesh;
+                    if(!r || !r.enabled || !m || !m.isReadable || m.subMeshCount!=1 ||
+                       r.sharedMaterials.Length!=1 || m.GetTopology(0)!=MeshTopology.Triangles ||
+                       f.GetComponent<Collider>() || refs.Contains(f) || refs.Contains(r) || refs.Contains(m))continue;
+                    var path=AssetDatabase.GetAssetPath(m);
+                    Mesh simplified=null;
+                    bool terrain=f.transform.parent==land && f.name=="Terrain" &&
+                        (path=="Assets/TRAINEX/Landscape3D/Terrain.asset" ||
+                         (path.StartsWith("Assets/TRAINEX/Environment/Ground/Generated/",StringComparison.Ordinal) &&
+                          path.EndsWith("/TerrainRelief.asset",StringComparison.Ordinal)));
+                    bool rock=f.name.StartsWith("RockTile_",StringComparison.Ordinal) &&
+                        f.transform.parent && f.transform.parent.name=="TRAINEX_Modular_RocksV12" &&
+                        path.StartsWith("Assets/TRAINEX/Environment/Trees/GeneratedV12Rocks/",StringComparison.Ordinal);
+                    float distance=Mathf.Sqrt(RouteDistanceSquared(r.bounds,route));
+                    if(terrain) simplified=CoarseGround(f,route);
+                    else if(rock && distance>=120f)
+                        simplified=ClusterRock(f,distance>=350f?.8f:distance>=200f?.38f:.18f);
+                    if(!simplified)continue;
+                    before+=(long)m.GetIndexCount(0)/3;after+=(long)simplified.GetIndexCount(0)/3;
+                    f.sharedMesh=simplified;
+                    if(terrain)ground++;
+                    else {rocks++;if(distance>=200f)r.shadowCastingMode=ShadowCastingMode.Off;}
+                }
+                // The existing authored tree LODs already keep detailed near trees.
+                // For distant silhouettes, turn off shadows and let Unity cull
+                // only below a tiny screen fraction. No extra mesh copies.
+                foreach(var lod in land.GetComponentsInChildren<LODGroup>(false))
+                {
+                    var t=lod.transform;
+                    if(!t.parent || t.parent.name!="TRAINEX_Modular_DistantSilhouettesV6" ||
+                       !t.name.StartsWith("TXSilhouette_",StringComparison.Ordinal))continue;
+                    var levels=lod.GetLODs();if(levels.Length!=1)continue;
+                    foreach(var renderer in levels[0].renderers)if(renderer)renderer.shadowCastingMode=ShadowCastingMode.Off;
+                    levels[0].screenRelativeTransitionHeight=.004f;
+                    lod.SetLODs(levels);trees++;
+                }
+            }
+            Debug.Log($"TRAINEX Ultra terrain/rock: {ground} ground meshes, {rocks} rock tiles, {trees} far tree LODs; {before:N0} -> {after:N0} triangles. Source geometry retained.");
+        }
+        static Mesh CompactMesh(Mesh src,Vector3[] positions,Vector2[] uv,List<int> triangles,string suffix)
+        {
+            if(triangles.Count==0 || triangles.Count>=src.GetIndexCount(0))return null;
+            var map=new Dictionary<int,int>();var v=new List<Vector3>();var u=new List<Vector2>();var t=new List<int>();
+            var normals=src.normals;var tangents=src.tangents;var n=new List<Vector3>();var tan=new List<Vector4>();
+            bool keepNormals=positions.Length==src.vertexCount && normals.Length==positions.Length && suffix=="Ground";
+            bool keepTangents=keepNormals && tangents.Length==positions.Length;
+            foreach(int i in triangles)
+            {
+                if(!map.TryGetValue(i,out int j))
+                {
+                    j=v.Count;map.Add(i,j);v.Add(positions[i]);u.Add(uv[i]);
+                    if(keepNormals)n.Add(normals[i]);if(keepTangents)tan.Add(tangents[i]);
+                }
+                t.Add(j);
+            }
+            var m=new Mesh{name=src.name+"_TRAINEX_"+suffix,indexFormat=v.Count>65535?IndexFormat.UInt32:IndexFormat.UInt16};
+            m.SetVertices(v);m.SetUVs(0,u);m.SetTriangles(t,0);
+            if(keepNormals)m.SetNormals(n);else m.RecalculateNormals();
+            if(keepTangents)m.SetTangents(tan);else m.RecalculateTangents();
+            m.RecalculateBounds();m.bounds=src.bounds;return m;
+        }
+        static Mesh CoarseGround(MeshFilter f,List<Bounds> route)
+        {
+            var src=f.sharedMesh;var v=src.vertices;var uv=src.uv;var ix=src.GetIndices(0);
+            if(v.Length<100 || uv.Length!=v.Length || ix.Length<6)return null;
+            // Generator emits row-major vertices with the exact two triangles per cell.
+            int row=ix[1];if(row<2 || v.Length%row!=0)return null;
+            int nx=row-1,nz=v.Length/row-1;if(nz<1 || ix.Length!=nx*nz*6)return null;
+            for(int z=0;z<nz;z++)for(int x=0;x<nx;x++)
+            {
+                int i=z*row+x,j=(z*nx+x)*6;
+                if(ix[j]!=i||ix[j+1]!=i+row||ix[j+2]!=i+1||ix[j+3]!=i+1||ix[j+4]!=i+row||ix[j+5]!=i+row+1)return null;
+            }
+            var t=new List<int>(ix.Length);const int tile=16;
+            for(int z=0;z<nz;z+=tile)for(int x=0;x<nx;x+=tile)
+            {
+                int x1=Math.Min(x+tile,nx),z1=Math.Min(z+tile,nz);
+                var bounds=new Bounds(f.transform.TransformPoint(v[z*row+x]),Vector3.zero);
+                for(int j=z;j<=z1;j++)for(int i=x;i<=x1;i++)bounds.Encapsulate(f.transform.TransformPoint(v[j*row+i]));
+                // Near ground and all station vicinity stay full geometry.
+                // Only flatten the interiors of far grid tiles; keep skyline/edges.
+                float d=Mathf.Sqrt(RouteDistanceSquared(bounds,route));
+                int step=d>=350f?16:d>=200f?8:d>=120f?4:1;
+                for(int j=z;j<z1;j+=step)for(int i=x;i<x1;i+=step)
+                {
+                    int a=Math.Min(i+step,x1),b=Math.Min(j+step,z1);
+                    if(a-i<2 || b-j<2 || step==1)
+                    {
+                        for(int zz=j;zz<b;zz++)for(int xx=i;xx<a;xx++)
+                        {int k=zz*row+xx;t.Add(k);t.Add(k+row);t.Add(k+1);t.Add(k+1);t.Add(k+row);t.Add(k+row+1);}
+                        continue;
+                    }
+                    // Keep all cell perimeter samples even when neighbor uses another LOD.
+                    int center=((j+b)/2)*row+(i+a)/2;
+                    var edge=new List<int>();
+                    for(int zz=j;zz<b;zz++)edge.Add(zz*row+i);
+                    for(int xx=i;xx<a;xx++)edge.Add(b*row+xx);
+                    for(int zz=b;zz>j;zz--)edge.Add(zz*row+a);
+                    for(int xx=a;xx>i;xx--)edge.Add(j*row+xx);
+                    for(int k=0;k<edge.Count;k++){t.Add(center);t.Add(edge[k]);t.Add(edge[(k+1)%edge.Count]);}
+                }
+            }
+            return CompactMesh(src,v,uv,t,"Ground");
+        }
+        static Mesh ClusterRock(MeshFilter f,float cell)
+        {
+            var src=f.sharedMesh;var v=src.vertices;var uv=src.uv;
+            if(v.Length<64 || uv.Length!=v.Length)return null;
+            // Rock tiles contain many small boulders. Quantize in world units,
+            // but do not merge across major normal changes or texture seams.
+            var normals=src.normals;if(normals.Length!=v.Length)return null;
+            var buckets=new Dictionary<string,int>();
+            var positions=new List<Vector3>();var uvs=new List<Vector2>();
+            var counts=new List<int>();var remap=new int[v.Length];
+            for(int i=0;i<v.Length;i++)
+            {
+                var w=f.transform.TransformPoint(v[i]);var n=normals[i];
+                string k=$"{Mathf.FloorToInt(w.x/cell)},{Mathf.FloorToInt(w.y/cell)},{Mathf.FloorToInt(w.z/cell)}:"+
+                    $"{Mathf.RoundToInt(n.x*1.5f)},{Mathf.RoundToInt(n.y*1.5f)},{Mathf.RoundToInt(n.z*1.5f)}:"+
+                    $"{Mathf.FloorToInt(uv[i].x*2)},{Mathf.FloorToInt(uv[i].y*2)}";
+                if(!buckets.TryGetValue(k,out int j)){j=positions.Count;buckets.Add(k,j);positions.Add(Vector3.zero);uvs.Add(Vector2.zero);counts.Add(0);}
+                positions[j]+=v[i];uvs[j]+=uv[i];counts[j]++;remap[i]=j;
+            }
+            for(int i=0;i<positions.Count;i++){positions[i]/=counts[i];uvs[i]/=counts[i];}
+            var idx=src.GetIndices(0);var tri=new List<int>();var unique=new HashSet<(int,int,int)>();
+            for(int i=0;i<idx.Length;i+=3)
+            {
+                int a=remap[idx[i]],b=remap[idx[i+1]],c=remap[idx[i+2]];
+                if(a==b||a==c||b==c||Vector3.Cross(positions[b]-positions[a],positions[c]-positions[a]).sqrMagnitude<1e-12f)continue;
+                // Deduplicate rotations only, preserving winding.
+                var key=a<b&&a<c?(a,b,c):b<c?(b,c,a):(c,a,b);
+                if(unique.Add(key)){tri.Add(a);tri.Add(b);tri.Add(c);}
+            }
+            // Reject over-aggressive collapse of an entire tile.
+            if(tri.Count<idx.Length*.015f)return null;
+            return CompactMesh(src,positions.ToArray(),uvs.ToArray(),tri,"Rocks");
+        }
+
         static Mesh ThinQuads(Mesh src,int stride,float width)
         {
             if(!src.isReadable || src.subMeshCount!=1 || src.vertexCount<16 || src.vertexCount%4!=0 || src.GetTopology(0)!=MeshTopology.Triangles)return null;
