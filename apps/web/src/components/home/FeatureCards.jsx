@@ -23,7 +23,7 @@ const features = [
   {
     title: "Training Scenarios",
     description:
-      "Practise structured driver-control exercises using the simulators.",
+      "Practice structured driver-control exercises using the simulators.",
     to: "/train",
     label: "Browse scenarios",
     type: "check",

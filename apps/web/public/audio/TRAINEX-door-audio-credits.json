@@ -1,0 +1,33 @@
+{
+  "patch": "TRAINEX recorded door audio R3",
+  "files": {
+    "opening": {
+      "from": 0,
+      "to": 4.8970625,
+      "tempo": 1.9588249999999998,
+      "sha256": "c849ced2133cea82712069e07276c4961a9d13592e59eba76b79d73d8a6e60ad",
+      "source": "https://upload.wikimedia.org/wikipedia/commons/a/a8/London_Underground_1995_Stock_train_doors_opening.ogg",
+      "sourceSha1": "9d8b017d5d89db0a1c263695f130d88fc1374f58",
+      "title": "London Underground 1995 Stock train doors opening.ogg",
+      "author": "Philt3r",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:London_Underground_1995_Stock_train_doors_opening.ogg",
+      "changes": "Selected time range, filtered, pitch-preserving tempo adjustment to 2.5s, mono conversion, fades and peak gain."
+    },
+    "closing": {
+      "from": 0,
+      "to": 4.81933333333333,
+      "tempo": 1.927733333333332,
+      "sha256": "532fc45b4cd3162ca214e63c3a223f3bd2f1c59e978d14828d57630eac57dbba",
+      "source": "https://upload.wikimedia.org/wikipedia/commons/0/0a/London_Underground_1995_Stock_train_doors_closing.ogg",
+      "sourceSha1": "4486d205450d4e3bfb4a2ea0d95f60f9a09ff543",
+      "title": "London Underground 1995 Stock train doors closing.ogg",
+      "author": "Philt3r",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:London_Underground_1995_Stock_train_doors_closing.ogg",
+      "changes": "Selected time range, filtered, pitch-preserving tempo adjustment to 2.5s, mono conversion, fades and peak gain."
+    }
+  }
+}

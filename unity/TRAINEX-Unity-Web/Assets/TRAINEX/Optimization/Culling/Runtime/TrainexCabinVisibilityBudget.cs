@@ -18,6 +18,18 @@ namespace Trainex {
         readonly Plane[] frustum = new Plane[6];
         Camera driver;
 
+        // Populated only in the temporary build scene by the calibrated source
+        // geometry validator. Re-check the live camera and candidate geometry.
+        [HideInInspector] public MeshRenderer proofShell;
+        [HideInInspector] public Transform proofCavity;
+        [HideInInspector] public float proofSign;
+        [HideInInspector] public Matrix4x4 proofShellMatrix;
+        [HideInInspector] public MeshRenderer[] proofExterior;
+        [HideInInspector] public Vector3[] proofMin, proofMax;
+        byte[] proofGrid;
+        readonly List<MeshRenderer> shadowOnly=new List<MeshRenderer>();
+        readonly List<ShadowCastingMode> originalShadow=new List<ShadowCastingMode>();
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install() {
 #if UNITY_WEBGL || UNITY_EDITOR
@@ -86,6 +98,12 @@ namespace Trainex {
                 if (VerifiedPanel(mf) && Opaque(r)) panels.Add(new Panel {renderer=r,local=mf.sharedMesh.bounds});
                 else if (IsHardware(r.name) && r.bounds.size.sqrMagnitude < .25f) hardware.Add(r);
             }
+            // Also consider tiny decorative meshes in the active landscape.
+            // Do not touch authored tree LOD groups or large terrain/rock tiles.
+            var land=GameObject.Find("TRAINEX_Landscape3D");
+            if(land)foreach(var r in land.GetComponentsInChildren<MeshRenderer>(false))
+                if(r.enabled && r.bounds.size.sqrMagnitude<=16f && r.shadowCastingMode==ShadowCastingMode.Off &&
+                   !r.GetComponentInParent<LODGroup>() && !scenery.Contains(r))scenery.Add(r);
             // Supersedes only the archived distance-only culler (which could
             // hide visible scenery at 115 m). Normal Unity frustum culling stays on.
             foreach (var old in FindObjectsByType<TrainexWebEnvironmentCuller>(FindObjectsInactive.Exclude,FindObjectsSortMode.None)) {
@@ -153,11 +171,65 @@ namespace Trainex {
             for(int i=0;i<8;i++) if(!BehindFace(f,Corner(b,i))) return false;
             return true;
         }
+
+        bool ProofCamera(Camera cam)
+        {
+            if(!proofShell || !proofCavity || !proofShell.enabled || proofShell.forceRenderingOff ||
+               !proofShell.gameObject.activeInHierarchy || proofShell.shadowCastingMode==ShadowCastingMode.ShadowsOnly ||
+               proofGrid==null || proofGrid.Length!=76*55*71 || proofExterior==null ||
+               proofMin==null || proofMax==null || proofMin.Length!=proofExterior.Length || proofMax.Length!=proofExterior.Length ||
+               cam.nearClipPlane>.061f || cam.fieldOfView>60f || cam.orthographic)return false;
+            var matrix=proofCavity.worldToLocalMatrix*proofShell.transform.localToWorldMatrix;
+            for(int i=0;i<16;i++)if(Mathf.Abs(matrix[i]-proofShellMatrix[i])>.00018f)return false;
+            foreach(var m in proofShell.sharedMaterials)
+            {
+                if(!m || m.renderQueue>2500 || m.IsKeywordEnabled("_ALPHATEST_ON") ||
+                   m.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT") || m.IsKeywordEnabled("_ALPHABLEND_ON") ||
+                   m.GetTag("RenderType",false,"").IndexOf("Transparent",StringComparison.OrdinalIgnoreCase)>=0 ||
+                   (m.HasProperty("_Surface") && m.GetFloat("_Surface")>.01f) ||
+                   (m.HasProperty("_AlphaClip") && m.GetFloat("_AlphaClip")>.01f) ||
+                   (m.HasProperty("_BaseColor") && m.GetColor("_BaseColor").a<.99f) ||
+                   (m.HasProperty("_Color") && m.GetColor("_Color").a<.99f) ||
+                   (m.HasProperty("_Cull") && Mathf.RoundToInt(m.GetFloat("_Cull"))==(int)CullMode.Front) ||
+                   (m.HasProperty("_CullMode") && Mathf.RoundToInt(m.GetFloat("_CullMode"))==(int)CullMode.Front))return false;
+            }
+            var eye=proofCavity.InverseTransformPoint(cam.transform.position);eye.x*=proofSign;
+            var g=(eye-new Vector3(-9.08f,1.60f,-1.40f))/.04f;
+            int x=Mathf.RoundToInt(g.x),y=Mathf.RoundToInt(g.y),z=Mathf.RoundToInt(g.z);
+            return x>=0 && x<76 && y>=0 && y<55 && z>=0 && z<71 && proofGrid[(x*55+y)*71+z]!=0;
+        }
+        void CullVerifiedExterior(Camera cam)
+        {
+            if(!ProofCamera(cam))return;
+            for(int i=0;i<proofExterior.Length;i++)
+            {
+                var r=proofExterior[i];
+                if(!r || !r.enabled || r.forceRenderingOff || !r.gameObject.activeInHierarchy ||
+                   r.shadowCastingMode==ShadowCastingMode.ShadowsOnly)continue;
+                var mf=r.GetComponent<MeshFilter>();
+                if(!mf || !mf.sharedMesh)continue;
+                var matrix=proofCavity.worldToLocalMatrix*r.transform.localToWorldMatrix;
+                bool covered=true;
+                for(int j=0;j<8;j++)
+                {
+                    var v=matrix.MultiplyPoint3x4(Corner(mf.sharedMesh.bounds,j));v.x*=proofSign;
+                    var lo=proofMin[i];var hi=proofMax[i];
+                    if(!(v.x>=lo.x&&v.y>=lo.y&&v.z>=lo.z&&v.x<=hi.x&&v.y<=hi.y&&v.z<=hi.z)){covered=false;break;}
+                }
+                if(!covered)continue;
+                // Native frustum handles off-screen color draws; keep their shadows.
+                if(!GeometryUtility.TestPlanesAABB(frustum,r.bounds))continue;
+                if(r.shadowCastingMode==ShadowCastingMode.Off)Hide(r);
+                else {shadowOnly.Add(r);originalShadow.Add(r.shadowCastingMode);r.shadowCastingMode=ShadowCastingMode.ShadowsOnly;}
+            }
+        }
+
         void Begin(ScriptableRenderContext context,Camera cam) {
             if(cam!=driver || !driver || cam.orthographic) return;
             Restore();
             GeometryUtility.CalculateFrustumPlanes(cam,frustum);
             GatherFaces(cam);
+            CullVerifiedExterior(cam);
             if(faces.Count>0) foreach(var r in hardware) {
                 if(!r || !r.enabled || r.forceRenderingOff || !r.gameObject.activeInHierarchy) continue;
                 var b=r.bounds;

@@ -10,8 +10,18 @@ namespace Trainex {
     [DefaultExecutionOrder(10000)] // Validate after TrainexCabinRuntime moves the train.
     [RequireComponent(typeof(Camera))]
     public sealed class TrainexFlyCamera : MonoBehaviour {
-        public float moveSpeed = 1.1f;
-        public float sensitivity = 2.1f;
+        public float moveSpeed = .48f;
+        public float sensitivity = .85f;
+        // Existing saved scenes may still serialize the old 1.1 / 2.1 values.
+        const float MaxMoveSpeed = .48f;
+        const float MaxMouseSensitivity = .85f;
+        const float ShiftMultiplier = 1.35f;
+        const float VerticalSpeedScale = .65f;
+        const float LookResponse = 24f;
+        const float MotionAcceleration = 5f;
+        const float MotionBraking = 14f;
+        Vector2 pendingLook;
+        Vector3 smoothedMotion;
         public float verticalLimit = 86f;
         public bool requireRightMouseToLook = true;
         public bool allowFreeMovement = true;
@@ -21,7 +31,7 @@ namespace Trainex {
         // No Physics colliders are added: existing button raycasts are unaffected.
         const float Clearance = .18f;
         const float DeskClearance = .12f;
-        const float ZoomResponse = 14f;
+        const float ZoomResponse = 11f;
         Camera viewCamera;
         float homeFieldOfView;
         float targetFieldOfView;
@@ -55,35 +65,74 @@ namespace Trainex {
         public void SetPadsOnly(bool enabled) {
             if (padsOnly == enabled) return;
             padsOnly = enabled;
-            touchMotion = Vector3.zero;
-            touchDeadline = 0f;
+            ClearNavigationInput();
             ReadAnglesFromTransform();
         }
 
         public void SetTouchMotion(Vector3 move) {
             if (float.IsNaN(move.sqrMagnitude) || float.IsInfinity(move.sqrMagnitude)) {
-                touchMotion = Vector3.zero;
-                touchDeadline = 0f;
+                ClearNavigationInput();
                 return;
             }
             touchMotion = Vector3.ClampMagnitude(move, 1f);
             touchDeadline = Time.unscaledTime + .35f;
         }
+
+        float ZoomPrecision() {
+            return viewCamera && homeFieldOfView > .01f
+                ? Mathf.Clamp(viewCamera.fieldOfView / homeFieldOfView, .28f, 1f) : 1f;
+        }
+
+        void QueueLook(float dx, float dy) {
+            if (!allowFreeMovement || cameraLocked || !isActiveAndEnabled ||
+                float.IsNaN(dx) || float.IsInfinity(dx) ||
+                float.IsNaN(dy) || float.IsInfinity(dy)) return;
+            // Bound queued input after a browser stall. Keep angle deltas, not
+            // world-space targets, so track-follow rotations cannot reset them.
+            pendingLook = Vector2.ClampMagnitude(
+                pendingLook + new Vector2(dx, dy) * ZoomPrecision(), 12f);
+        }
+
         public void LookByPixels(float dx, float dy) {
-            if (!allowFreeMovement) return;
-            yaw += Mathf.Clamp(dx, -120f, 120f) * .16f;
-            pitch = Mathf.Clamp(pitch + Mathf.Clamp(dy, -120f, 120f) * .16f,
-                                -verticalLimit, verticalLimit);
+            if (float.IsNaN(dx) || float.IsInfinity(dx) ||
+                float.IsNaN(dy) || float.IsInfinity(dy)) return;
+            QueueLook(Mathf.Clamp(dx, -120f, 120f) * .12f,
+                      Mathf.Clamp(dy, -120f, 120f) * .12f);
+        }
+
+        void UpdateLook(float dt) {
+            if (pendingLook.sqrMagnitude < .0001f) {
+                pendingLook = Vector2.zero;
+                return;
+            }
+            Vector2 step = pendingLook * (1f - Mathf.Exp(-LookResponse * dt));
+            pendingLook -= step;
+            yaw = Mathf.Repeat(yaw + step.x, 360f);
+            pitch = Mathf.Clamp(pitch + step.y, -verticalLimit, verticalLimit);
+            if ((pitch >= verticalLimit && pendingLook.y > 0f) ||
+                (pitch <= -verticalLimit && pendingLook.y < 0f))
+                pendingLook.y = 0f;
             transform.rotation = Quaternion.Euler(pitch, yaw, 0);
+        }
+
+        void ClearNavigationInput() {
+            touchMotion = Vector3.zero;
+            touchDeadline = 0f;
+            pendingLook = Vector2.zero;
+            smoothedMotion = Vector3.zero;
         }
         public void TranslateWithCabin(Vector3 delta) {
             if (!homeCaptured) CaptureHomePose();
             homePosition += delta;
             transform.position += delta;
         }
-        void OnDisable() { touchMotion = Vector3.zero; touchDeadline = 0f; }
+        void OnDisable() { ClearNavigationInput(); }
         void OnApplicationFocus(bool focused) {
-            if (!focused) { touchMotion = Vector3.zero; touchDeadline = 0f; }
+            ClearNavigationInput();
+            if (focused) ReadAnglesFromTransform();
+        }
+        void OnApplicationPause(bool paused) {
+            if (paused) ClearNavigationInput();
         }
 
         void Awake() {
@@ -98,7 +147,7 @@ namespace Trainex {
         void AdjustZoom(float steps) {
             if (!viewCamera || viewCamera.orthographic) return;
             float minimum = Mathf.Min(homeFieldOfView, 15f);
-            targetFieldOfView = Mathf.Clamp(targetFieldOfView - Mathf.Clamp(steps, -3f, 3f) * 5f,
+            targetFieldOfView = Mathf.Clamp(targetFieldOfView - Mathf.Clamp(steps, -2f, 2f) * 2.5f,
                                             minimum, homeFieldOfView);
         }
 
@@ -147,6 +196,7 @@ namespace Trainex {
         }
 
         public void RestoreHomePose() {
+            ClearNavigationInput();
             if (!homeCaptured) CaptureHomePose();
             transform.SetPositionAndRotation(homePosition, homeRotation);
             if (viewCamera && !viewCamera.orthographic) {
@@ -357,8 +407,16 @@ namespace Trainex {
             // Never use those axes or keyboard movement in mobile pad mode.
             bool nativeInput = !padsOnly && !Application.isMobilePlatform &&
                                Input.touchCount == 0;
-            if (nativeInput && Input.GetKeyDown(KeyCode.Home)) RestoreHomePose();
-            if (!allowFreeMovement || cameraLocked) return;
+            if (!allowFreeMovement || cameraLocked || (nativeInput && !Application.isFocused)) {
+                ClearNavigationInput();
+                return;
+            }
+            if (nativeInput && Input.GetKeyDown(KeyCode.Home)) {
+                RestoreHomePose();
+                return;
+            }
+            float lookDt = Mathf.Min(Time.unscaledDeltaTime, .05f);
+            float moveDt = Mathf.Min(Time.deltaTime, .05f);
             Vector3 move = Vector3.zero;
             float shift = 1f;
             if (nativeInput) {
@@ -369,28 +427,34 @@ namespace Trainex {
                 if (Input.GetKeyDown(KeyCode.KeypadMinus) || Input.GetKeyDown(KeyCode.Minus))
                     AdjustZoom(-1f);
                 if (Input.GetMouseButton(requireRightMouseToLook ? 1 : 0)) {
-                    yaw += Input.GetAxis("Mouse X") * sensitivity;
-                    pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * sensitivity,
-                                        -verticalLimit, verticalLimit);
-                    transform.rotation = Quaternion.Euler(pitch, yaw, 0);
+                    float gain = Mathf.Clamp(sensitivity, 0f, MaxMouseSensitivity);
+                    QueueLook(Mathf.Clamp(Input.GetAxisRaw("Mouse X"), -8f, 8f) * gain,
+                             -Mathf.Clamp(Input.GetAxisRaw("Mouse Y"), -8f, 8f) * gain);
                 }
                 move = new Vector3(Input.GetAxisRaw("Horizontal"), 0,
                                    Input.GetAxisRaw("Vertical"));
                 if (Input.GetKey(KeyCode.E)) move.y += 1;
                 if (Input.GetKey(KeyCode.Q)) move.y -= 1;
-                if (Input.GetKey(KeyCode.LeftShift)) shift = 2.5f;
+                if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
+                    shift = ShiftMultiplier;
             }
             UpdateZoom();
+            UpdateLook(lookDt);
+            // Desktop walking remains level when looking at the desk. Mobile
+            // retains pitch-aware movement because its cross pad has no Q/E.
             if (Time.unscaledTime < touchDeadline) move += touchMotion;
-            if (move.sqrMagnitude > 1f) move.Normalize();
-            if (move.sqrMagnitude > 0f) {
-                // E/Q move vertically in the cabin, independent of pitch.
-                // Forward/backward still follow the viewing direction,
-                // including the mobile cross pad when looking upward.
-                Vector3 direction = transform.TransformDirection(new Vector3(move.x, 0f, move.z))
-                                  + Vector3.up * move.y;
-                MoveInsideCabin(Vector3.ClampMagnitude(direction, 1f)
-                    * (moveSpeed * shift * Time.deltaTime));
+            move = Vector3.ClampMagnitude(move, 1f);
+            if (moveDt <= 0f) { smoothedMotion = Vector3.zero; return; }
+            float ramp = move.sqrMagnitude < smoothedMotion.sqrMagnitude ||
+                Vector3.Dot(move, smoothedMotion) < 0f ? MotionBraking : MotionAcceleration;
+            smoothedMotion = Vector3.MoveTowards(smoothedMotion, move, ramp * moveDt);
+            if (smoothedMotion.sqrMagnitude > .000001f) {
+                Quaternion heading = nativeInput
+                    ? Quaternion.Euler(0f, yaw, 0f) : transform.rotation;
+                Vector3 direction = heading * new Vector3(smoothedMotion.x, 0f, smoothedMotion.z)
+                                  + Vector3.up * (smoothedMotion.y * VerticalSpeedScale);
+                float speed = Mathf.Clamp(moveSpeed, 0f, MaxMoveSpeed) * shift * ZoomPrecision();
+                MoveInsideCabin(Vector3.ClampMagnitude(direction, 1f) * (speed * moveDt));
             }
         }
     }

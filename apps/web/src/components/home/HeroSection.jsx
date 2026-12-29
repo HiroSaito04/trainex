@@ -6,7 +6,7 @@ export default function HeroSection() {
     <section className="hero home-hero" aria-labelledby="home-hero-title">
       <figure className="home-hero-image">
         <img
-          src="/trainex-cabin-cover-v2.webp"
+          src="/trainex-cabin-cover-v1.webp"
           width="1648"
           height="928"
           alt="TRAINEX driver cabin with control desk and railway view"
@@ -27,7 +27,7 @@ export default function HeroSection() {
           <br className="home-hero-break" /> driver's seat.
         </h1>
         <p className="lead">
-          Explore the NSCR commuter train cabin, practise driver controls and
+          Explore the NSCR commuter train cabin, practice driver controls and
           build familiarity with railway operating procedures.
         </p>
         <div className="action-row home-hero-actions">
