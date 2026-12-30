@@ -368,6 +368,13 @@ const mobileRuntime = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent
   (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
 
+// TRAINEX_MOBILE_HIGH_CABIN_R2: budget in backing-buffer pixels, not geometry.
+function mobileCabinPixelRatio(nativeRatio, cssArea) {
+  const native = Number.isFinite(nativeRatio) && nativeRatio > 0 ? nativeRatio : 1;
+  const area = Number.isFinite(cssArea) && cssArea > 0 ? cssArea : 1;
+  return Math.min(native, 1.75, Math.sqrt(1400000 / area));
+}
+
 function abortCheck(signal) {
   if (signal.aborted) throw new DOMException("Download canceled", "AbortError");
 }
@@ -1010,12 +1017,18 @@ export default function UnityCabViewer({
           },
           // Unity manages the backing buffer at the browser’s native device pixel ratio.
           // Do not set devicePixelRatio=1 or manually resize the drawing buffer.
-          // TRAINEX_CABIN_MOBILE_GPU_BUDGET_V1 — dedicated mobile build
-          // Limit backing-buffer cost on high-DPR touch phones/tablets only.
-          ...((/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-              (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))
-              ? { devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.25) }
-              : {}),
+          // TRAINEX_MOBILE_HIGH_CABIN_R2: sharper cabin without native Retina cost.
+          // Use the larger of screen/viewport/canvas areas to leave room for rotation.
+          ...(mobileRuntime() ? {
+            devicePixelRatio: mobileCabinPixelRatio(
+              window.devicePixelRatio,
+              Math.max(
+                (window.screen?.width || 0) * (window.screen?.height || 0),
+                window.innerWidth * window.innerHeight,
+                canvas.clientWidth * canvas.clientHeight
+              )
+            )
+          } : {}),
           matchWebGLToCanvasSize: true,
         };
         cabLog("Creating Unity instance");
