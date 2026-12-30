@@ -1,1 +1,2 @@
 apps/web/public/unity/trainex/Build/trainex.data filter=lfs diff=lfs merge=lfs -text
+apps/web/public/unity/trainex-mobile/Build/*.data filter=lfs diff=lfs merge=lfs -text

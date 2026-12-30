@@ -103,6 +103,8 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("message", (event) => {
   if (event.data === "TRAINEX_SAVED_ROUTE_CHECK")
     event.ports[0]?.postMessage("TRAINEX_SAVED_ROUTE_V1");
+  if (event.data === "TRAINEX_SAVED_ROUTE_CHECK_V2")
+    event.ports[0]?.postMessage("TRAINEX_SAVED_ROUTE_V2");
 });
 
 self.addEventListener("fetch", (event) => {
@@ -112,7 +114,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin || url.pathname === "/sw.js") return;
   // Versioned, explicitly opted-in reads of the user's existing download cache.
   // Never fall through to the network when a saved file has been evicted.
-  if (url.pathname.startsWith("/unity/trainex/Build/") && url.searchParams.get("trainexSaved")==="1") {
+  if ((url.pathname.startsWith("/unity/trainex/Build/") || url.pathname.startsWith("/unity/trainex-mobile/Build/")) && url.searchParams.get("trainexSaved")==="1") {
     event.respondWith((async () => {
       const build = url.searchParams.get("trainexBuild");
       if (!/^[a-f0-9]{64}$/.test(build || "")) return new Response("Invalid saved build", {status:400});

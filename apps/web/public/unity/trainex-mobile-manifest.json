@@ -1,0 +1,10 @@
+{
+  "root": "/unity/trainex-mobile",
+  "loaderUrl": "/unity/trainex-mobile/Build/trainex-mobile.loader.js",
+  "dataUrl": "/unity/trainex-mobile/Build/trainex-mobile.data",
+  "frameworkUrl": "/unity/trainex-mobile/Build/trainex-mobile.framework.js",
+  "codeUrl": "/unity/trainex-mobile/Build/trainex-mobile.wasm",
+  "streamingAssetsUrl": "/unity/trainex-mobile/StreamingAssets",
+  "buildId": "35eb1cf5784d4c25cd10913054a998ff891ede96371a3711b564ec1498f69f6f",
+  "assetBytes": {"loaderUrl":27914,"frameworkUrl":327430,"dataUrl":98198709,"codeUrl":19661263}
+}

@@ -349,7 +349,7 @@ function isUnrelatedBrowserError(message, source, runtimeUrls = []) {
   const location = String(source ?? "");
   const text = `${location}\n${detail}`;
   if (runtimeUrls.some(url => url && text.includes(url)) ||
-      /(?:blob:|\/unity\/trainex\/|wasm-function\[|WebAssembly|\bwasm\b|\bUnity\b|\bIL2CPP\b|\bEmscripten\b|\bWebGL\b|\bRuntimeError\b|\babort(?:ed|ing)?\b|out of memory|memory access out of bounds)/i.test(text)) return false;
+      /(?:blob:|\/unity\/trainex(?:-mobile)?\/|wasm-function\[|WebAssembly|\bwasm\b|\bUnity\b|\bIL2CPP\b|\bEmscripten\b|\bWebGL\b|\bRuntimeError\b|\babort(?:ed|ing)?\b|out of memory|memory access out of bounds)/i.test(text)) return false;
   // A concrete source URL is stronger than an arbitrary message string.
   const websiteSource = /(?:https?:\/\/[^\s)]+\/(?:src\/|@vite\/|@react-refresh|node_modules\/(?:\.vite\/|react|react-dom)|@fs\/[^\s)]*\/(?:apps\/web\/src|packages\/[^/]+\/src)\/)|(?:chrome|moz|safari-web)-extension:\/\/)/i;
   if (location) return websiteSource.test(location);
@@ -380,10 +380,13 @@ function deadline(promise, milliseconds, message) {
 async function planCabDownload(manifest, signal) {
   if (!/^[a-f0-9]{64}$/.test(manifest.buildId ?? ""))
     throw new Error("Simulator size metadata is missing. Rebuild using TRAINEX > Control Panel > Build website.");
+  const variantRoot = mobileRuntime() ? "/unity/trainex-mobile" : "/unity/trainex";
+  if (manifest.root !== variantRoot || manifest.streamingAssetsUrl !== `${variantRoot}/StreamingAssets`)
+    throw new Error("Simulator manifest belongs to the wrong device build. Rebuild and redeploy.");
   const files = startupKeys.map((key, i) => {
     const url = new URL(manifest[key], window.location.href);
     const size = manifest.assetBytes?.[key];
-    if (url.origin !== window.location.origin || !url.pathname.startsWith("/unity/trainex/Build/") || !Number.isSafeInteger(size) || size <= 0)
+    if (url.origin !== window.location.origin || !url.pathname.startsWith(mobileRuntime() ? "/unity/trainex-mobile/Build/" : "/unity/trainex/Build/") || !Number.isSafeInteger(size) || size <= 0)
       throw new Error("Simulator download manifest is invalid. Rebuild WebGL.");
     url.searchParams.set("trainexBuild", manifest.buildId);
     return { key, url: url.href, size, type: startupTypes[i], cached: false };
@@ -457,8 +460,8 @@ async function savedRouteAvailable(signal) {
     return await new Promise(resolve => {
       const finish = value => { clearTimeout(timer); channel.port1.close(); resolve(value); };
       const timer = setTimeout(() => finish(false), 350);
-      channel.port1.onmessage = event => finish(event.data === "TRAINEX_SAVED_ROUTE_V1");
-      try { worker.postMessage("TRAINEX_SAVED_ROUTE_CHECK", [channel.port2]); }
+      channel.port1.onmessage = event => finish(event.data === (mobileRuntime() ? "TRAINEX_SAVED_ROUTE_V2" : "TRAINEX_SAVED_ROUTE_V1"));
+      try { worker.postMessage(mobileRuntime() ? "TRAINEX_SAVED_ROUTE_CHECK_V2" : "TRAINEX_SAVED_ROUTE_CHECK", [channel.port2]); }
       catch { finish(false); }
     });
   } finally { abortCheck(signal); }
@@ -500,7 +503,7 @@ async function prepareCabAssets(plan, signal, onProgress, objectUrls) {
 // TRAINEX_DOWNLOAD_FIRST_V2: inspect storage before enabling either action.
 async function inspectCabStorage(signal) {
   if (!globalThis.caches) throw new Error("Website storage is unavailable. Use HTTPS and enable browser storage.");
-  const manifestUrl = new URL("/unity/trainex-manifest.json", location.href).href;
+  const manifestUrl = new URL(mobileRuntime() ? "/unity/trainex-mobile-manifest.json" : "/unity/trainex-manifest.json", location.href).href;
   const meta = await caches.open("trainex-unity-manifest-v1");
   let result;
   const network = new AbortController();
@@ -517,7 +520,10 @@ async function inspectCabStorage(signal) {
   } catch (err) {
     abortCheck(signal);
     result = savedManifest;
-    if (!result) throw err;
+    if (!result) {
+      if (mobileRuntime()) throw new Error("Mobile 3D build unavailable. Build/deploy TRAINEX Mobile Website, or use the 2D simulator.");
+      throw err;
+    }
   } finally {
     clearTimeout(timer);
     signal.removeEventListener("abort", cancel);
@@ -958,7 +964,7 @@ export default function UnityCabViewer({
           frameworkUrl: assets.frameworkUrl,
           codeUrl: assets.codeUrl,
           streamingAssetsUrl:
-            manifest.streamingAssetsUrl ?? "/unity/trainex/StreamingAssets",
+            manifest.streamingAssetsUrl ?? (mobileRuntime() ? "/unity/trainex-mobile/StreamingAssets" : "/unity/trainex/StreamingAssets"),
           companyName: "TRAINEX",
           productName: "TRAINEX Unity Driver Cabin",
           productVersion: "0.1",
@@ -981,11 +987,11 @@ export default function UnityCabViewer({
           },
           // Unity manages the backing buffer at the browser’s native device pixel ratio.
           // Do not set devicePixelRatio=1 or manually resize the drawing buffer.
-          // TRAINEX_CABIN_MOBILE_GPU_BUDGET_V1
+          // TRAINEX_CABIN_MOBILE_GPU_BUDGET_V1 — dedicated mobile build
           // Limit backing-buffer cost on high-DPR touch phones/tablets only.
           ...((/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
               (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))
-              ? { devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2) }
+              ? { devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.25) }
               : {}),
           matchWebGLToCanvasSize: true,
         };

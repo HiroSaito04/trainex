@@ -14,7 +14,12 @@ using ProcessStartInfo = System.Diagnostics.ProcessStartInfo;
 
 public static partial class TrainexSceneInstaller {
     public static void BuildWeb() { BuildWebWithOptions(false); }
-    public static void BuildWebWithOptions(bool cleanBuild) {
+    // TRAINEX_MOBILE_WEB_BUILD_R1
+    internal static bool IsMobileWebBuild { get; private set; }
+    [MenuItem("TRAINEX/Build Mobile Website (Clean)")]
+    public static void BuildMobileWebsite() { BuildWebWithOptions(true, true); }
+    public static void BuildWebWithOptions(bool cleanBuild) { BuildWebWithOptions(cleanBuild, false); }
+    private static void BuildWebWithOptions(bool cleanBuild, bool mobile) {
         if (EditorApplication.isPlayingOrWillChangePlaymode) {
             EditorUtility.DisplayDialog("TRAINEX", "Exit Play Mode before building.", "OK");
             return;
@@ -36,11 +41,28 @@ public static partial class TrainexSceneInstaller {
         // Explicit quality profiles own rendering; build does not reapply enhancements.
         string root=Path.GetFullPath(Path.Combine(Application.dataPath,"../../../apps/web/public/unity"));
         Directory.CreateDirectory(root);
+        string variant=mobile?"trainex-mobile":"trainex";
+        string urlRoot="/unity/"+variant;
+        string manifestName=variant+"-manifest.json";
+        // Mobile builds are staged outside public and published only on success.
+        string staging=mobile?Path.GetFullPath(Path.Combine(Application.dataPath,"../Temp/TrainexMobile-"+Guid.NewGuid().ToString("N"))):null;
+        string output=mobile?Path.Combine(staging,variant):Path.Combine(root,variant);
+        if(mobile)Directory.CreateDirectory(staging);
+        var previousCompression=PlayerSettings.WebGL.compressionFormat;
+        var previousTextureTarget=EditorUserBuildSettings.webGLBuildSubtarget;
+        try {
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled; // Vite dev server: no compressed-file header requirements.
-        string output=Path.Combine(root,"trainex");
         var options=new BuildPlayerOptions {scenes=new[]{ScenePath}, locationPathName=output,
             target=BuildTarget.WebGL,options=cleanBuild ? BuildOptions.CleanBuildCache : BuildOptions.None};
-        var result=BuildPipeline.BuildPlayer(options);
+        if(mobile) {
+            options.extraScriptingDefines=new[]{"TRAINEX_MOBILE_WEB_BUILD"};
+            options.subtarget=(int)WebGLTextureSubtarget.ASTC;
+            EditorUserBuildSettings.webGLBuildSubtarget=WebGLTextureSubtarget.ASTC;
+        }
+        IsMobileWebBuild=mobile;
+        UnityEditor.Build.Reporting.BuildReport result;
+        try { result=BuildPipeline.BuildPlayer(options); }
+        finally { IsMobileWebBuild=false; }
         if(result.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded){
             Debug.LogError("TRAINEX Web build failed: "+result.summary.result);return;
         }
@@ -54,12 +76,12 @@ public static partial class TrainexSceneInstaller {
         if(string.IsNullOrEmpty(loader)||string.IsNullOrEmpty(data)||string.IsNullOrEmpty(framework)||string.IsNullOrEmpty(wasm)){
             Debug.LogError("TRAINEX build artifact naming differs: please inspect "+buildDir);return;}
         string q(string s)=>"\""+s.Replace("\\","\\\\").Replace("\"","\\\"")+"\"";
-        string manifest="{\n  \"root\": \"/unity/trainex\",\n"+
-            "  \"loaderUrl\": "+q("/unity/trainex/Build/"+loader)+",\n"+
-            "  \"dataUrl\": "+q("/unity/trainex/Build/"+data)+",\n"+
-            "  \"frameworkUrl\": "+q("/unity/trainex/Build/"+framework)+",\n"+
-            "  \"codeUrl\": "+q("/unity/trainex/Build/"+wasm)+",\n"+
-            "  \"streamingAssetsUrl\": \"/unity/trainex/StreamingAssets\"\n}\n";
+        string manifest="{\n  \"root\": "+q(urlRoot)+",\n"+
+            "  \"loaderUrl\": "+q(urlRoot+"/Build/"+loader)+",\n"+
+            "  \"dataUrl\": "+q(urlRoot+"/Build/"+data)+",\n"+
+            "  \"frameworkUrl\": "+q(urlRoot+"/Build/"+framework)+",\n"+
+            "  \"codeUrl\": "+q(urlRoot+"/Build/"+wasm)+",\n"+
+            "  \"streamingAssetsUrl\": "+q(urlRoot+"/StreamingAssets")+"\n}\n";
         // TRAINEX_SIM_DOWNLOAD_V1: fingerprint the exact four published startup files.
         string[] startupKeys = { "loaderUrl", "frameworkUrl", "dataUrl", "codeUrl" };
         string[] startupFiles = { loader, framework, data, wasm };
@@ -84,9 +106,38 @@ public static partial class TrainexSceneInstaller {
             manifest = manifest.Substring(0, manifest.Length - 1).TrimEnd() + ",\n  \"buildId\": " + q(buildId) + ",\n  \"assetBytes\": {" + sizes + "}\n}\n";
             Debug.Log("TRAINEX simulator download manifest: " + (totalStartupBytes / 1000000.0).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " MB, build " + buildId.Substring(0, 12));
         }
-        File.WriteAllText(Path.Combine(root,"trainex-manifest.json"),manifest);
-        Debug.Log("TRAINEX Web build complete: "+output);
-        Debug.Log("TRAINEX manifest written to "+Path.Combine(root,"trainex-manifest.json"));
+        if(mobile)PublishMobileBuild(output,root,variant,manifestName,manifest,staging);
+        else File.WriteAllText(Path.Combine(root,manifestName),manifest);
+        Debug.Log("TRAINEX Web build complete: "+Path.Combine(root,variant));
+        Debug.Log("TRAINEX manifest written to "+Path.Combine(root,manifestName));
+        } finally {
+            IsMobileWebBuild=false;
+            if(mobile) {
+                PlayerSettings.WebGL.compressionFormat=previousCompression;
+                EditorUserBuildSettings.webGLBuildSubtarget=previousTextureTarget;
+                // A failed publish/rollback keeps the staging folder for recovery.
+                if(Directory.Exists(staging) && !Directory.Exists(Path.Combine(staging,"previous")))
+                    try { Directory.Delete(staging,true); } catch(Exception e) { Debug.LogWarning("TRAINEX temporary mobile output retained: "+e.Message); }
+            }
+        }
+    }
+    static void PublishMobileBuild(string output,string root,string variant,string manifestName,string manifest,string staging) {
+        string destination=Path.Combine(root,variant), previous=Path.Combine(staging,"previous");
+        string meta=Path.Combine(root,manifestName);
+        byte[] oldManifest=File.Exists(meta)?File.ReadAllBytes(meta):null;
+        bool movedOld=false,movedNew=false;
+        try {
+            if(Directory.Exists(destination)){Directory.Move(destination,previous);movedOld=true;}
+            Directory.Move(output,destination);movedNew=true;
+            File.WriteAllText(meta,manifest);
+        } catch {
+            if(movedNew && Directory.Exists(destination))Directory.Move(destination,output);
+            if(movedOld && Directory.Exists(previous))Directory.Move(previous,destination);
+            if(oldManifest!=null)File.WriteAllBytes(meta,oldManifest);
+            else if(File.Exists(meta))File.Delete(meta);
+            throw;
+        }
+        if(movedOld)try{Directory.Delete(previous,true);}catch(Exception e){Debug.LogWarning("TRAINEX previous mobile build retained at "+previous+": "+e.Message);}
     }
 }
 #endif

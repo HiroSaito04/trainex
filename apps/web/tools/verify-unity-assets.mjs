@@ -28,10 +28,18 @@ function git(args){
   return r.status===0;
 }
 function main(){
-  const manifest=JSON.parse(fs.readFileSync(path.join(publicDir,"unity/trainex-manifest.json"),"utf8"));
+  verifyVariant("trainex");
+  const mobile=path.join(publicDir,"unity/trainex-mobile-manifest.json");
+  if(fs.existsSync(mobile))verifyVariant("trainex-mobile");
+  else if(fs.existsSync(path.join(publicDir,"unity/trainex-mobile")))throw new Error("Mobile build directory exists without manifest. Rebuild mobile.");
+  else console.log("TRAINEX mobile build not created yet.");
+}
+function verifyVariant(variant){
+  console.log("Checking "+variant);
+  const manifest=JSON.parse(fs.readFileSync(path.join(publicDir,"unity",variant+"-manifest.json"),"utf8"));
   const items=keys.map(key=>{
     const url=manifest[key];
-    if(typeof url!=="string" || !/^\/unity\/trainex\/Build\/[A-Za-z0-9_.-]+$/.test(url) || /\/\.{1,2}$/.test(url))throw new Error("Unexpected manifest URL: "+key);
+    if(typeof url!=="string" || !new RegExp("^/unity/"+variant+"/Build/[A-Za-z0-9_.-]+$").test(url) || /\/\.{1,2}$/.test(url))throw new Error("Unexpected manifest URL: "+key);
     const file=path.join(publicDir,url.slice(1));
     return {key,file,relative:path.relative(repo,file).split(path.sep).join("/"),expected:manifest.assetBytes?.[key],original:pointer(file)};
   });
