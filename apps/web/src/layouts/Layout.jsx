@@ -16,9 +16,29 @@ export default function Layout() {
   const [visitedSimulator, setVisitedSimulator] = useState(isSimulator);
   useEffect(() => { if (isSimulator) setVisitedSimulator(true); }, [isSimulator]);
   const readiness = useSyncExternalStore(subscribeShowcaseReadiness, getShowcaseReadiness, getShowcaseReadiness);
-  // No elapsed-time bypass: reveal only when the model has parsed and rendered.
-  // A real failure offers an explicit retry instead of silently revealing an empty model.
-  const waiting = isHome && readiness !== "ready";
+  // Offline access must never depend on an optional 3D homepage preview.
+  const [offline, setOffline] = useState(() => navigator.onLine === false);
+  const [skipPreview, setSkipPreview] = useState(false);
+  const [offerSkip, setOfferSkip] = useState(false);
+  useEffect(() => {
+    const check = () => setOffline(navigator.onLine === false);
+    window.addEventListener("online", check);
+    window.addEventListener("offline", check);
+    check();
+    return () => {
+      window.removeEventListener("online", check);
+      window.removeEventListener("offline", check);
+    };
+  }, []);
+  useEffect(() => {
+    if (!isHome) { setSkipPreview(false); setOfferSkip(false); }
+  }, [isHome]);
+  const waiting = isHome && readiness !== "ready" && readiness !== "failed" && !offline && !skipPreview;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setOfferSkip(true), 12000);
+    return () => clearTimeout(timer);
+  }, [waiting]);
 
   useEffect(() => {
     if (isHome && readiness === "ready") {
@@ -45,9 +65,9 @@ export default function Layout() {
       {waiting && (
         <div className="tx-home-ready-gate">
           <SplashScreen />
-          {readiness === "failed" && <div className="tx-home-load-failure" role="alert">
-            <p>Unable to open the train preview. Check your connection or graphics support.</p>
-            <button type="button" onClick={() => window.location.reload()}>Retry</button>
+          {offerSkip && <div className="tx-home-load-failure" role="status">
+            <p>The train preview is taking longer than expected.</p>
+            <button type="button" onClick={() => setSkipPreview(true)}>Continue to TRAINEX</button>
           </div>}
         </div>
       )}

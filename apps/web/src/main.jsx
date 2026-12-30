@@ -50,11 +50,9 @@ if (import.meta.env.DEV && "serviceWorker" in navigator) {
 // Production-only offline support. Run `npm run build` to generate /sw.js.
 // Development stays network-first so newly edited files are never served from an old cache.
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker
-      .register("/sw.js", { scope: "/" })
-      .catch((error) => {
-        console.warn("TRAINEX offline support could not be enabled:", error);
-      });
-  });
+  navigator.serviceWorker
+    .register("/sw.js", { scope: "/", updateViaCache: "none" })
+    .catch((error) => {
+      console.warn("TRAINEX offline support could not be enabled:", error);
+    });
 }

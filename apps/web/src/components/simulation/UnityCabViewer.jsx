@@ -368,6 +368,13 @@ const mobileRuntime = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent
   (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
 
+// TRAINEX_MOBILE_HIGH_CABIN_R2: budget in backing-buffer pixels, not geometry.
+function mobileCabinPixelRatio(nativeRatio, cssArea) {
+  const native = Number.isFinite(nativeRatio) && nativeRatio > 0 ? nativeRatio : 1;
+  const area = Number.isFinite(cssArea) && cssArea > 0 ? cssArea : 1;
+  return Math.min(native, 1.75, Math.sqrt(1400000 / area));
+}
+
 function abortCheck(signal) {
   if (signal.aborted) throw new DOMException("Download canceled", "AbortError");
 }
@@ -501,47 +508,64 @@ async function prepareCabAssets(plan, signal, onProgress, objectUrls) {
 }
 
 // TRAINEX_DOWNLOAD_FIRST_V2: inspect storage before enabling either action.
+async function saveCompletedCabManifest(manifest, plan) {
+  if (!plan.cache || plan.missing) throw new Error("Cannot mark an incomplete simulator as saved.");
+  const manifestUrl = new URL(mobileRuntime() ? "/unity/trainex-mobile-manifest.json" : "/unity/trainex-manifest.json", location.href).href;
+  const meta = await caches.open("trainex-unity-manifest-v1");
+  // Commit the manifest for the exact validated build, never an unfinished update.
+  await meta.put(manifestUrl, new Response(JSON.stringify(manifest), {
+    headers: {"Content-Type":"application/json", "X-Trainex-Build":manifest.buildId}
+  }));
+}
 async function inspectCabStorage(signal) {
   if (!globalThis.caches) throw new Error("Website storage is unavailable. Use HTTPS and enable browser storage.");
   const manifestUrl = new URL(mobileRuntime() ? "/unity/trainex-mobile-manifest.json" : "/unity/trainex-manifest.json", location.href).href;
   const meta = await caches.open("trainex-unity-manifest-v1");
-  let result;
+  let saved = null;
+  try {
+    const hit = await meta.match(manifestUrl);
+    if (hit) saved = await hit.json();
+  } catch (error) { console.warn("[TRAINEX 3D] Saved manifest unreadable", error); }
+  async function savedPlan() {
+    if (!saved) return null;
+    try {
+      const plan = await planCabDownload(saved, signal);
+      if (plan.cache && !plan.missing) return {manifest:saved, plan};
+    } catch (error) { abortCheck(signal); }
+    return null;
+  }
+  if (navigator.onLine === false) {
+    const complete = await savedPlan();
+    if (complete) return complete;
+    throw new Error("No complete 3D download is saved on this device. Reconnect and download it first. The 2D simulator is available offline.");
+  }
   const network = new AbortController();
   const cancel = () => network.abort();
-  signal.addEventListener("abort", cancel, { once: true });
-  const savedManifest = await meta.match(manifestUrl);
-  const timer = savedManifest ? setTimeout(cancel, 1600) : null;
+  signal.addEventListener("abort", cancel, {once:true});
+  const timer = setTimeout(cancel, saved ? 1600 : 10000);
   try {
     abortCheck(signal);
-    result = await fetch(manifestUrl, { cache: "no-cache", signal: network.signal });
+    const result = await fetch(manifestUrl, {cache:"no-cache", signal:network.signal});
     if (!result.ok || /text\/html/i.test(result.headers.get("Content-Type") || ""))
-      throw new Error("Invalid online simulator manifest");
-    if (savedManifest?.body) void savedManifest.body.cancel().catch(() => {});
-  } catch (err) {
-    abortCheck(signal);
-    result = savedManifest;
-    if (!result) {
-      if (mobileRuntime()) throw new Error("Mobile 3D build unavailable. Build/deploy TRAINEX Mobile Website, or use the 2D simulator.");
-      throw err;
+      throw new Error("Simulator manifest unavailable");
+    const manifest = await result.json();
+    const plan = await planCabDownload(manifest, signal);
+    if (!plan.cache) throw new Error("Browser storage is unavailable. Enable website storage before downloading the simulator.");
+    if (!plan.missing) {
+      try { await saveCompletedCabManifest(manifest, plan); }
+      catch (error) { console.warn("[TRAINEX 3D] Offline manifest save failed", error); }
     }
+    abortCheck(signal);
+    return {manifest, plan};
+  } catch (error) {
+    abortCheck(signal);
+    const complete = await savedPlan();
+    if (complete) return complete;
+    throw new Error("No complete saved 3D build is available. Reconnect and download the correct device build. " + String(error?.message ?? error));
   } finally {
     clearTimeout(timer);
     signal.removeEventListener("abort", cancel);
   }
-  if (!result.ok) throw new Error("Simulator manifest unavailable. Check your connection.");
-  const manifest = await result.json();
-  const plan = await planCabDownload(manifest, signal);
-  if (!plan.cache) throw new Error("Browser storage is unavailable. Enable website storage before downloading the simulator.");
-  if (!plan.missing) {
-    try {
-      const saved = await meta.match(manifestUrl);
-      const current = saved?.headers.get("X-Trainex-Build");
-      if (saved?.body) void saved.body.cancel().catch(() => {});
-      if (current !== manifest.buildId) await meta.put(manifestUrl, new Response(JSON.stringify(manifest), { headers: {"Content-Type":"application/json", "X-Trainex-Build":manifest.buildId} }));
-    } catch (err) { console.warn("[TRAINEX 3D] Offline manifest save failed",err); }
-  }
-  abortCheck(signal);
-  return { manifest, plan };
 }
 async function downloadCabFiles(plan, signal, onProgress) {
   let received = 0, lastPaint = 0;
@@ -652,7 +676,7 @@ export default function UnityCabViewer({
     setPhase("Checking saved simulator files…");
     let success = false;
     try {
-      const { plan } = await inspectCabStorage(controller.signal);
+      const { manifest, plan } = await inspectCabStorage(controller.signal);
       abortCheck(controller.signal);
       setStorageSize(plan.missing);
       if (plan.missing) {
@@ -662,6 +686,10 @@ export default function UnityCabViewer({
         });
         if (!approved) return;
         abortCheck(controller.signal);
+        try {
+          if (navigator.storage?.persist) await navigator.storage.persist();
+        } catch (error) { console.warn("[TRAINEX 3D] Persistent storage request unavailable", error); }
+        abortCheck(controller.signal);
         setPhase("Downloading simulator files…");
         setDownload({ total: plan.total, missing: plan.missing, received: 0, complete: false });
         await downloadCabFiles(plan, controller.signal, received => {
@@ -669,18 +697,20 @@ export default function UnityCabViewer({
         });
       }
       abortCheck(controller.signal);
-      const verified = await inspectCabStorage(controller.signal);
-      if (verified.plan.missing) throw new Error("Simulator files changed or were evicted during download. Please retry.");
+      // A deployment or network loss mid-download must not invalidate the exact build just saved.
+      const completePlan = await planCabDownload(manifest, controller.signal);
+      if (!completePlan.cache || completePlan.missing) throw new Error("Simulator files were evicted during download. Please retry.");
+      await saveCompletedCabManifest(manifest, completePlan);
+      const verified = {manifest, plan:completePlan};
+      abortCheck(controller.signal);
       success = true;
       savedPlan.current = verified;
       if (mounted.current) {
         setStorageSize(0);
         setStorageStatus("ready");
       }
-      // Retire only obsolete simulator builds after the replacement is fully saved.
-      try { for (const key of await caches.keys()) {
-        if (key.startsWith(downloadCachePrefix) && key !== verified.plan.cacheName) await caches.delete(key);
-      } } catch (err) { console.warn("[TRAINEX 3D] Old build housekeeping", err); }
+      // Keep other device builds and older downloads used by open tabs intact.
+      // Browser quota/eviction remains authoritative; never erase another build here.
     } catch (err) {
       if (mounted.current && !controller.signal.aborted) setError(String(err?.message ?? err));
     } finally {
@@ -987,12 +1017,18 @@ export default function UnityCabViewer({
           },
           // Unity manages the backing buffer at the browser’s native device pixel ratio.
           // Do not set devicePixelRatio=1 or manually resize the drawing buffer.
-          // TRAINEX_CABIN_MOBILE_GPU_BUDGET_V1 — dedicated mobile build
-          // Limit backing-buffer cost on high-DPR touch phones/tablets only.
-          ...((/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-              (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))
-              ? { devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.25) }
-              : {}),
+          // TRAINEX_MOBILE_HIGH_CABIN_R2: sharper cabin without native Retina cost.
+          // Use the larger of screen/viewport/canvas areas to leave room for rotation.
+          ...(mobileRuntime() ? {
+            devicePixelRatio: mobileCabinPixelRatio(
+              window.devicePixelRatio,
+              Math.max(
+                (window.screen?.width || 0) * (window.screen?.height || 0),
+                window.innerWidth * window.innerHeight,
+                canvas.clientWidth * canvas.clientHeight
+              )
+            )
+          } : {}),
           matchWebGLToCanvasSize: true,
         };
         cabLog("Creating Unity instance");
