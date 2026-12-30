@@ -7,7 +7,22 @@ namespace Trainex {
         static void Apply() {
 #if UNITY_WEBGL && !UNITY_EDITOR
             // Follow browser requestAnimationFrame timing, rather than imposing 45 FPS.
+#if TRAINEX_MOBILE_WEB_BUILD
+            Application.targetFrameRate = 30;
+            // Player-only settings. Do not write editor/project assets.
+            var pipeline=UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline
+                as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
+            if(pipeline!=null) {
+                pipeline.msaaSampleCount=2;
+                pipeline.shadowDistance=Mathf.Min(pipeline.shadowDistance,35f);
+                pipeline.mainLightShadowmapResolution=Mathf.Min(pipeline.mainLightShadowmapResolution,2048);
+                pipeline.additionalLightsShadowmapResolution=Mathf.Min(pipeline.additionalLightsShadowmapResolution,1024);
+                pipeline.shadowCascadeCount=2;
+                pipeline.cascade2Split=Mathf.Clamp(4.5f/pipeline.shadowDistance,.02f,.36f);
+            }
+#else
             Application.targetFrameRate = -1;
+#endif
 #endif
             // Full source texture mip levels and sharper oblique surfaces.
             // Respect the chosen quality profile; screen art keeps its own import settings.

@@ -208,12 +208,12 @@ namespace Trainex
                 if(a.GetComponent<Animator>() || a.GetComponent<Animation>() || a.GetComponent<Rigidbody>() || a.GetComponent<Joint>())return true;
             return false;
         }
-        static HashSet<UnityEngine.Object> SceneReferences(Scene scene)
+        static HashSet<UnityEngine.Object> SceneReferences(Scene scene, bool ignoreLodGroups=false)
         {
             var refs=new HashSet<UnityEngine.Object>();
             foreach(var root in scene.GetRootGameObjects()) foreach(var c in root.GetComponentsInChildren<Component>(true))
             {
-                if(!c || c is Transform || c is MeshFilter || c is MeshRenderer)continue;
+                if(!c || c is Transform || c is MeshFilter || c is MeshRenderer || (ignoreLodGroups && c is LODGroup))continue;
                 // Colliders, TMS and custom scripts may directly reference meshes.
                 using(var so=new SerializedObject(c))
                 {
@@ -299,7 +299,11 @@ namespace Trainex
             // A validation or importer failure must not stop an otherwise valid build.
             // All planned exclusions are validated before any mesh is detached.
             try {StripCabin(scene,cab);} catch(Exception e) {Debug.LogWarning("TRAINEX visibility optimization stopped: "+e.Message);}
-            try {OptimizeFoliage(scene,cab);} catch(Exception e) {Debug.LogWarning("TRAINEX foliage optimization stopped: "+e.Message);}
+            try {OptimizeFoliage(scene,cab);} catch(Exception e) { Debug.LogWarning("TRAINEX foliage optimization stopped: "+e.Message); }
+            if(global::TrainexSceneInstaller.IsMobileWebBuild) {
+                try { OptimizeMobileTrees(scene); }
+                catch(Exception e) { Debug.LogWarning("TRAINEX mobile tree LOD optimization stopped: "+e.Message); }
+            }
         }
         static float BoxDistanceSquared(Bounds a,Bounds b)
         {
@@ -346,10 +350,11 @@ namespace Trainex
                     string path=AssetDatabase.GetAssetPath(mesh);
                     if(!path.StartsWith("Assets/TRAINEX/Landscape3D/Grove_",StringComparison.Ordinal))continue;
                     float d2=RouteDistanceSquared(renderer.bounds,segments);
-                    int band=d2>=350f*350f?2:d2>=200f*200f?1:d2>=120f*120f?0:-1;
+                    bool mobile=global::TrainexSceneInstaller.IsMobileWebBuild;
+                    int band=mobile?(d2>=200f*200f?2:d2>=70f*70f?1:0):(d2>=350f*350f?2:d2>=200f*200f?1:d2>=120f*120f?0:-1);
                     if(band<0)continue;
-                    int stride=band==2?40:band==1?14:4;
-                    var lod=ThinQuads(mesh,stride,band==2?2.1f:band==1?1.7f:1.25f);
+                    int stride=mobile?(band==2?64:band==1?20:3):(band==2?40:band==1?14:4);
+                    var lod=ThinQuads(mesh,stride,mobile?(band==2?2.1f:band==1?1.65f:1.15f):(band==2?2.1f:band==1?1.7f:1.25f));
                     if(!lod)continue;
                     original+=(long)mesh.GetIndexCount(0)/3;reduced+=(long)lod.GetIndexCount(0)/3;
                     mf.sharedMesh=lod;bands[band]++;
@@ -387,13 +392,13 @@ namespace Trainex
                         path.StartsWith("Assets/TRAINEX/Environment/Trees/GeneratedV12Rocks/",StringComparison.Ordinal);
                     float distance=Mathf.Sqrt(RouteDistanceSquared(r.bounds,route));
                     if(terrain) simplified=CoarseGround(f,route);
-                    else if(rock && distance>=120f)
-                        simplified=ClusterRock(f,distance>=350f?.8f:distance>=200f?.38f:.18f);
+                    else if(rock && (global::TrainexSceneInstaller.IsMobileWebBuild || distance>=120f))
+                        simplified=ClusterRock(f,global::TrainexSceneInstaller.IsMobileWebBuild?(distance>=200f?1.0f:distance>=70f?.48f:.20f):(distance>=350f?.8f:distance>=200f?.38f:.18f));
                     if(!simplified)continue;
                     before+=(long)m.GetIndexCount(0)/3;after+=(long)simplified.GetIndexCount(0)/3;
                     f.sharedMesh=simplified;
                     if(terrain)ground++;
-                    else {rocks++;if(distance>=200f)r.shadowCastingMode=ShadowCastingMode.Off;}
+                    else {rocks++;if(global::TrainexSceneInstaller.IsMobileWebBuild || distance>=200f)r.shadowCastingMode=ShadowCastingMode.Off;}
                 }
                 // The existing authored tree LODs already keep detailed near trees.
                 // For distant silhouettes, turn off shadows and let Unity cull
@@ -405,11 +410,71 @@ namespace Trainex
                        !t.name.StartsWith("TXSilhouette_",StringComparison.Ordinal))continue;
                     var levels=lod.GetLODs();if(levels.Length!=1)continue;
                     foreach(var renderer in levels[0].renderers)if(renderer)renderer.shadowCastingMode=ShadowCastingMode.Off;
-                    levels[0].screenRelativeTransitionHeight=.004f;
+                    levels[0].screenRelativeTransitionHeight=global::TrainexSceneInstaller.IsMobileWebBuild?.012f:.004f;
                     lod.SetLODs(levels);trees++;
                 }
             }
             Debug.Log($"TRAINEX Ultra terrain/rock: {ground} ground meshes, {rocks} rock tiles, {trees} far tree LODs; {before:N0} -> {after:N0} triangles. Source geometry retained.");
+        }
+        // TRAINEX_MOBILE_WEB_BUILD_R1: use the existing authored low-detail trees.
+        // Only generated V6 tree mesh renderers are considered. Preserve every
+        // object/transform and skip externally referenced or ambiguous meshes.
+        static void OptimizeMobileTrees(Scene scene)
+        {
+            var refs=SceneReferences(scene,true);
+            var groups=new List<LODGroup>();
+            var lodUses=new Dictionary<Renderer,int>();
+            foreach(var go in scene.GetRootGameObjects())foreach(var lod in go.GetComponentsInChildren<LODGroup>(true))
+            {
+                groups.Add(lod);
+                foreach(var level in lod.GetLODs())foreach(var r in level.renderers)
+                    if(r){lodUses.TryGetValue(r,out int count);lodUses[r]=count+1;}
+            }
+            int reduced=0, skipped=0;long detachedIndices=0;
+            foreach(var lod in groups)
+            {
+                var t=lod.transform;
+                if(!t.parent || t.parent.name!="TRAINEX_Modular_TreesV5" ||
+                   !t.parent.parent || t.parent.parent.name!="TRAINEX_Landscape3D" ||
+                   !t.name.StartsWith("TXTree_",StringComparison.Ordinal) || !t.gameObject.activeInHierarchy)continue;
+                var levels=lod.GetLODs();
+                if(levels.Length!=2 || levels[0].renderers.Length!=2 || levels[1].renderers.Length!=2){skipped++;continue;}
+                bool safe=true;
+                var highs=new List<MeshFilter>();
+                foreach(var r in levels[0].renderers)
+                {
+                    var f=r?r.GetComponent<MeshFilter>():null;
+                    if(!f || !(r is MeshRenderer) || !f.sharedMesh || refs.Contains(f) || refs.Contains(r) ||
+                       refs.Contains(f.sharedMesh) || !lodUses.TryGetValue(r,out int uses) || uses!=1 ||
+                       (r.name!="DetailedBranches" && r.name!="LeafSprays") ||
+                       !r.transform.IsChildOf(t) ||
+                       !AssetDatabase.GetAssetPath(f.sharedMesh).StartsWith("Assets/TRAINEX/Environment/Trees/GeneratedV6/",StringComparison.Ordinal))
+                    {safe=false;break;}
+                    foreach(var c in r.GetComponents<Component>())
+                        if(!c || (!(c is Transform) && !(c is MeshFilter) && !(c is MeshRenderer)))safe=false;
+                    highs.Add(f);
+                }
+                foreach(var r in levels[1].renderers)
+                {
+                    var f=r?r.GetComponent<MeshFilter>():null;
+                    if(!f || !(r is MeshRenderer) || !f.sharedMesh || !r.enabled ||
+                       (r.name!="DistantTrunk" && r.name!="DistantCrown") ||
+                       !r.transform.IsChildOf(t) ||
+                       !AssetDatabase.GetAssetPath(f.sharedMesh).StartsWith("Assets/TRAINEX/Environment/Trees/GeneratedV6/",StringComparison.Ordinal))
+                        safe=false;
+                }
+                if(!safe){skipped++;continue;}
+                lod.SetLODs(new[]{new LOD(.012f,levels[1].renderers)});
+                foreach(var f in highs)
+                {
+                    for(int i=0;i<f.sharedMesh.subMeshCount;i++)detachedIndices+=f.sharedMesh.GetIndexCount(i);
+                    var r=f.GetComponent<MeshRenderer>();
+                    r.enabled=false;r.sharedMaterials=Array.Empty<Material>();f.sharedMesh=null;
+                }
+                foreach(var r in levels[1].renderers)r.shadowCastingMode=ShadowCastingMode.Off;
+                lod.RecalculateBounds();reduced++;
+            }
+            Debug.Log($"TRAINEX mobile authored tree LODs: {reduced} trees reduced, {skipped} retained; {detachedIndices/3:N0} high-detail triangle references detached. Actual asset savings depend on shared references.");
         }
         static Mesh CompactMesh(Mesh src,Vector3[] positions,Vector2[] uv,List<int> triangles,string suffix)
         {
@@ -454,7 +519,7 @@ namespace Trainex
                 // Near ground and all station vicinity stay full geometry.
                 // Only flatten the interiors of far grid tiles; keep skyline/edges.
                 float d=Mathf.Sqrt(RouteDistanceSquared(bounds,route));
-                int step=d>=350f?16:d>=200f?8:d>=120f?4:1;
+                int step=global::TrainexSceneInstaller.IsMobileWebBuild?(d>=100f?16:d>=35f?8:d>0.01f?4:1):(d>=350f?16:d>=200f?8:d>=120f?4:1);
                 for(int j=z;j<z1;j+=step)for(int i=x;i<x1;i+=step)
                 {
                     int a=Math.Min(i+step,x1),b=Math.Min(j+step,z1);
