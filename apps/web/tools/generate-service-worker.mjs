@@ -50,7 +50,7 @@ for (const file of files) {
 const revision = fingerprint.digest("hex").slice(0, 16);
 
 const serviceWorker = `/* Generated automatically by tools/generate-service-worker.mjs. */
-const CACHE_NAME = "trainex-precache-${revision}-incremental-v2";
+const CACHE_NAME = "trainex-precache-${revision}-offline-v3";
 const CACHE_PREFIX = "trainex-precache-";
 const PRECACHE_URLS = ${JSON.stringify(cacheUrls, null, 2)};
 const PRECACHE_PATHS = new Set(PRECACHE_URLS);
@@ -105,6 +105,17 @@ self.addEventListener("message", (event) => {
     event.ports[0]?.postMessage("TRAINEX_SAVED_ROUTE_V1");
   if (event.data === "TRAINEX_SAVED_ROUTE_CHECK_V2")
     event.ports[0]?.postMessage("TRAINEX_SAVED_ROUTE_V2");
+  if (event.data === "TRAINEX_OFFLINE_SHELL_CHECK_V1") {
+    event.waitUntil((async () => {
+      let ready = false;
+      try {
+        const cache = await caches.open(CACHE_NAME);
+        const keys = new Set((await cache.keys()).map(request => new URL(request.url).pathname));
+        ready = keys.has(HASH_INDEX) && PRECACHE_URLS.every(url => keys.has(new URL(url, self.location.origin).pathname));
+      } catch {}
+      event.ports[0]?.postMessage({type:"TRAINEX_OFFLINE_SHELL_V1", ready});
+    })());
+  }
 });
 
 self.addEventListener("fetch", (event) => {
@@ -166,14 +177,17 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (request.mode === "navigate") {
-    // Navigation fallback applies to SPA pages only, never to cached SVG objects.
+    // TRAINEX_OFFLINE_SHELL_V3: serve a coherent app version, online or offline.
+    // A newer worker installs independently; never mix a fresh index with old JS.
     event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const shell = await cache.match("/index.html");
+      if (shell) return shell;
       try {
         return await fetch(request);
       } catch (error) {
-        return await (await caches.open(CACHE_NAME)).match("/index.html") ||
-          new Response("TRAINEX is unavailable offline until its files have been saved.",
-            { status: 503, headers: { "Content-Type": "text/plain" } });
+        return new Response("TRAINEX is unavailable offline until its files have been saved. Reconnect and open the website once.",
+          { status: 503, headers: { "Content-Type": "text/plain" } });
       }
     })());
     return;
