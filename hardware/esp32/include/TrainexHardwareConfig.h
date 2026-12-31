@@ -4,7 +4,7 @@
 #ifndef TRAINEX_ENABLE_NETWORK
 #define TRAINEX_ENABLE_NETWORK 0
 #endif
-// Physical prototype scope: precisely seven normally-open switches to GND.
+// Physical prototype: eight normally-open switches to GND.
 // Inputs LOW=pressed using internal pull-ups. Other cab controls remain web-only.
 #define TRAINEX_PIN_LEFT_ENABLE 18
 #define TRAINEX_PIN_LEFT_OPEN   26
@@ -13,10 +13,12 @@
 #define TRAINEX_PIN_RIGHT_OPEN   25
 #define TRAINEX_PIN_RIGHT_CLOSE  33
 #define TRAINEX_PIN_VIGILANCE    23
+#ifndef TRAINEX_PIN_HORN
+#define TRAINEX_PIN_HORN         32
+#endif
 
-// Reserved AS5600 magnetic sensor for 13-notch handle; not installed yet.
-// Change ENABLE_AS5600 to 1 ONLY after the module and shaft magnet are installed.
-#define TRAINEX_ENABLE_AS5600 0
+// AS5600 enabled for 13-notch handle. Fit sensor and shaft magnet; calibrate neutral before use.
+#define TRAINEX_ENABLE_AS5600 1
 #define TRAINEX_AS5600_SDA 21
 #define TRAINEX_AS5600_SCL 22
 #define TRAINEX_AS5600_ADDRESS 0x36

@@ -9,9 +9,10 @@ constexpr ButtonDefinition kButtons[] = {
   {TRAINEX_PIN_RIGHT_ENABLE,  "Right Enable", "DOOR_ENABLE_RIGHT",     nullptr},
   {TRAINEX_PIN_RIGHT_OPEN,    "Right Open",   "DOORS_OPEN",            "RIGHT"},
   {TRAINEX_PIN_RIGHT_CLOSE,   "Right Close",  "DOORS_CLOSE",           "RIGHT"},
-  {TRAINEX_PIN_VIGILANCE,     "Vigilance",    "VIGILANCE_ACKNOWLEDGE", nullptr}
+  {TRAINEX_PIN_VIGILANCE,     "Vigilance",    "VIGILANCE_ACKNOWLEDGE", nullptr},
+  {TRAINEX_PIN_HORN,          "Horn",         "HORN",                  nullptr}
 };
-static_assert(sizeof(kButtons)/sizeof(kButtons[0]) == 7, "Requires 7 physical buttons");
+static_assert(sizeof(kButtons)/sizeof(kButtons[0]) == 8, "Requires 8 physical buttons");
 }
 const ButtonDefinition* ButtonManager::definitions() { return kButtons; }
 size_t ButtonManager::count() { return sizeof(kButtons)/sizeof(kButtons[0]); }

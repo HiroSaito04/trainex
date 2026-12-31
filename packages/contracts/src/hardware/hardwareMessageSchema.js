@@ -1,6 +1,6 @@
 import { HARDWARE_CONTROL_IDS } from './hardwareControlIds.js';
 const DOOR_SIDES = new Set(['LEFT','RIGHT']);
-const ACTIVE_PHYSICAL_IDS = new Set(['MASTER_HANDLE','DOOR_ENABLE_LEFT','DOOR_ENABLE_RIGHT','DOORS_OPEN','DOORS_CLOSE','VIGILANCE_ACKNOWLEDGE']);
+const ACTIVE_PHYSICAL_IDS = new Set(['MASTER_HANDLE','DOOR_ENABLE_LEFT','DOOR_ENABLE_RIGHT','DOORS_OPEN','DOORS_CLOSE','VIGILANCE_ACKNOWLEDGE','HORN']);
 const DETENTS = new Set(['EB','B7','B6','B5','B4','B3','B2','B1','N','P1','P2','P3','P4']);
 export function validateHardwareInput(event) {
   if (!event || typeof event !== 'object' || Array.isArray(event))

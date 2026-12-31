@@ -1,6 +1,6 @@
 import {MASTER_HANDLE_POSITIONS,HARDWARE_CONTROL_IDS} from '@trainex/contracts';
 import {validSessionId} from '../authentication/sessionAuthentication.js';
-const controls = new Set(['MASTER_HANDLE','DOOR_ENABLE_LEFT','DOOR_ENABLE_RIGHT','DOORS_OPEN','DOORS_CLOSE','VIGILANCE_ACKNOWLEDGE']);
+const controls = new Set(['MASTER_HANDLE','DOOR_ENABLE_LEFT','DOOR_ENABLE_RIGHT','DOORS_OPEN','DOORS_CLOSE','VIGILANCE_ACKNOWLEDGE','HORN']);
 const sideValues = new Set(['LEFT','RIGHT']);
 const isDoorCommand = id => id === HARDWARE_CONTROL_IDS.DOORS_OPEN || id === HARDWARE_CONTROL_IDS.DOORS_CLOSE;
 export function validateDeviceInput(msg, deviceId) {
