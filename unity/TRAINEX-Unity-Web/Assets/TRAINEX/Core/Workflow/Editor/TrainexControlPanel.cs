@@ -50,11 +50,16 @@ public class TrainexControlPanel : EditorWindow {
         using(new EditorGUI.DisabledScope(!Ready())){
             EditorGUILayout.LabelField("Daily workflow",EditorStyles.boldLabel);
             ActionButton("Save scene",Trainex.Modular.SaveScene.Apply);
-            cleanWebBuild=EditorGUILayout.ToggleLeft("Clean build (full rebuild)",cleanWebBuild);
-            EditorGUILayout.HelpBox("One WebGL build. Installed optimization callbacks run automatically. Uncheck clean build for faster incremental builds.",MessageType.None);
-            ActionButton("Build website",()=>{
+            cleanWebBuild=EditorGUILayout.ToggleLeft("Clean desktop build (full rebuild)",cleanWebBuild);
+            EditorGUILayout.HelpBox("Desktop and mobile builds are independent. The clean toggle applies only to desktop; mobile always performs a clean build. Installed optimization callbacks run automatically.",MessageType.None);
+            ActionButton("Build Desktop Website",()=>{
                 string message=cleanWebBuild?"Clean and rebuild the current WebGL simulator?":"Build the current WebGL simulator incrementally?";
                 if(EditorUtility.DisplayDialog("TRAiNEX",message,"Build","Cancel"))TrainexSceneInstaller.BuildWebWithOptions(cleanWebBuild);
+            });
+            // TRAINEX_MOBILE_BUILD_CONTROL_PANEL_R1
+            ActionButton("Build Mobile Website (Clean)",()=>{
+                if(EditorUtility.DisplayDialog("TRAiNEX","Clean and rebuild the mobile WebGL simulator? Existing desktop build files are not targeted.","Build","Cancel"))
+                    TrainexSceneInstaller.BuildMobileWebsite();
             });
             EditorGUILayout.Space();
             // TRAINEX_CENTRAL_ACTIONS_V1

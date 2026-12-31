@@ -21,6 +21,7 @@ namespace Trainex.Modular {
      Button("Reduce cabin glare",CabinInteriorUpgrade.Glare);
      Button("Repair cabin wall seams",CabinInteriorUpgrade.Repair);
      Button("Apply full cabin interior upgrade",CabinInteriorUpgrade.Apply);
+     Button("Apply door and MCRB button design",global::Trainex.EditorTools.TrainexCabButtonStyleUpgrade.ApplyFromMenu);
      
      Button("Audit cabin interior (read-only)",CabinInteriorUpgrade.AuditOnly);
    }
@@ -38,6 +39,9 @@ namespace Trainex.Modular {
    EditorGUILayout.LabelField("Material library",EditorStyles.boldLabel);
    Button("Audit materials and texture dependencies (read-only)",MaterialLibrary.Audit);
    Button("Archive verified unused legacy materials",MaterialLibrary.Archive);
+   EditorGUILayout.LabelField("Project maintenance",EditorStyles.boldLabel);
+   Button("Audit Unity project clutter (read-only)",ProjectMaintenance.Audit);
+   Button("Archive verified Unity project clutter",ProjectMaintenance.Archive);
    lighting=EditorGUILayout.Foldout(lighting,"Lighting",true);
    if(lighting){Button("Apply Lighting",Lighting.Apply);Button("Apply cabin contrast lighting",Lighting.ApplyCabinContrast);}
    camera=EditorGUILayout.Foldout(camera,"Camera",true);
