@@ -16,7 +16,6 @@ public static partial class TrainexSceneInstaller {
     public static void BuildWeb() { BuildWebWithOptions(false); }
     // TRAINEX_MOBILE_WEB_BUILD_R1
     internal static bool IsMobileWebBuild { get; private set; }
-    [MenuItem("TRAINEX/Build Mobile Website (Clean)")]
     public static void BuildMobileWebsite() { BuildWebWithOptions(true, true); }
     public static void BuildWebWithOptions(bool cleanBuild) { BuildWebWithOptions(cleanBuild, false); }
     private static void BuildWebWithOptions(bool cleanBuild, bool mobile) {
