@@ -1,4 +1,5 @@
 import SimulatorOverlay from "./SimulatorOverlay.jsx";
+import TechPopupPanel from "../common/TechPopupPanel.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { serializeUnityState } from "./unityState.js";
 import {
@@ -749,7 +750,15 @@ export default function UnityCabViewer({
   const pendingStart = useRef(false);
   const [phase, setPhase] = useState("Ready to launch");
   const [progress, setProgress] = useState(0);
-  const [error, setError] = useState("");
+  // A new notice object even for repeated identical messages; one timer per notice.
+  const [simNotice, setSimNotice] = useState(null);
+  const error = simNotice?.message || "";
+  const setError = useMemo(() => message => setSimNotice(message ? {message} : null), []);
+  useEffect(() => {
+    if (!simNotice) return;
+    const timer = setTimeout(() => setSimNotice(current => current === simNotice ? null : current), 5000);
+    return () => clearTimeout(timer);
+  }, [simNotice]);
   const [loaded, setLoaded] = useState(false);
   // TRAINEX cabin PA v3: Unity emits ready only after its splash and first frame.
   const [sceneReady, setSceneReady] = useState(false);
@@ -1314,10 +1323,16 @@ export default function UnityCabViewer({
           onAction={invoke}
           viewport={viewport}
         />
-        {error && (!loaded || viewport.expanded) && (
-          <div className="t3d-stage-error" role="alert">
-            {error}
-          </div>
+        {error && (
+          <section className="t3d-stage-error tx-sim-notice" role="alert" aria-atomic="true">
+            <div className="tx-sim-notice-copy">
+              <small>SIMULATOR NOTICE</small>
+              <p>{error}</p>
+            </div>
+            <button type="button" className="tx-sim-notice-close" aria-label="Dismiss simulator notice"
+              onPointerDown={event => event.stopPropagation()}
+              onClick={event => { event.stopPropagation(); setError(""); }}>×</button>
+          </section>
         )}
 
         <MobileCameraControls
@@ -1376,14 +1391,7 @@ export default function UnityCabViewer({
           </div>
         )}
       </div>
-      {error && (
-        <p
-          role="alert"
-          style={{ color: "var(--cab-loading-error)", padding: "0 12px 12px" }}
-        >
-          {error}
-        </p>
-      )}
+      {/* R7: simulator notices render only inside the stage. */}
     </section>
   );
 }

@@ -33,6 +33,8 @@ namespace Trainex {
         readonly List<Pose> masterPoses = new List<Pose>();
         Transform masterReferenceParent;
         Vector3 masterReferenceOriginalLocalPosition;
+        Vector3 masterLocalAxis = Vector3.right;
+        float lastAppliedMasterAngle = float.NaN;
         bool initialized;
         float currentTravel;
         float targetTravel;
@@ -82,18 +84,32 @@ namespace Trainex {
             // TRAINEX_SIM_MOVING_DETAILS_V1: compatibility for already-saved panel roots
             // created as stage siblings by older editor tools. Do not reparent or double-move.
             RegisterLegacyCabinDetails();
-            if (masterReference != null) {
+            // TRAINEX rigid master joint: the imported cylinder axis is local X.
+            // All nine authored moving parts are siblings under Master_Control_Handle.
+            // Rotate in that common coordinate system, NOT separate world poses under
+            // a non-uniformly scaled parent. Rediscover siblings in old saved scenes.
+            if (masterReference != null && masterReference.parent != null &&
+                masterReference.parent.name == "Master_Control_Handle" &&
+                masterReference.name == "02_Moving_Master_Handle__Lower_Pivot_Housing") {
                 masterReferenceParent = masterReference.parent;
                 masterReferenceOriginalLocalPosition = masterReference.localPosition;
-            }
-            if (masterParts != null) foreach (Transform part in masterParts) {
-                if (part == null) continue;
-                masterPoses.Add(new Pose {
-                    node = part,
-                    originalLocalPosition = part.localPosition,
-                    originalLocalRotation = part.localRotation
-                });
-            }
+                masterLocalAxis = (masterReference.localRotation * Vector3.right).normalized;
+                Transform neck = masterReferenceParent.Find("02_Moving_Master_Handle__Tapered_Grip_Neck");
+                if (neck != null) {
+                    Vector3 radial = neck.localPosition - masterReferenceOriginalLocalPosition;
+                    Vector3 tangent = masterReferenceParent.TransformVector(Vector3.Cross(masterLocalAxis, radial));
+                    Vector3 forward = trainDirection.sqrMagnitude > .01f ? trainDirection.normalized : Vector3.right;
+                    if (Vector3.Dot(tangent, forward) < 0f) masterLocalAxis = -masterLocalAxis;
+                    foreach (Transform part in masterReferenceParent) {
+                        if (!part.name.StartsWith("02_Moving_Master_Handle__", StringComparison.Ordinal)) continue;
+                        masterPoses.Add(new Pose {
+                            node = part, originalLocalPosition = part.localPosition,
+                            originalLocalRotation = part.localRotation
+                        });
+                    }
+                    Debug.Log("TRAINEX: rigid local master joint bound to " + masterPoses.Count + " moving meshes.");
+                } else Debug.LogWarning("TRAINEX: master neck missing; visual movement disabled to avoid separation.");
+            } else Debug.LogWarning("TRAINEX: master reference hierarchy unverified; visual movement disabled.");
             InitializeTrackRoute();
         }
 
@@ -361,20 +377,17 @@ namespace Trainex {
             // Faster master feedback, independent of train travel smoothing.
             currentMasterAngle = Mathf.Lerp(currentMasterAngle, targetMasterAngle, 1f - Mathf.Exp(-22f * Time.deltaTime));
             if (masterReferenceParent == null || masterPoses.Count == 0) return;
-            Vector3 pivotWorld = masterReferenceParent.TransformPoint(masterReferenceOriginalLocalPosition);
-            Vector3 rotationAxis = masterRotationAxis.sqrMagnitude > .01f ? masterRotationAxis.normalized : Vector3.forward;
-            // Positive notch must move the raised grip toward the front window.
-            Vector3 forward=trainDirection.sqrMagnitude>.01f ? trainDirection.normalized : Vector3.right;
-            if(Vector3.Dot(Vector3.Cross(rotationAxis,Vector3.up),forward)<0f) rotationAxis=-rotationAxis;
-            Quaternion turn = Quaternion.AngleAxis(currentMasterAngle, trackRotation * rotationAxis);
-            // Rotate ONLY the nine original handle meshes IN PLACE at runtime.
-            // Mesh assets and original parent/child hierarchy are never changed.
+            if (Mathf.Abs(currentMasterAngle-targetMasterAngle)<.001f) currentMasterAngle=targetMasterAngle;
+            if (currentMasterAngle == lastAppliedMasterAngle) return;
+            lastAppliedMasterAngle = currentMasterAngle;
+            Quaternion turn = Quaternion.AngleAxis(currentMasterAngle, masterLocalAxis);
+            // One rigid transform in the shared parent space. The cab parent carries
+            // the assembly along the track, so no world-space correction is needed.
             foreach (Pose p in masterPoses) {
-                if (p.node == null || p.node.parent == null) continue;
-                Vector3 baseWorldPosition = p.node.parent.TransformPoint(p.originalLocalPosition);
-                Quaternion baseWorldRotation = p.node.parent.rotation * p.originalLocalRotation;
-                p.node.position = pivotWorld + turn * (baseWorldPosition - pivotWorld);
-                p.node.rotation = turn * baseWorldRotation;
+                if (p.node == null || p.node.parent != masterReferenceParent) continue;
+                p.node.localPosition = masterReferenceOriginalLocalPosition +
+                    turn * (p.originalLocalPosition-masterReferenceOriginalLocalPosition);
+                p.node.localRotation = turn * p.originalLocalRotation;
             }
         }
     }

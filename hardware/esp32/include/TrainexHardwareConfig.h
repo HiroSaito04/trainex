@@ -24,10 +24,10 @@
 #define TRAINEX_AS5600_ADDRESS 0x36
 // Read RAW at physical neutral first; -1 blocks all uncalibrated handle commands.
 #ifndef TRAINEX_AS5600_NEUTRAL_RAW
-#define TRAINEX_AS5600_NEUTRAL_RAW -1
+#define TRAINEX_AS5600_NEUTRAL_RAW 3370
 #endif
 #ifndef TRAINEX_AS5600_REVERSE
-#define TRAINEX_AS5600_REVERSE 0
+#define TRAINEX_AS5600_REVERSE 1
 #endif
 #ifndef TRAINEX_AS5600_TOLERANCE_DEG
 #define TRAINEX_AS5600_TOLERANCE_DEG 5.0f

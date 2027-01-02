@@ -72,3 +72,11 @@
       inset 0 0 0 3px var(--sim-bezel-inner);
   }
 }
+
+/* TRAINEX_FRAME_R3 */
+.t3d-stage,.t2d-shared-stage {--sim-bezel-edge:#e4e4e4;--sim-bezel-mid:#888;--sim-bezel-dark:#3b3b3b;--sim-bezel-inner:#1c1c1c}
+.t3d-stage::after,.t2d-shared-stage::after {
+  background:linear-gradient(135deg,#e4e4e4,#686868) top left/14px 3px no-repeat,linear-gradient(225deg,#e4e4e4,#686868) top right/14px 3px no-repeat,linear-gradient(45deg,#686868,#e4e4e4) bottom left/14px 3px no-repeat,linear-gradient(315deg,#686868,#e4e4e4) bottom right/14px 3px no-repeat;
+  box-shadow:inset 0 0 0 1px #e4e4e4,inset 0 0 0 3px #737373,inset 0 0 0 4px #292929,inset 0 0 0 5px #b1b1b1;
+}
+@media(max-width:600px){.t3d-stage::after,.t2d-shared-stage::after{box-shadow:inset 0 0 0 1px #ddd,inset 0 0 0 2px #777,inset 0 0 0 3px #292929}}

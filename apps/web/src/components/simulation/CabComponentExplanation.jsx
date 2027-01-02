@@ -5,7 +5,7 @@ import { CAB_COMPONENT_BY_ID } from "@trainex/contracts";
 export default function CabComponentExplanation({ selection, onClose }) {
   useEffect(() => {
     if (!selection) return;
-    const timeout = setTimeout(onClose, 6500);
+    const timeout = setTimeout(onClose, 5000);
     return () => clearTimeout(timeout);
   }, [selection, onClose]);
   const component = CAB_COMPONENT_BY_ID[selection?.id];
