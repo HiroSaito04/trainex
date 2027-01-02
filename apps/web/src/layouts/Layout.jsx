@@ -5,6 +5,7 @@ import NavBar from "../components/common/NavBar.jsx";
 import Footer from "../components/common/Footer.jsx";
 import ScrollToTop from "../components/common/ScrollToTop.jsx";
 import SplashScreen from "../components/common/SplashScreen.jsx";
+import TechPopupPanel from "../components/common/TechPopupPanel.jsx";
 import { getShowcaseReadiness, subscribeShowcaseReadiness } from "../components/home/trainShowcaseReadiness.js";
 import "./HomeStartupGate.css";
 import SimulatorsPage from "../pages/SimulatorsPage.jsx";
@@ -65,10 +66,7 @@ export default function Layout() {
       {waiting && (
         <div className="tx-home-ready-gate">
           <SplashScreen />
-          {offerSkip && <div className="tx-home-load-failure" role="status">
-            <p>The train preview is taking longer than expected.</p>
-            <button type="button" onClick={() => setSkipPreview(true)}>Continue to TRAINEX</button>
-          </div>}
+          {offerSkip && <TechPopupPanel className="tx-home-load-failure" title="TRAINEX · LOADING" message="The train preview is taking longer than expected." actionLabel="Continue to TRAINEX" onAction={() => setSkipPreview(true)} />}
         </div>
       )}
     </>

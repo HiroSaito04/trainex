@@ -17,6 +17,6 @@ public:
   static size_t count();
 private:
   struct ButtonState { bool stableHigh; bool pendingHigh; uint32_t changedAt; };
-  ButtonState state_[7] = {};
+  ButtonState state_[8] = {};
 };
 }

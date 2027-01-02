@@ -13,6 +13,8 @@ export class InputManager {
   #queue = createInputEventQueue();
   #sequences = createSequenceTracker();
   #dispatcher;
+  #hornTimer = null;
+  #hornGeneration = 0;
 
   constructor({ dispatchCommand, getSessionId }) {
     if (typeof getSessionId !== 'function')
@@ -51,7 +53,21 @@ export class InputManager {
       this.#sequences.commit(command);
       // Do not pass transport-only details to the engine.
       const { type, value, source, sessionId } = command;
-      return this.#dispatcher.dispatch({ type, value, source, sessionId });
+      const result = await this.#dispatcher.dispatch({ type, value, source, sessionId });
+      if (type === 'HORN_SET' && result.accepted) {
+        clearTimeout(this.#hornTimer);
+        const generation = ++this.#hornGeneration;
+        if (source === 'hardware' && value === true) {
+          // Physical press-only protocol: bounded horn pulse, never a stuck horn.
+          this.#hornTimer = setTimeout(() => {
+            this.#queue.enqueue(async () => {
+              if (generation !== this.#hornGeneration || this.#getSessionId() !== sessionId) return;
+              await this.#dispatcher.dispatch({type:'HORN_SET',value:false,source:'hardware',sessionId});
+            }).catch(console.warn);
+          }, 500);
+        }
+      }
+      return result;
     });
   }
 

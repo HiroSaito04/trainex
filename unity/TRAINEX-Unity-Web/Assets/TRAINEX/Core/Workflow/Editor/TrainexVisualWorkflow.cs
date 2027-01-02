@@ -22,6 +22,7 @@ namespace Trainex.Modular {
      Button("Repair cabin wall seams",CabinInteriorUpgrade.Repair);
      Button("Apply full cabin interior upgrade",CabinInteriorUpgrade.Apply);
      Button("Apply door and MCRB button design",global::Trainex.EditorTools.TrainexCabButtonStyleUpgrade.ApplyFromMenu);
+     Button("Apply master handle joint and green horn",global::Trainex.EditorTools.TrainexMasterHornRefinement.Queue);
      
      Button("Audit cabin interior (read-only)",CabinInteriorUpgrade.AuditOnly);
    }

@@ -28,6 +28,10 @@ export default function HardwarePage() {
         <HardwareSessionControls />
         <ConnectionStatus />
       </div>
+      <section className="panel card-stack">
+        <h2>Physical controls</h2>
+        <p>Master Control Handle (AS5600, calibration required), left and right door enable/open/close, vigilance acknowledge and horn pushbutton. The horn produces a short simulator audio pulse.</p>
+      </section>
       <section>
         <h2>Connection methods</h2>
         <div className="tx-hardware-grid">

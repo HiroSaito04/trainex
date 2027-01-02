@@ -241,3 +241,11 @@ html[data-theme="dark"] .t2d-cab-viewer .t2d-shared-stage {background:linear-gra
   .trainex-simulator-2d .t2d-shared-stage .t3d-session-drawer .trainex-help-switches {gap:3px;margin:0;padding:0;}
   .trainex-simulator-2d .t2d-shared-stage .t2d-zoom-controls {gap:2px;padding:2px;}
 }
+
+/* TRAINEX_POPUP_R3 */
+.trainex-simulator-2d .t2d-part-notice {
+ color:#f1f1f1;
+ background:repeating-linear-gradient(0deg,#ffffff04 0 1px,transparent 1px 5px),linear-gradient(155deg,#333,#1b1b1b);
+}
+.trainex-simulator-2d .t2d-part-notice::before {border-color:#a9a9a9}
+.trainex-simulator-2d .t2d-part-notice.is-warning::before {border-color:#d3b06b}

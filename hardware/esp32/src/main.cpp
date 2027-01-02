@@ -21,7 +21,7 @@ void onPaired() {
 }
 void setup() {
   Serial.begin(115200); delay(250);
-  Serial.println("TRAINEX 7-button hardware architecture | GPIO active LOW");
+  Serial.println("TRAINEX 8-button hardware architecture | GPIO active LOW");
   buttons.begin();
   handle.begin();
   trainexLink.begin(onPaired);

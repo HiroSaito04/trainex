@@ -22,10 +22,10 @@ function HitGeometry({shape,...rest}){
 /** Details are an inline information card normally, and a temporary toast in fullscreen. */
 function CabPartNotice({selection,onDismiss,autoDismiss=false}){
   useEffect(()=>{
-    if(!selection||!autoDismiss)return undefined;
-    const timeout=setTimeout(onDismiss,8500);
+    if(!selection)return undefined;
+    const timeout=setTimeout(onDismiss,5000);
     return ()=>clearTimeout(timeout);
-  },[selection,onDismiss,autoDismiss]);
+  },[selection,onDismiss]);
   if(!selection)return null;
   return <aside className="t2d-part-notice" role="status" aria-live="polite" aria-atomic="true">
     <div className="t2d-part-copy">
@@ -122,16 +122,25 @@ export default function CabViewer({state,ready,controls,selection,onInspect:insp
   const contextGuide=useMemo(()=>contextualDriverGuide({state,sessionStatus,ready}),
     [state.speed,state.masterHandle,state.emergencyBrake,state.emergencyBrakeReleasing,state.vigilanceTrip,state.doorState,state.allDoorsClosed,state.leftDoorState,state.rightDoorState,state.leftDoorEnabled,state.rightDoorEnabled,sessionStatus,ready]);
   const guide=guideOverride || (contextGuide.key===dismissedContextKey?null:contextGuide);
+  // A dismissed context may reappear only after a genuine context transition.
+  useEffect(()=>setDismissedContextKey(null),[contextGuide.key,sessionId]);
+  const [layerNoticeDismissed,setLayerNoticeDismissed]=useState(false);
+  useEffect(()=>setLayerNoticeDismissed(false),[layerBindingUnavailable,svgUrl]);
+  useEffect(()=>{
+    if(!layerBindingUnavailable||layerNoticeDismissed)return undefined;
+    const timer=setTimeout(()=>setLayerNoticeDismissed(true),5000);
+    return ()=>clearTimeout(timer);
+  },[layerBindingUnavailable,layerNoticeDismissed,svgUrl]);
   const url=loadError?bundledCabSvg:svgUrl;
   const orderedParts=useMemo(()=>[...CAB_PARTS].sort((a,b)=>{
     const area=part=>{const bounds=partBounds(layerBounds[part.id]??part.shape);return bounds.w*bounds.h;};
     return area(b)-area(a); // Larger panels below their individual buttons.
   }),[layerBounds]);
-  const showNotices=layerBindingUnavailable||((sessionStatus==='RUNNING'||sessionStatus==='PAUSED')&&((guideEnabled&&!!guide)||(explanationsEnabled&&!!selection)));
+  const showNotices=(layerBindingUnavailable&&!layerNoticeDismissed)||((sessionStatus==='RUNNING'||sessionStatus==='PAUSED')&&((guideEnabled&&!!guide)||(explanationsEnabled&&!!selection)));
   const renderNotices=(floating=false)=><>
     {explanationsEnabled&&<CabPartNotice selection={selection} onDismiss={onDismiss} autoDismiss={floating}/>}
     {guideEnabled&&<CabGuideNotice guide={guide} onDismiss={dismissGuide}/>}
-    {layerBindingUnavailable&&<aside className="t2d-part-notice is-warning" role="alert"><div className="t2d-part-copy"><h3>SVG layer controls unavailable</h3><p>The new cabin SVG could not be verified. Controls are disabled until the matching artwork loads.</p></div></aside>}
+    {layerBindingUnavailable&&!layerNoticeDismissed&&<aside className="t2d-part-notice is-warning" role="alert"><div className="t2d-part-copy"><h3>SVG layer controls unavailable</h3><p>The new cabin SVG could not be verified. Controls are disabled until the matching artwork loads.</p></div><button type="button" className="t2d-notice-dismiss" aria-label="Dismiss artwork notice" onClick={()=>setLayerNoticeDismissed(true)}>×</button></aside>}
   </>;
 
   useEffect(()=>()=>{if(pressTimeoutRef.current)clearTimeout(pressTimeoutRef.current);},[]);
@@ -192,19 +201,24 @@ export default function CabViewer({state,ready,controls,selection,onInspect:insp
     });
     return ()=>{controller.abort();artDocumentRef.current=null;host.replaceChildren();};
   },[url]);
-  useEffect(()=>{
-    if(!guideOverride)return undefined;
-    const timeout=setTimeout(()=>setGuideOverride(null),8500);
-    return ()=>clearTimeout(timeout);
-  },[guideOverride]);
+  // R7: guide expiry is handled by the visible-notice timer below.
 
   const showGuide=useCallback(next=>{
     if(next&&guideEnabled)setGuideOverride({...next,instance:Date.now()});
   },[guideEnabled]);
   const dismissGuide=useCallback(()=>{
-    if(guideOverride)setGuideOverride(null);
-    else setDismissedContextKey(contextGuide.key);
-  },[guideOverride,contextGuide.key]);
+    setDismissedContextKey(contextGuide.key);
+    setGuideOverride(null);
+  },[contextGuide.key]);
+  const dismissGuideRef=useRef(dismissGuide);
+  dismissGuideRef.current=dismissGuide;
+  // Stable token: simulation ticks recreate context objects, not notice events.
+  const guideToken=guideOverride || guide?.key || null;
+  useEffect(()=>{
+    if(!guideEnabled||!guideToken||!['RUNNING','PAUSED'].includes(sessionStatus))return undefined;
+    const timer=setTimeout(()=>dismissGuideRef.current(),5000);
+    return ()=>clearTimeout(timer);
+  },[guideEnabled,guideToken,sessionStatus]);
   const pulse=useCallback(id=>{
     setPressed(id);
     if(pressTimeoutRef.current)clearTimeout(pressTimeoutRef.current);

@@ -94,18 +94,21 @@ void TrainexLink::poll(uint32_t now) {
 }
 }
 
-#else // Serial-only bench build: no network libraries, no credentials required.
+#else // USB serial build: no network libraries, no credentials required.
 namespace trainex {
+namespace { uint32_t serialSequence = 0; }
 void TrainexLink::begin(PairedCallback /*onPaired*/) {
   Serial.println("TRAINEX BENCH MODE: no Wi-Fi or relay required");
   Serial.println("Each button should print once per press; release is silent.");
 }
 void TrainexLink::poll(uint32_t /*now*/) {}
 void TrainexLink::sendButton(const char* id, const char* side) {
-  Serial.printf("BUTTON %s %s (bench)\n", id, side ? side : "true");
+  Serial.printf("{\"type\":\"input\",\"controlId\":\"%s\",\"sequence\":%lu,\"value\":", id, (unsigned long)serialSequence++);
+  if (side) Serial.printf("\"%s\"", side); else Serial.print("true");
+  Serial.println("}");
 }
 void TrainexLink::sendMaster(const char* notch) {
-  Serial.printf("MASTER_HANDLE %s (bench)\n", notch);
+  Serial.printf("{\"type\":\"input\",\"controlId\":\"MASTER_HANDLE\",\"sequence\":%lu,\"value\":\"%s\"}\n", (unsigned long)serialSequence++, notch);
 }
 } // namespace trainex
 #endif

@@ -41,12 +41,19 @@ namespace Trainex {
             // could enlarge it across adjacent buttons. Bound it to the actual moving cap.
             var box=GetComponent<BoxCollider>();
             var mesh=movingCap!=null && movingCap!=transform ? movingCap.GetComponent<MeshFilter>() : null;
+            // The mushroom visual is a child of the original animated cap. Keep
+            // the original command binding, but fit the hit target to the visible cap.
+            if(horn && movingCap!=null){
+                var mushroom=movingCap.Find("TRAINEX_Horn_Mushroom_R1");
+                if(mushroom!=null && mushroom.TryGetComponent<MeshFilter>(out var visible) && visible.sharedMesh!=null)
+                    mesh=visible;
+            }
             if(box!=null && mesh!=null && mesh.sharedMesh!=null){
                 Bounds b=mesh.sharedMesh.bounds;
-                var local=new Bounds(transform.InverseTransformPoint(movingCap.TransformPoint(b.center)),Vector3.zero);
+                var local=new Bounds(transform.InverseTransformPoint(mesh.transform.TransformPoint(b.center)),Vector3.zero);
                 for(int x=-1;x<=1;x+=2)for(int y=-1;y<=1;y+=2)for(int z=-1;z<=1;z+=2){
                     Vector3 p=b.center+Vector3.Scale(b.extents,new Vector3(x,y,z));
-                    local.Encapsulate(transform.InverseTransformPoint(movingCap.TransformPoint(p)));
+                    local.Encapsulate(transform.InverseTransformPoint(mesh.transform.TransformPoint(p)));
                 }
                 Vector3 margin=new Vector3(
                     transform.InverseTransformVector(transform.right*.003f).magnitude,
